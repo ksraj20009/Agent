@@ -1,0 +1,206 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Copy,
+  Check,
+  Code2,
+  Pencil,
+  Trash2,
+  RotateCcw,
+  ShieldCheck,
+  OctagonAlert,
+} from "lucide-react";
+import type { AgentWithSpend } from "@/lib/types";
+import { PROVIDER_PRESETS } from "@/lib/providers";
+import { formatUsd } from "@/lib/pricing";
+import { TactileSwitch } from "./tactile-switch";
+
+export function AgentCard({
+  agent,
+  masterKillActive,
+  onToggleKillSwitch,
+  onSnippetClick,
+  onEditClick,
+  onDeleteClick,
+  onResetSpend,
+}: {
+  agent: AgentWithSpend;
+  masterKillActive: boolean;
+  onToggleKillSwitch: (agentId: string, next: boolean) => void;
+  onSnippetClick: (agent: AgentWithSpend) => void;
+  onEditClick: (agent: AgentWithSpend) => void;
+  onDeleteClick: (agent: AgentWithSpend) => void;
+  onResetSpend: (agentId: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const frozen = masterKillActive || agent.kill_switch;
+  const cap = Number(agent.daily_budget_usd);
+  const spent = Number(agent.today_spend_usd);
+  const pct = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 100;
+
+  async function copyKey() {
+    try {
+      await navigator.clipboard.writeText(agent.agent_key);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Safe no-op
+    }
+  }
+
+  return (
+    <article
+      className={`rounded-2xl p-4 sm:p-5 flex flex-col gap-4 transition ${
+        frozen ? "glass-card-crimson" : "glass-card hover:border-violet/45"
+      }`}
+    >
+      {/* Top Row */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider ${
+                frozen
+                  ? "bg-crimson/20 border-crimson/60 text-crimson"
+                  : "bg-mint/10 border-mint/40 text-mint"
+              }`}
+            >
+              {frozen ? (
+                <OctagonAlert className="w-3 h-3" aria-hidden="true" />
+              ) : (
+                <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+              )}
+              {masterKillActive
+                ? "MASTER HALT"
+                : agent.kill_switch
+                ? "KILLED"
+                : "PROTECTED"}
+            </span>
+            <span className="rounded-md bg-white/[0.06] border border-white/10 px-2 py-0.5 text-[10px] font-mono text-ink-muted">
+              {PROVIDER_PRESETS[agent.provider].shortLabel}
+            </span>
+          </div>
+
+          <h3 className="text-base sm:text-lg font-bold text-white truncate">
+            {agent.name}
+          </h3>
+          {agent.description && (
+            <p className="text-xs text-ink-muted line-clamp-2">{agent.description}</p>
+          )}
+        </div>
+
+        <div className="flex flex-col items-center shrink-0">
+          <TactileSwitch
+            id={`kill-${agent.id}`}
+            checked={agent.kill_switch}
+            label={`Kill switch for ${agent.name}`}
+            onChange={(next) => onToggleKillSwitch(agent.id, next)}
+          />
+          <span className="text-[9px] font-mono uppercase tracking-wider text-ink-subtle -mt-1">
+            Kill
+          </span>
+        </div>
+      </div>
+
+      {/* Agent Key */}
+      <div className="rounded-xl border border-white/10 bg-[#080C24]/90 px-3 py-2 flex items-center justify-between gap-2">
+        <code className="text-[11px] font-mono text-[#c4b5fd] truncate">
+          {agent.agent_key}
+        </code>
+        <button
+          type="button"
+          onClick={copyKey}
+          aria-label={`Copy ID for ${agent.name}`}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-ink-muted hover:text-white transition cursor-pointer"
+        >
+          {copied ? (
+            <Check className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
+          ) : (
+            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {/* Budget Progress */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-xs font-mono tabular">
+          <span className="text-ink-muted">Today&apos;s Spend</span>
+          <span className={pct >= 90 ? "text-crimson font-bold" : "text-mint"}>
+            {formatUsd(spent)} / {formatUsd(cap, cap < 1 ? 3 : 2)}
+          </span>
+        </div>
+        <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              pct >= 100
+                ? "bg-crimson"
+                : pct >= 75
+                ? "bg-amber"
+                : "bg-gradient-to-r from-violet to-mint"
+            }`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="flex items-center justify-between text-[11px] font-mono text-ink-subtle tabular">
+          <span>Model: {agent.default_model}</span>
+          <span>{agent.max_rpm} RPM max</span>
+        </div>
+      </div>
+
+      {/* Blocked Tools Tags */}
+      <div className="flex flex-wrap gap-1.5">
+        {(agent.blocked_tools ?? []).slice(0, 5).map((tool) => (
+          <span
+            key={tool}
+            className="rounded-md border border-amber/30 bg-amber/10 px-2 py-0.5 text-[10px] font-mono text-amber"
+          >
+            {tool}*
+          </span>
+        ))}
+        {(agent.blocked_tools?.length ?? 0) > 5 && (
+          <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-mono text-ink-subtle">
+            +{agent.blocked_tools.length - 5}
+          </span>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center gap-2 pt-2 border-t border-white/10 mt-auto">
+        <button
+          type="button"
+          onClick={() => onSnippetClick(agent)}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet hover:bg-violet-hover px-3 py-2 text-xs font-semibold text-white transition cursor-pointer"
+        >
+          <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
+          Integrate
+        </button>
+        <button
+          type="button"
+          onClick={() => onResetSpend(agent.id)}
+          title="Reset today's spend & rate limit"
+          aria-label={`Reset spend for ${agent.name}`}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-ink-muted hover:text-white transition cursor-pointer"
+        >
+          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onEditClick(agent)}
+          aria-label={`Edit ${agent.name}`}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-ink-muted hover:text-white transition cursor-pointer"
+        >
+          <Pencil className="w-4 h-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDeleteClick(agent)}
+          aria-label={`Delete ${agent.name}`}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-crimson/35 bg-crimson/10 hover:bg-crimson/20 text-crimson transition cursor-pointer"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+    </article>
+  );
+}

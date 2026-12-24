@@ -1,0 +1,316 @@
+"use client";
+
+import { Fragment, useState, useMemo } from "react";
+import { ChevronDown, ChevronUp, Search, RefreshCw, Activity } from "lucide-react";
+import type { LogStatus, RequestLog } from "@/lib/types";
+import { formatUsd } from "@/lib/pricing";
+
+const STATUS_BADGE: Record<LogStatus, { label: string; cls: string }> = {
+  ALLOWED: {
+    label: "ALLOWED",
+    cls: "bg-mint/15 border-mint/45 text-mint",
+  },
+  BLOCKED: {
+    label: "BLOCKED",
+    cls: "bg-crimson/15 border-crimson/50 text-crimson",
+  },
+  HELD_FOR_APPROVAL: {
+    label: "HELD",
+    cls: "bg-amber/15 border-amber/50 text-amber",
+  },
+  UPSTREAM_ERROR: {
+    label: "ERROR",
+    cls: "bg-white/10 border-white/25 text-ink-muted",
+  },
+};
+
+function formatTime(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+export function LedgerTable({
+  logs,
+  refreshing,
+  onRefresh,
+}: {
+  logs: RequestLog[];
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const [statusFilter, setStatusFilter] = useState<"ALL" | LogStatus>("ALL");
+  const [query, setQuery] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return logs.filter((row) => {
+      if (statusFilter !== "ALL" && row.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        row.agent_name.toLowerCase().includes(q) ||
+        row.model.toLowerCase().includes(q) ||
+        (row.rule_code ?? "").toLowerCase().includes(q) ||
+        row.status.toLowerCase().includes(q)
+      );
+    });
+  }, [logs, statusFilter, query]);
+
+  return (
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto ag-tablist pb-1">
+          {(
+            [
+              { id: "ALL", label: "All" },
+              { id: "ALLOWED", label: "Allowed" },
+              { id: "BLOCKED", label: "Blocked" },
+              { id: "HELD_FOR_APPROVAL", label: "Held" },
+              { id: "UPSTREAM_ERROR", label: "Errors" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setStatusFilter(item.id)}
+              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                statusFilter === item.id
+                  ? "bg-violet border-violet text-white"
+                  : "bg-white/[0.04] border-white/10 text-ink-muted hover:text-white hover:bg-white/[0.08]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 md:w-56">
+            <Search
+              className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search agent, model, rule..."
+              aria-label="Filter action ledger"
+              className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 pl-9 pr-3 py-2 text-xs text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            aria-label="Refresh ledger"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-ink-muted hover:text-white transition cursor-pointer"
+          >
+            <RefreshCw
+              className={`w-4 h-4 ${refreshing ? "animate-spin text-mint" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="glass-card rounded-2xl p-8 text-center space-y-2">
+          <Activity className="w-8 h-8 text-ink-subtle mx-auto" aria-hidden="true" />
+          <p className="text-sm font-semibold text-white">No ledger entries match</p>
+          <p className="text-xs text-ink-muted max-w-md mx-auto">
+            Send a request through <code className="font-mono">/api/v1/chat/completions</code> or open the Test Firewall tab to watch live telemetry stream here in real time.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Mobile card layout (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {filtered.map((row) => {
+              const badge = STATUS_BADGE[row.status];
+              const isOpen = expandedId === row.id;
+              return (
+                <article key={row.id} className="glass-card rounded-2xl overflow-hidden">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setExpandedId(isOpen ? null : row.id)}
+                    className="w-full p-4 text-left space-y-2 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold tracking-wider ${badge.cls}`}
+                      >
+                        {badge.label}
+                      </span>
+                      <span className="font-mono text-[11px] text-ink-subtle tabular">
+                        {formatTime(row.created_at)} · HTTP {row.http_status}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-white truncate">
+                          {row.agent_name}
+                        </div>
+                        <div className="text-xs font-mono text-ink-muted truncate">
+                          {row.model}
+                          {row.rule_code ? ` · ${row.rule_code}` : ""}
+                        </div>
+                      </div>
+                      {isOpen ? (
+                        <ChevronUp className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-4 pt-1 text-[11px] font-mono tabular text-ink-muted">
+                      <span>{row.total_tokens.toLocaleString()} tok</span>
+                      <span className="text-mint">{formatUsd(Number(row.estimated_cost_usd))}</span>
+                      <span>{row.latency_ms} ms</span>
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="border-t border-white/10 bg-[#06091E] p-3.5 space-y-2.5">
+                      <div>
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1">
+                          Request Summary (Redacted)
+                        </div>
+                        <pre className="text-[11px] font-mono text-[#dbeafe] overflow-x-auto max-h-40">
+                          <code>{JSON.stringify(row.request_summary, null, 2)}</code>
+                        </pre>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1">
+                          Response / Decision Summary
+                        </div>
+                        <pre className="text-[11px] font-mono text-[#d1fae5] overflow-x-auto max-h-40">
+                          <code>{JSON.stringify(row.response_summary, null, 2)}</code>
+                        </pre>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Desktop table (>= md) */}
+          <div
+            role="region"
+            aria-label="Real-time AgentGate action ledger"
+            tabIndex={0}
+            className="hidden md:block glass-card rounded-2xl overflow-x-auto focus:outline-none focus:ring-2 focus:ring-violet/50"
+          >
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-white/10 bg-[#080C24]/80 text-[11px] font-mono uppercase tracking-wider text-ink-subtle">
+                  <th className="py-3 px-4">Time</th>
+                  <th className="py-3 px-4">Agent</th>
+                  <th className="py-3 px-4">Model</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Rule / HTTP</th>
+                  <th className="py-3 px-4 text-right">Tokens</th>
+                  <th className="py-3 px-4 text-right">Cost</th>
+                  <th className="py-3 px-4 text-right">Latency</th>
+                  <th className="py-3 px-4 text-right">Inspect</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {filtered.map((row) => {
+                  const badge = STATUS_BADGE[row.status];
+                  const isOpen = expandedId === row.id;
+                  return (
+                    <Fragment key={row.id}>
+                      <tr className="hover:bg-white/[0.03] transition">
+                        <td className="py-3 px-4 font-mono text-ink-subtle tabular whitespace-nowrap">
+                          {formatTime(row.created_at)}
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-white whitespace-nowrap max-w-[160px] truncate">
+                          {row.agent_name}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-ink-muted whitespace-nowrap max-w-[160px] truncate">
+                          {row.model}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-bold tracking-wider ${badge.cls}`}
+                          >
+                            {badge.label}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-[11px] text-ink-muted whitespace-nowrap max-w-[240px] truncate">
+                          {row.rule_code ? (
+                            <span className="text-[#fca5a5]">{row.rule_code}</span>
+                          ) : (
+                            <span>HTTP {row.http_status}</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 font-mono tabular text-right text-ink-muted whitespace-nowrap">
+                          {row.total_tokens.toLocaleString()}
+                        </td>
+                        <td className="py-3 px-4 font-mono tabular text-right text-mint whitespace-nowrap">
+                          {formatUsd(Number(row.estimated_cost_usd))}
+                        </td>
+                        <td className="py-3 px-4 font-mono tabular text-right text-ink-muted whitespace-nowrap">
+                          {row.latency_ms} ms
+                        </td>
+                        <td className="py-2 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            aria-label={isOpen ? "Collapse details" : "Expand details"}
+                            onClick={() => setExpandedId(isOpen ? null : row.id)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-ink-muted hover:text-white transition cursor-pointer"
+                          >
+                            {isOpen ? (
+                              <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {isOpen && (
+                        <tr>
+                          <td colSpan={9} className="p-0 border-t border-white/10 bg-[#06091E]">
+                            <div className="grid md:grid-cols-2 gap-4 p-4">
+                              <div>
+                                <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1.5">
+                                  Request Summary (Redacted · No API Keys)
+                                </div>
+                                <pre className="rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] font-mono text-[#dbeafe] overflow-x-auto max-h-48">
+                                  <code>{JSON.stringify(row.request_summary, null, 2)}</code>
+                                </pre>
+                              </div>
+                              <div>
+                                <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1.5">
+                                  Response / Firewall Decision
+                                </div>
+                                <pre className="rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] font-mono text-[#d1fae5] overflow-x-auto max-h-48">
+                                  <code>{JSON.stringify(row.response_summary, null, 2)}</code>
+                                </pre>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
