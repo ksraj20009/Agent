@@ -14,11 +14,32 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agentwall.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "AgentWall — AI Firewall, MCP Connector & Context Pilot",
   description:
-    "Bold enterprise firewall & human-in-loop prompt shield for Antigravity, Claude Code, OpenCode, Cursor, ChatGPT, Claude, Gemini & Perplexity. Zero API keys needed for web pilot, CodeWall & EnvGuard.",
+    "Put a hard wall between every AI & your money. Firewall & MCP connector for Antigravity, Claude Code, OpenCode, Cursor, plus zero-API-key Prompt Shield, CodeWall & EnvGuard for ChatGPT, Claude, Gemini & Perplexity.",
   applicationName: "AgentWall",
+  openGraph: {
+    title: "AgentWall — Put a hard wall between every AI & your money.",
+    description:
+      "403 Kill Switch, 429 Loop Guard, CodeWall, EnvGuard & zero-API-key Prompt Shield. 100% ToS-safe & $0 free-tier architecture.",
+    type: "website",
+    siteName: "AgentWall",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AgentWall — AI Firewall, MCP Connector & Context Shield",
+    description:
+      "Stop runaway loops, database wipes, and leaked API keys across Antigravity, Claude Code, OpenCode, ChatGPT, Claude, Gemini & Perplexity.",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "AgentWall",
+  },
 };
 
 export const viewport: Viewport = {

@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Award,
   FileJson,
+  Upload,
 } from "lucide-react";
 import type { AgentWithSpend } from "@/lib/types";
 import { CONNECTOR_SPECS, type ConnectorId } from "@/lib/connector-configs";
@@ -42,7 +43,8 @@ export function ConnectorsHubPanel({
   const agentKey = agent?.agent_key ?? "ag_live_YOUR_AGENT_ID";
   const code = spec.buildCode(baseUrl, agentKey, agent?.default_model ?? "gpt-4o-mini");
 
-  const badgeMarkdown = `[![Protected by AgentWall](https://img.shields.io/badge/Protected%20by-AgentWall%20Shield-FF5500?style=for-the-badge&logo=shield&logoColor=white)](${baseUrl}/guide)`;
+  const badgeMarkdown = `[![Protected by AgentWall](${baseUrl}/api/badge?label=AgentWall&status=PROTECTED)](${baseUrl}/security)`;
+  const [importing, setImporting] = useState(false);
 
   async function copy(text: string, key: string) {
     try {
@@ -269,13 +271,22 @@ export function ConnectorsHubPanel({
         </div>
       </div>
 
-      {/* Extras: README Badge + Export Policy JSON */}
+      {/* Extras: README Badge + Export/Import Policy JSON */}
       <div className="grid md:grid-cols-2 gap-4">
         <div className="glass-card rounded-2xl p-5 space-y-3 min-w-0">
-          <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#FF5500]" />
-            GitHub README Security Badge
-          </h3>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <Award className="w-4 h-4 text-[#FF5500]" />
+              Self-Hosted GitHub Badge
+            </h3>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/api/badge?label=AgentWall&status=PROTECTED"
+              alt="AgentWall Protected badge"
+              width={160}
+              height={24}
+            />
+          </div>
           <pre className="terminal-box rounded-xl p-3 text-[11px] font-mono overflow-x-auto">
             {badgeMarkdown}
           </pre>
@@ -293,20 +304,70 @@ export function ConnectorsHubPanel({
           <div>
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <FileJson className="w-4 h-4 text-[#FF5500]" />
-              Export Policy Backup Bundle
+              Backup &amp; Restore Policies (.json)
             </h3>
             <p className="text-xs text-slate-600 mt-1">
-              Download all your agent firewall limits, allowlists, blocked keywords, and congestion caps as JSON (zero API keys included).
+              Export all agent limits, allowlists, blocked keywords &amp; congestion caps — or import a backup directly into Supabase (zero API keys stored).
             </p>
           </div>
-          <button
-            type="button"
-            onClick={exportPolicyBundle}
-            className="self-start inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-900 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-[#FF5500]" />
-            Download Policies (.json)
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={exportPolicyBundle}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-900 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#FF5500]" />
+              Export JSON
+            </button>
+            <label className="inline-flex items-center gap-1.5 rounded-xl btn-orange px-4 py-2 text-xs font-bold cursor-pointer">
+              {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              {importing ? "Importing…" : "Import JSON"}
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                disabled={importing}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setImporting(true);
+                  try {
+                    const parsed = JSON.parse(await file.text()) as { agents?: Array<Record<string, unknown>> };
+                    const list = Array.isArray(parsed?.agents) ? parsed.agents.slice(0, 10) : [];
+                    if (list.length === 0) throw new Error("No valid agents[] array found in JSON.");
+                    let okCount = 0;
+                    for (const row of list) {
+                      const res = await fetch("/api/agents", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          name: String(row.name ?? "Imported Agent").slice(0, 60),
+                          provider: String(row.provider ?? "openai"),
+                          default_model: String(row.default_model ?? "gpt-4o-mini"),
+                          max_rpm: Number(row.max_rpm ?? 30),
+                          hourly_budget_usd: Number(row.hourly_budget_usd ?? 2),
+                          daily_budget_usd: Number(row.daily_budget_usd ?? 5),
+                          blocked_tools: Array.isArray(row.blocked_tools) ? row.blocked_tools : ["delete_", "refund_", "transfer_", "drop_table"],
+                          allow_tools: Array.isArray(row.allow_tools) ? row.allow_tools : [],
+                          pii_redaction: Boolean(row.pii_redaction ?? true),
+                          prompt_injection_guard: Boolean(row.prompt_injection_guard ?? true),
+                          max_tokens_per_request: typeof row.max_tokens_per_request === "number" ? row.max_tokens_per_request : 1024,
+                          congestion_mode: row.congestion_mode === "burst_grace" ? "burst_grace" : "strict",
+                        }),
+                      });
+                      if (res.ok) okCount += 1;
+                    }
+                    onNotify(okCount > 0 ? "mint" : "crimson", `Imported ${okCount}/${list.length} agent policy profile(s)! Refresh Agents tab to view.`);
+                  } catch (err) {
+                    onNotify("crimson", err instanceof Error ? err.message : "Invalid policy JSON.");
+                  } finally {
+                    setImporting(false);
+                    e.target.value = "";
+                  }
+                }}
+              />
+            </label>
+          </div>
         </div>
       </div>
     </div>

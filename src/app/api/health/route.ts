@@ -9,10 +9,18 @@ export async function GET() {
 
   return NextResponse.json(
     {
-      service: "AgentGate",
+      service: "AgentWall",
+      legacy_alias: "AgentGate",
       status: "ok",
       protected_by: "AgentGate-Firewall",
-      version: "1.0.0",
+      safe_mode: "HUMAN-IN-LOOP-BYOK",
+      version: "5.0.0",
+      protocols: 6,
+      providers: 14,
+      rls_tables: 14,
+      supabase_configured: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      ),
       timestamp: new Date().toISOString(),
     },
     { status: 200, headers }

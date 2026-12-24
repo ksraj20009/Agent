@@ -16,57 +16,14 @@ import {
   Cpu,
   KeyRound,
 } from "lucide-react";
-import { AgentGateLogo } from "@/components/logo";
 import { LiveMiniSandbox } from "@/components/live-mini-sandbox";
+import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+import { SavingsCalculator } from "@/components/savings-calculator";
 
 export default function HomePage() {
   return (
     <div className="min-h-dvh flex flex-col cyber-grid">
-      {/* Crisp White & Orange Sticky Navbar */}
-      <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/90 backdrop-blur-xl safe-top">
-        <div className="mx-auto max-w-6xl safe-x pb-3 flex items-center justify-between gap-2 sm:gap-3">
-          <Link href="/" className="inline-flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <AgentGateLogo size={34} />
-            <div className="leading-tight">
-              <span className="font-black tracking-tight text-slate-950 text-base sm:text-lg">
-                Agent<span className="text-[#FF5500]">Wall</span>
-              </span>
-              <span className="hidden sm:block text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500">
-                Security Firewall
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <div className="hidden md:inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-700 whitespace-nowrap">
-              <span className="relative flex h-2 w-2">
-                <span className="beacon-ring absolute inline-flex h-full w-full rounded-full bg-emerald-500" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
-              </span>
-              Firewall Live · ToS-Safe
-            </div>
-            <Link
-              href="/guide"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:border-orange-300 hover:text-[#C2410C] transition whitespace-nowrap"
-            >
-              Guide
-            </Link>
-            <Link
-              href="/login"
-              className="hidden sm:inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:border-orange-300 hover:text-[#C2410C] transition whitespace-nowrap"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/login?mode=signup"
-              className="inline-flex items-center justify-center gap-1 rounded-xl btn-orange px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap"
-            >
-              Start Free
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="flex-1 mx-auto w-full max-w-6xl safe-x py-8 sm:py-14 space-y-14 sm:space-y-20 safe-bottom">
         {/* Hero */}
@@ -321,6 +278,8 @@ export default function HomePage() {
           ))}
         </section>
 
+        <SavingsCalculator />
+
         {/* Orange Gradient Final CTA Banner */}
         <section className="rounded-3xl brand-grad p-6 sm:p-10 text-white shadow-[0_24px_60px_-20px_rgba(255,85,0,0.45)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -355,12 +314,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-orange-100 bg-white py-6 safe-x">
-        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 font-mono text-center sm:text-left">
-          <span>AgentWall · Runtime Firewall, MCP Connector &amp; Context Pilot</span>
-          <span>100% ToS-Safe · Zero-Key Web Pilot · White &amp; Blaze Orange Edition</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

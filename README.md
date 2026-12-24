@@ -1,33 +1,34 @@
-# AgentWall — White & Orange AI Firewall, MCP Connector & Context Shield
+# AgentWall v5 — White & Orange AI Firewall, MCP Connector & Context Shield
 
-> **100% Free-Tier ($0 / ₹0) · Bold White & Blaze Orange UI · Zero Ban Risk · Zero API Keys Needed for Web Tools**
+> **100% Free-Tier ($0 / ₹0) · Bold White & Blaze Orange UI · Installable PWA · Zero Ban Risk**
 
 Put a hard wall between **every AI & your money**. AgentWall protects **Antigravity MCP, Claude Code, OpenCode, Cursor, Claude Desktop, OpenAI, Anthropic, Google Gemini, Groq, DeepSeek, OpenRouter**, and **ChatGPT/Claude/Gemini/Perplexity** web users.
 
-## Quick Launch (Vercel Free — 1 Click)
+## Quick Launch on Vercel Free (2 Minutes)
 
 [![Deploy on Vercel Free](https://img.shields.io/badge/Deploy-Vercel%20Free-FF5500?style=for-the-badge)](https://vercel.com/new/import?s=https://github.com/ksraj20009/Agent)
 
-Add two public environment variables:
+Full step-by-step instructions (including Supabase Auth Redirect URLs for Magic Link & voice `microphone=(self)` support): see **[DEPLOY_VERCEL.md](./DEPLOY_VERCEL.md)**.
+
+Required public environment variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-## New in v4 (White & Blaze Orange Edition)
+## All Pages & Routes
 
-- **Bold White & Blaze Orange Brand Identity** (`#FFFFFF` + `#FF5500 → #FF9500`, high-contrast carbon terminal blocks, orange shield SVG & Chrome icons)
-- **Universal Connectors Hub (`Dashboard → Connect`):** 9 download-ready configs (`mcp_config.json` for Antigravity, `ANTHROPIC_BASE_URL` for Claude Code, `opencode.json` for OpenCode, Cursor, Claude Desktop, OpenAI TS/Python, Gemini `v1beta`, REST Guard) + **Live MCP Ping Test**, **GitHub Security Badge generator**, and **Policy Backup JSON Export**
-- **Without vs. With AgentWall Compare Lab (`Dashboard → Compare`):** Side-by-side live comparison for Antigravity, Claude Code, OpenCode, ChatGPT, Gemini & Perplexity with USD/INR savings
-- **Zero-Signup Interactive Mini-Sandbox on `/` and `/guide`:** Try Prompt+PII Scrub, CodeWall, and EnvGuard directly in browser before signing up
-- **EnvGuard (`.env` Leak & `NEXT_PUBLIC_` Scanner):** Zero-upload local scanner flagging exposed keys, accidental browser-exposed secrets, and generating safe `.env.example` files
-- **12 One-Tap Prompt Studio Templates** inside Context Pilot
-- **Quick Jump Command Palette (`Cmd/Ctrl + K`)** + **INR (₹) cost estimates**
-- **48-Second HD White & Orange Demo Video (`/agentwall-demo.webm`):** Shows MCP/CLI connector setup + side-by-side Without vs. With comparisons across Antigravity, Claude Code, OpenCode, ChatGPT, Claude, Gemini, Perplexity, CodeWall, EnvGuard & Kill Switch
-- **Safe Chrome Extension MV3 (`/agentwall-chrome-extension.zip`):** Re-themed White & Orange pill, `["storage", "clipboardWrite"]` only, never auto-submits, zero cookies
+- **`/`** — Landing page, **49s HD Demo Video**, zero-signup **Live Mini-Sandbox**, Without vs With comparison & **Interactive Savings Calculator**
+- **`/dashboard`** — 10-tab Control Plane: `Agents`, `Connect MCP` (9 configs + Live Ping + Self-Hosted Badge + Policy Export/Import JSON), `Without vs With` Lab, `Context Pilot` (12 templates + Voice + Vault + Goals), `Code & Env` (CodeWall + EnvGuard), `Analytics`, `Approvals`, `Ledger`, `Policies & Alerts`, `Test` + **`⌘K` Quick Jump**
+- **`/guide`** — Complete user manual, video demo, MCP/CLI setup, ToS-safe matrix & Chrome Extension `.zip` download
+- **`/pricing`** — Transparent `$0 / ₹0` forever plans & interactive USD/INR Savings Calculator
+- **`/security`** — Trust Center, 14-table RLS architecture, branded response headers & ToS-safe compliance
+- **`/status`** — Live browser probes against `/api/health`, `/api/v1/models`, `/api/v1/mcp` & `/api/badge`
+- **`/privacy`** & **`/terms`** — Plain-English Privacy Policy & Terms of Service / Acceptable Use
+- **SEO & PWA:** `/manifest.webmanifest`, `/opengraph-image` (1200×630 White & Orange share card), `/robots.txt`, `/sitemap.xml`, `/icon.svg`, `/icons/icon-{192,512}.png`
+- **Badge API:** `GET /api/badge?label=AgentWall&status=PROTECTED` (self-hosted SVG badge)
 
-## Security, Congestion & Cost Controls
+## Security & Free-Tier Guarantees
 
-- Instant Master & Per-Agent Kill Switch (`403 AGENTGATE_KILL_SWITCH_ACTIVE`)
-- Atomic Postgres RPM Loop Guard (`429 AGENTGATE_LOOP_DETECTED`)
-- Hourly (`$/hr`) & Daily (`$/day`) USD caps (`429`) + `max_tokens` clamp
-- Prompt Injection Shield (`403`), PII Redaction & High-Risk Tool Approvals Queue
-- 14 Supabase Postgres tables with strict Row Level Security (`rls_enabled: true`) & zero stored LLM API keys
+- Zero stored LLM API keys (BYOK memory-only proxy, pre-log redaction)
+- 14 Supabase Postgres tables with strict Row Level Security (`rls_enabled: true`) & zero `anon` table privileges
+- Chrome Extension MV3 (`["storage", "clipboardWrite"]` only) — never auto-submits, reads cookies, or risks provider bans
+- `vercel.json` hardened with HSTS, `X-Frame-Options: DENY`, `nosniff`, and `microphone=(self)` for voice dictation

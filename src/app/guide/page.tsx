@@ -1,8 +1,6 @@
-import Link from "next/link";
 import {
   ShieldCheck,
   Download,
-  ArrowLeft,
   CheckCircle2,
   XCircle,
   Sparkles,
@@ -12,37 +10,13 @@ import {
   PlayCircle,
   Plug,
 } from "lucide-react";
-import { AgentGateLogo } from "@/components/logo";
+import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { LiveMiniSandbox } from "@/components/live-mini-sandbox";
 
 export default function GuidePage() {
   return (
     <div className="min-h-dvh flex flex-col cyber-grid">
-      <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/90 backdrop-blur-xl safe-top">
-        <div className="mx-auto max-w-5xl safe-x pb-3 flex items-center justify-between gap-3">
-          <Link href="/" className="inline-flex items-center gap-2.5 shrink-0">
-            <AgentGateLogo size={32} />
-            <span className="font-black tracking-tight text-slate-950 text-lg">
-              Agent<span className="text-[#FF5500]">Wall</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:text-[#C2410C] whitespace-nowrap"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Home
-            </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center rounded-xl btn-orange px-3.5 py-1.5 text-xs font-bold whitespace-nowrap"
-            >
-              Dashboard
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader active="/guide" />
 
       <main className="flex-1 mx-auto w-full max-w-5xl safe-x py-8 space-y-8 safe-bottom">
         <section className="space-y-3">
@@ -237,6 +211,7 @@ export default function GuidePage() {
           </div>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }
