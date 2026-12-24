@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AgentWall Context Vault</title>
+  <style>
+    body {
+      width: 320px;
+      margin: 0;
+      padding: 14px;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      background: #0A0F2C;
+      color: #EEF2FF;
+    }
+    h1 { font-size: 15px; margin: 0 0 4px; color: #fff; }
+    h1 span { color: #00FFB2; }
+    p { font-size: 11px; color: #9AA6CC; margin: 0 0 12px; }
+    label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #9AA6CC; margin: 8px 0 4px; font-weight: 700; }
+    input, textarea {
+      width: 100%; box-sizing: border-box;
+      border-radius: 8px; border: 1px solid rgba(139,128,255,0.3);
+      background: #06091E; color: #fff; padding: 7px 9px; font-size: 12px;
+    }
+    button {
+      width: 100%; margin-top: 10px; border: 0; border-radius: 10px;
+      background: #7B2FFF; color: #fff; font-weight: 700; padding: 9px;
+      cursor: pointer; font-size: 12px;
+    }
+    .secondary { background: rgba(255,59,92,0.18); border: 1px solid rgba(255,59,92,0.45); color: #ffd4dc; margin-top: 6px; }
+    .note { font-size: 10px; color: #00FFB2; margin-top: 8px; min-height: 14px; }
+    .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; }
+    .row input { width: auto; }
+  </style>
+</head>
+<body>
+  <h1>Agent<span>Wall</span> Context Vault</h1>
+  <p>Stored 100% locally in your browser. Zero API keys. Zero auto-submit.</p>
+  <label for="role">Your Role</label>
+  <input id="role" placeholder="Solo Founder / Student / Designer">
+  <label for="stack">Tech Stack / Tools</label>
+  <input id="stack" placeholder="Next.js, Supabase, Vercel Free">
+  <label for="constraints">Hard Constraints</label>
+  <textarea id="constraints" rows="2"></textarea>
+  <label for="style">Image / Video Style</label>
+  <input id="style" placeholder="Dark navy, neon mint, minimal UI">
+  <div class="row">
+    <input id="pii" type="checkbox" checked>
+    <label for="pii" style="margin:0;">Scrub emails, phones &amp; API keys automatically</label>
+  </div>
+  <button id="save">Save Context Locally</button>
+  <button id="clearMem" class="secondary">Clear Saved Memory (<span id="memCount">0</span>)</button>
+  <div class="note" id="msg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

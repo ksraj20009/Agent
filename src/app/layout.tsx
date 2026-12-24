@@ -15,10 +15,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AgentGate — Runtime Firewall, Budget Cap & Kill-Switch for AI Agents",
+  title: "AgentWall — Safe AI Context Pilot, Code Reviewer & Runtime Firewall",
   description:
-    "BYOK OpenAI-compatible runtime firewall proxy with instant kill switch, runaway loop protection, hard daily USD budget caps, and high-risk tool approval queues.",
-  applicationName: "AgentGate",
+    "100% ToS-safe, $0-cost AI workspace: Zero-API-key Context Vault & Prompt Pilot for ChatGPT, Claude, Gemini & Perplexity, CodeWall static code reviewer, Chrome Extension MV3, and BYOK runtime firewall with kill switch.",
+  applicationName: "AgentWall",
 };
 
 export const viewport: Viewport = {

@@ -13,7 +13,21 @@ import type {
   PolicyTemplate,
   RequestLog,
 } from "@/lib/types";
+import type { ContextProfile, MemoryNote } from "@/lib/context-engine";
+import type { GoalQueueItem, PromptHistoryItem } from "@/components/context-pilot-panel";
+import type { SavedCodeReview } from "@/components/code-review-panel";
 import { DashboardClient } from "./dashboard-client";
+
+const DEFAULT_CONTEXT_PROFILE: ContextProfile = {
+  display_role: "",
+  goals: "",
+  tech_stack: "",
+  brand_voice: "",
+  constraints: "Mobile-first, zero fake data, concise steps, $0 free-tier architecture",
+  image_video_style: "",
+  memory_notes: [],
+  auto_pii_scrub: true,
+};
 
 async function DashboardLoader() {
   const supabase = await createClient();
@@ -41,6 +55,10 @@ async function DashboardLoader() {
     webhooksRes,
     policiesRes,
     auditRes,
+    ctxRes,
+    promptsRes,
+    goalsRes,
+    reviewsRes,
   ] = await Promise.all([
     supabase.from("workspace_settings").select("master_kill_switch").eq("user_id", user.id).maybeSingle(),
     supabase.from("agents").select("*").order("created_at", { ascending: false }),
@@ -51,6 +69,10 @@ async function DashboardLoader() {
     supabase.from("alert_webhooks").select("*").order("created_at", { ascending: false }),
     supabase.from("policy_templates").select("*").order("created_at", { ascending: false }),
     supabase.from("audit_events").select("*").order("created_at", { ascending: false }).limit(150),
+    supabase.from("context_profiles").select("*").eq("user_id", user.id).maybeSingle(),
+    supabase.from("prompt_history").select("*").order("created_at", { ascending: false }).limit(50),
+    supabase.from("goal_queues").select("*").order("created_at", { ascending: false }).limit(30),
+    supabase.from("code_reviews").select("*").order("created_at", { ascending: false }).limit(40),
   ]);
 
   const spendMap = new Map<string, AgentDailySpend>();
@@ -77,9 +99,23 @@ async function DashboardLoader() {
     };
   });
 
+  const ctxData = ctxRes.data as (ContextProfile & { memory_notes?: unknown }) | null;
+  const initialContextProfile: ContextProfile = ctxData
+    ? {
+        display_role: ctxData.display_role ?? "",
+        goals: ctxData.goals ?? "",
+        tech_stack: ctxData.tech_stack ?? "",
+        brand_voice: ctxData.brand_voice ?? "",
+        constraints: ctxData.constraints ?? DEFAULT_CONTEXT_PROFILE.constraints,
+        image_video_style: ctxData.image_video_style ?? "",
+        memory_notes: Array.isArray(ctxData.memory_notes) ? (ctxData.memory_notes as MemoryNote[]) : [],
+        auto_pii_scrub: ctxData.auto_pii_scrub ?? true,
+      }
+    : DEFAULT_CONTEXT_PROFILE;
+
   return (
     <DashboardClient
-      userEmail={user.email ?? "operator@agentgate"}
+      userEmail={user.email ?? "operator@agentwall"}
       initialMasterKill={Boolean(settingsRes.data?.master_kill_switch)}
       initialAgents={initialAgents}
       initialLogs={(logsRes.data ?? []) as RequestLog[]}
@@ -87,6 +123,10 @@ async function DashboardLoader() {
       initialWebhooks={(webhooksRes.data ?? []) as AlertWebhook[]}
       initialPolicies={(policiesRes.data ?? []) as PolicyTemplate[]}
       initialAuditEvents={(auditRes.data ?? []) as AuditEvent[]}
+      initialContextProfile={initialContextProfile}
+      initialPromptHistory={(promptsRes.data ?? []) as PromptHistoryItem[]}
+      initialGoals={(goalsRes.data ?? []) as GoalQueueItem[]}
+      initialCodeReviews={(reviewsRes.data ?? []) as SavedCodeReview[]}
     />
   );
 }
@@ -98,7 +138,7 @@ export default function DashboardPage() {
         <div className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-canvas text-ink-muted">
           <Loader2 className="w-7 h-7 text-mint animate-spin" />
           <span className="text-xs font-mono uppercase tracking-wider">
-            Loading AgentGate Control Plane…
+            Loading AgentWall Control Plane…
           </span>
         </div>
       }

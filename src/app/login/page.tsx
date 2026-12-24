@@ -57,7 +57,7 @@ function LoginForm() {
           options: { emailRedirectTo: redirectTo },
         });
         if (error) throw error;
-        setSuccessMsg("Magic sign-in link sent! Check your inbox and tap the link to enter AgentGate.");
+        setSuccessMsg("Magic sign-in link sent! Check your inbox and tap the link to enter AgentWall.");
       } else if (mode === "signup") {
         const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
         const { data, error } = await supabase.auth.signUp({
@@ -93,17 +93,25 @@ function LoginForm() {
   return (
     <div className="min-h-dvh flex flex-col cyber-grid">
       <header className="border-b border-white/10 bg-[#0A0F2C]/80 backdrop-blur-xl safe-top">
-        <div className="mx-auto max-w-5xl safe-x pb-3 flex items-center justify-between">
+        <div className="mx-auto max-w-5xl safe-x pb-3 flex items-center justify-between gap-3">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <AgentGateLogo size={32} />
             <span className="font-bold tracking-tight text-white text-lg">
-              Agent<span className="text-mint">Gate</span>
+              Agent<span className="text-mint">Wall</span>
             </span>
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-mint/30 bg-mint/10 px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-mint">
-            <span className="h-1.5 w-1.5 rounded-full bg-mint" />
-            Protected
-          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/guide"
+              className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-ink hover:text-white whitespace-nowrap"
+            >
+              Guide &amp; Demo
+            </Link>
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-mint/30 bg-mint/10 px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-mint whitespace-nowrap">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+              ToS-Safe
+            </span>
+          </div>
         </div>
       </header>
 
@@ -115,13 +123,13 @@ function LoginForm() {
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-white">
               {mode === "signup"
-                ? "Create your firewall"
+                ? "Create your AgentWall"
                 : mode === "magic"
                 ? "Sign in with Magic Link"
-                : "Sign in to AgentGate"}
+                : "Sign in to AgentWall"}
             </h1>
             <p className="text-sm text-ink-muted">
-              Real Supabase Auth · Multi-agent isolation with Postgres RLS.
+              Free Supabase Auth · Context Vault, CodeWall &amp; Runtime Firewall with RLS.
             </p>
           </div>
 

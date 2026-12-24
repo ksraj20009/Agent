@@ -28,6 +28,8 @@ export const CORS_HEADERS: Record<string, string> = {
 export function buildAgentGateHeaders(opts: AgentGateHeaderOptions): Headers {
   const headers = new Headers(CORS_HEADERS);
   headers.set("X-Protected-By", "AgentGate-Firewall");
+  headers.set("X-AgentWall-Shield", opts.status === "ALLOWED" ? "ACTIVE" : "BLOCKED");
+  headers.set("X-AgentWall-Safe-Mode", "HUMAN-IN-LOOP-BYOK");
   headers.set("X-AgentGate-Status", opts.status);
   headers.set("X-AgentGate-Spend-USD", Math.max(0, opts.spendUsd || 0).toFixed(6));
   headers.set("Cache-Control", "no-store, max-age=0");

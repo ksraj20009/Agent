@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -16,6 +17,10 @@ import {
   Check,
   BarChart3,
   Bell,
+  Sparkles,
+  FileCode2,
+  BookOpen,
+  Download,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -30,6 +35,7 @@ import type {
   RequestLog,
 } from "@/lib/types";
 import type { PolicyBlueprint } from "@/lib/security-shields";
+import type { ContextProfile } from "@/lib/context-engine";
 import { AgentGateLogo } from "@/components/logo";
 import { KpiGrid } from "@/components/kpi-grid";
 import { AgentCard } from "@/components/agent-card";
@@ -41,9 +47,23 @@ import { LedgerTable } from "@/components/ledger-table";
 import { FirewallTester } from "@/components/firewall-tester";
 import { AnalyticsPanel } from "@/components/analytics-panel";
 import { PoliciesAlertsPanel } from "@/components/policies-alerts-panel";
+import {
+  ContextPilotPanel,
+  type GoalQueueItem,
+  type PromptHistoryItem,
+} from "@/components/context-pilot-panel";
+import { CodeReviewPanel, type SavedCodeReview } from "@/components/code-review-panel";
 import { TactileSwitch } from "@/components/tactile-switch";
 
-type DashTab = "agents" | "analytics" | "approvals" | "ledger" | "alerts" | "tester";
+type DashTab =
+  | "agents"
+  | "pilot"
+  | "review"
+  | "analytics"
+  | "approvals"
+  | "ledger"
+  | "alerts"
+  | "tester";
 
 const subscribeNoop = () => () => {};
 const getClientOrigin = () => window.location.origin;
@@ -58,6 +78,10 @@ export function DashboardClient({
   initialWebhooks,
   initialPolicies,
   initialAuditEvents,
+  initialContextProfile,
+  initialPromptHistory,
+  initialGoals,
+  initialCodeReviews,
 }: {
   userEmail: string;
   initialMasterKill: boolean;
@@ -67,6 +91,10 @@ export function DashboardClient({
   initialWebhooks: AlertWebhook[];
   initialPolicies: PolicyTemplate[];
   initialAuditEvents: AuditEvent[];
+  initialContextProfile: ContextProfile;
+  initialPromptHistory: PromptHistoryItem[];
+  initialGoals: GoalQueueItem[];
+  initialCodeReviews: SavedCodeReview[];
 }) {
   const router = useRouter();
   const origin = useSyncExternalStore(subscribeNoop, getClientOrigin, getServerOrigin);
@@ -351,16 +379,16 @@ export function DashboardClient({
           masterKill ? "bg-[#220718]/90 border-crimson/55" : "bg-[#0A0F2C]/85 border-white/10"
         }`}
       >
-        <div className="mx-auto max-w-6xl safe-x pb-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <AgentGateLogo size={34} danger={masterKill} />
+        <div className="mx-auto max-w-6xl safe-x pb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <AgentGateLogo size={32} danger={masterKill} />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-bold tracking-tight text-white text-lg">
-                  Agent<span className={masterKill ? "text-crimson" : "text-mint"}>Gate</span>
+                  Agent<span className={masterKill ? "text-crimson" : "text-mint"}>Wall</span>
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider whitespace-nowrap ${
                     masterKill
                       ? "border-crimson/60 bg-crimson/20 text-crimson"
                       : "border-mint/40 bg-mint/10 text-mint"
@@ -370,18 +398,35 @@ export function DashboardClient({
                     <span className={`beacon-ring absolute inline-flex h-full w-full rounded-full ${masterKill ? "bg-crimson" : "bg-mint"}`} />
                     <span className={`relative inline-flex h-2 w-2 rounded-full ${masterKill ? "bg-crimson" : "bg-mint"}`} />
                   </span>
-                  {masterKill ? "Kill-Switch Active" : "Universal v2 Live"}
+                  {masterKill ? "Kill-Switch" : "v3 Live"}
                 </span>
               </div>
-              <p className="text-[11px] font-mono text-ink-subtle truncate max-w-[200px] sm:max-w-xs">
+              <p className="text-[11px] font-mono text-ink-subtle truncate max-w-[160px] sm:max-w-xs">
                 {userEmail}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Link
+              href="/guide"
+              title="User Guide & Demo Video"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-2.5 sm:px-3 text-xs font-semibold text-ink hover:text-white transition whitespace-nowrap"
+            >
+              <BookOpen className="w-4 h-4 text-mint shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Guide</span>
+            </Link>
+            <a
+              href="/agentwall-chrome-extension.zip"
+              download
+              title="Download ToS-Safe Chrome Extension (MV3)"
+              className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-mint/35 bg-mint/10 hover:bg-mint/20 px-3 text-xs font-semibold text-mint transition whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              Extension
+            </a>
             <div
-              className={`inline-flex items-center gap-2 rounded-2xl border pl-3 pr-1.5 py-0.5 transition ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-2xl border pl-2.5 sm:pl-3 pr-1.5 py-0.5 transition ${
                 masterKill
                   ? "border-crimson/70 bg-crimson/20 shadow-[0_0_24px_rgba(255,59,92,0.35)]"
                   : "border-white/15 bg-white/[0.04]"
@@ -393,7 +438,7 @@ export function DashboardClient({
                 ) : (
                   <OctagonAlert className={`w-3.5 h-3.5 ${masterKill ? "text-crimson" : "text-ink-muted"}`} />
                 )}
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-white hidden sm:inline">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-white hidden md:inline">
                   Master Kill
                 </span>
               </div>
@@ -469,11 +514,13 @@ export function DashboardClient({
           masterKillActive={masterKill}
         />
 
-        {/* Scrollable Single-Row 6-Tab Bar */}
-        <div role="tablist" aria-label="AgentGate dashboard sections" className="flex items-center gap-0.5 sm:gap-1 border-b border-white/10 overflow-x-auto ag-tablist">
+        {/* Scrollable Single-Row 8-Tab Bar */}
+        <div role="tablist" aria-label="AgentWall dashboard sections" className="flex items-center gap-0.5 sm:gap-1 border-b border-white/10 overflow-x-auto ag-tablist">
           {(
             [
               { id: "agents", shortLabel: `Agents (${agents.length})`, label: `Agents (${agents.length})`, icon: Cpu },
+              { id: "pilot", shortLabel: "Pilot", label: "Context Pilot", icon: Sparkles },
+              { id: "review", shortLabel: "Review", label: "Code Review", icon: FileCode2 },
               { id: "analytics", shortLabel: "Stats", label: "Analytics", icon: BarChart3 },
               {
                 id: "approvals",
@@ -493,7 +540,7 @@ export function DashboardClient({
               role="tab"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`ag-tab inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              className={`ag-tab inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                 "alert" in item && item.alert ? "ag-tab-crimson text-amber" : ""
               } ${tab === item.id ? "text-white" : "text-ink-muted hover:text-white"}`}
             >
@@ -562,20 +609,30 @@ export function DashboardClient({
                 <div className="space-y-1.5">
                   <h2 className="text-lg font-bold text-white">No agents protected yet</h2>
                   <p className="text-sm text-ink-muted max-w-md mx-auto">
-                    Create your first agent profile to get drop-in snippets for Antigravity MCP, OpenAI, Anthropic, Gemini, and LangGraph.
+                    Create your first agent profile to get drop-in snippets for Antigravity MCP, OpenAI, Anthropic, Gemini, and LangGraph — or switch to <strong>Context Pilot</strong> to use ChatGPT, Claude, Gemini &amp; Perplexity with $0 API keys.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingAgent(null);
-                    setAgentModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-violet hover:bg-violet-hover px-5 py-3 text-sm font-semibold text-white cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  Create First Agent
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingAgent(null);
+                      setAgentModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-violet hover:bg-violet-hover px-5 py-3 text-sm font-semibold text-white cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Create First Agent
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab("pilot")}
+                    className="inline-flex items-center gap-2 rounded-xl border border-mint/40 bg-mint/10 hover:bg-mint/20 px-5 py-3 text-sm font-semibold text-mint cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Open Context Pilot ($0)
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -597,6 +654,22 @@ export function DashboardClient({
               </div>
             )}
           </section>
+        )}
+
+        {tab === "pilot" && (
+          <ContextPilotPanel
+            initialProfile={initialContextProfile}
+            initialHistory={initialPromptHistory}
+            initialGoals={initialGoals}
+            onNotify={showToast}
+          />
+        )}
+
+        {tab === "review" && (
+          <CodeReviewPanel
+            initialReviews={initialCodeReviews}
+            onNotify={showToast}
+          />
         )}
 
         {tab === "analytics" && <AnalyticsPanel agents={agents} logs={logs} />}
