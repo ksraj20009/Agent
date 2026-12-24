@@ -60,7 +60,7 @@ export default function HomePage() {
           <div className="lg:col-span-7 min-w-0 space-y-5 sm:space-y-6">
             <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-violet/40 bg-violet/15 px-3 py-1.5 text-[11px] sm:text-xs font-mono text-[#cbb4ff]">
               <ShieldCheck className="w-3.5 h-3.5 text-mint shrink-0" aria-hidden="true" />
-              <span className="truncate">BYOK OpenAI-Compatible Proxy · $0 LLM Markup</span>
+              <span className="truncate">Universal v2 · Any LLM · Antigravity MCP · $0 Markup</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight leading-[1.08] text-white">
@@ -71,7 +71,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-sm sm:text-lg text-ink-muted max-w-xl leading-relaxed">
-              AgentGate sits between any AI agent and OpenAI, OpenRouter, Groq, DeepSeek, or custom endpoints—enforcing a hard daily USD cap, loop rate-limits, high-risk tool approval queues, and a one-tap crimson kill switch.
+              Compatible with OpenAI, Anthropic Claude, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, and Antigravity MCP—enforcing congestion rate-limits, hourly &amp; daily USD caps, prompt-injection &amp; PII shields, and a one-tap crimson kill switch.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-1">

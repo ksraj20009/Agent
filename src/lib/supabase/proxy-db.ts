@@ -1,12 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import type { ProxyPreflightResult, ProxyRecordResult } from "@/lib/types";
+import type { ProtocolId, ProxyPreflightResult, ProxyRecordResult } from "@/lib/types";
 
-/**
- * Stateless server-only database client for the OpenAI-compatible runtime proxy.
- * Uses SUPABASE_SERVICE_ROLE_KEY when provided; otherwise uses the anon publishable key
- * exclusively against the tightly-scoped, 128-bit agent_key-gated SECURITY DEFINER RPCs
- * (proxy_preflight & proxy_record_event). Direct table access remains completely blocked by RLS.
- */
 function createProxyClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
@@ -31,12 +25,16 @@ export async function runProxyPreflight(params: {
   agentKey: string;
   model: string | null;
   requestSummary: Record<string, unknown>;
+  protocol?: ProtocolId;
+  consumeQuota?: boolean;
 }): Promise<ProxyPreflightResult> {
   const client = createProxyClient();
   const { data, error } = await client.rpc("proxy_preflight", {
     p_agent_key: params.agentKey,
     p_model: params.model,
     p_request_summary: params.requestSummary,
+    p_protocol: params.protocol ?? "openai_chat",
+    p_consume_quota: params.consumeQuota ?? true,
   });
 
   if (error) {
@@ -55,6 +53,7 @@ export async function runProxyPreflight(params: {
 export async function recordProxyEvent(params: {
   agentKey: string;
   model: string;
+  protocol?: ProtocolId;
   status: "ALLOWED" | "BLOCKED" | "HELD_FOR_APPROVAL" | "UPSTREAM_ERROR";
   ruleCode?: string | null;
   httpStatus: number;
@@ -86,6 +85,7 @@ export async function recordProxyEvent(params: {
     p_hold_matched_rule: params.holdMatchedRule ?? null,
     p_hold_direction: params.holdDirection ?? null,
     p_hold_tool_name: params.holdToolName ?? null,
+    p_protocol: params.protocol ?? "openai_chat",
   });
 
   if (error) {

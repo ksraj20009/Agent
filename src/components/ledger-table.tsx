@@ -2,7 +2,7 @@
 
 import { Fragment, useState, useMemo } from "react";
 import { ChevronDown, ChevronUp, Search, RefreshCw, Activity, Download } from "lucide-react";
-import type { LogStatus, RequestLog } from "@/lib/types";
+import { PROTOCOL_LABELS, type LogStatus, type ProtocolId, type RequestLog } from "@/lib/types";
 import { formatUsd } from "@/lib/pricing";
 
 const STATUS_BADGE: Record<LogStatus, { label: string; cls: string }> = {
@@ -59,6 +59,7 @@ export function LedgerTable({
       return (
         row.agent_name.toLowerCase().includes(q) ||
         row.model.toLowerCase().includes(q) ||
+        (row.protocol ?? "").toLowerCase().includes(q) ||
         (row.rule_code ?? "").toLowerCase().includes(q) ||
         row.status.toLowerCase().includes(q)
       );
@@ -69,6 +70,7 @@ export function LedgerTable({
     const headers = [
       "timestamp",
       "agent_name",
+      "protocol",
       "model",
       "provider",
       "status",
@@ -86,6 +88,7 @@ export function LedgerTable({
         [
           row.created_at,
           row.agent_name,
+          row.protocol ?? "openai_chat",
           row.model,
           row.provider,
           row.status,
@@ -106,6 +109,16 @@ export function LedgerTable({
     const link = document.createElement("a");
     link.href = url;
     link.download = `agentgate-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `agentgate-ledger-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -149,7 +162,7 @@ export function LedgerTable({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search agent, model, rule..."
+              placeholder="Search agent, model, protocol..."
               aria-label="Filter action ledger"
               className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 pl-9 pr-3 py-2 text-xs text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
             />
@@ -164,6 +177,16 @@ export function LedgerTable({
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={exportJson}
+            disabled={filtered.length === 0}
+            aria-label="Export ledger JSON"
+            title="Export filtered rows to JSON"
+            className="hidden sm:inline-flex h-10 items-center justify-center shrink-0 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-40 px-3 text-xs font-mono font-semibold text-ink-muted hover:text-white transition cursor-pointer"
+          >
+            JSON
           </button>
           <button
             type="button"
@@ -294,8 +317,11 @@ export function LedgerTable({
                         <td className="py-3 px-4 font-mono text-ink-subtle tabular whitespace-nowrap">
                           {formatTime(row.created_at)}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-white whitespace-nowrap max-w-[160px] truncate">
-                          {row.agent_name}
+                        <td className="py-3 px-4 font-semibold text-white whitespace-nowrap max-w-[180px]">
+                          <div className="truncate">{row.agent_name}</div>
+                          <div className="text-[10px] font-mono text-ink-subtle font-normal">
+                            {PROTOCOL_LABELS[(row.protocol ?? "openai_chat") as ProtocolId] ?? row.protocol}
+                          </div>
                         </td>
                         <td className="py-3 px-4 font-mono text-ink-muted whitespace-nowrap max-w-[160px] truncate">
                           {row.model}

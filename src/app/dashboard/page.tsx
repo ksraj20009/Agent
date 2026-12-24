@@ -5,8 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   Agent,
   AgentDailySpend,
+  AgentHourlySpend,
   AgentWithSpend,
+  AlertWebhook,
+  AuditEvent,
   PendingApproval,
+  PolicyTemplate,
   RequestLog,
 } from "@/lib/types";
 import { DashboardClient } from "./dashboard-client";
@@ -21,43 +25,55 @@ async function DashboardLoader() {
     redirect("/login");
   }
 
-  const todayUtc = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayUtc = now.toISOString().slice(0, 10);
+  const currentHourStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours())
+  ).toISOString();
 
-  const [settingsRes, agentsRes, spendRes, logsRes, approvalsRes] =
-    await Promise.all([
-      supabase
-        .from("workspace_settings")
-        .select("master_kill_switch")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabase.from("agents").select("*").order("created_at", { ascending: false }),
-      supabase.from("agent_daily_spend").select("*").eq("spend_date", todayUtc),
-      supabase
-        .from("request_logs")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100),
-      supabase
-        .from("pending_approvals")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100),
-    ]);
+  const [
+    settingsRes,
+    agentsRes,
+    spendRes,
+    hourlyRes,
+    logsRes,
+    approvalsRes,
+    webhooksRes,
+    policiesRes,
+    auditRes,
+  ] = await Promise.all([
+    supabase.from("workspace_settings").select("master_kill_switch").eq("user_id", user.id).maybeSingle(),
+    supabase.from("agents").select("*").order("created_at", { ascending: false }),
+    supabase.from("agent_daily_spend").select("*").eq("spend_date", todayUtc),
+    supabase.from("agent_hourly_spend").select("*").eq("window_hour", currentHourStart),
+    supabase.from("request_logs").select("*").order("created_at", { ascending: false }).limit(200),
+    supabase.from("pending_approvals").select("*").order("created_at", { ascending: false }).limit(100),
+    supabase.from("alert_webhooks").select("*").order("created_at", { ascending: false }),
+    supabase.from("policy_templates").select("*").order("created_at", { ascending: false }),
+    supabase.from("audit_events").select("*").order("created_at", { ascending: false }).limit(150),
+  ]);
 
   const spendMap = new Map<string, AgentDailySpend>();
-  for (const s of (spendRes.data ?? []) as AgentDailySpend[]) {
-    spendMap.set(s.agent_id, s);
-  }
+  for (const s of (spendRes.data ?? []) as AgentDailySpend[]) spendMap.set(s.agent_id, s);
+  const hourlyMap = new Map<string, AgentHourlySpend>();
+  for (const h of (hourlyRes.data ?? []) as AgentHourlySpend[]) hourlyMap.set(h.agent_id, h);
 
   const initialAgents: AgentWithSpend[] = ((agentsRes.data ?? []) as Agent[]).map((a) => {
     const s = spendMap.get(a.id);
+    const h = hourlyMap.get(a.id);
     return {
       ...a,
       daily_budget_usd: Number(a.daily_budget_usd),
+      hourly_budget_usd: Number(a.hourly_budget_usd ?? 2),
+      custom_input_price_per_1m:
+        a.custom_input_price_per_1m !== null ? Number(a.custom_input_price_per_1m) : null,
+      custom_output_price_per_1m:
+        a.custom_output_price_per_1m !== null ? Number(a.custom_output_price_per_1m) : null,
       today_spend_usd: Number(s?.total_cost_usd ?? 0),
       today_requests: Number(s?.request_count ?? 0),
       today_blocked: Number(s?.blocked_count ?? 0),
       today_tokens: Number(s?.total_tokens ?? 0),
+      hourly_spend_usd: Number(h?.total_cost_usd ?? 0),
     };
   });
 
@@ -68,6 +84,9 @@ async function DashboardLoader() {
       initialAgents={initialAgents}
       initialLogs={(logsRes.data ?? []) as RequestLog[]}
       initialApprovals={(approvalsRes.data ?? []) as PendingApproval[]}
+      initialWebhooks={(webhooksRes.data ?? []) as AlertWebhook[]}
+      initialPolicies={(policiesRes.data ?? []) as PolicyTemplate[]}
+      initialAuditEvents={(auditRes.data ?? []) as AuditEvent[]}
     />
   );
 }

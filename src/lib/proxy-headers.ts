@@ -1,21 +1,28 @@
 import { NextResponse } from "next/server";
+import type { ProtocolId } from "./types";
 
 export interface AgentGateHeaderOptions {
   status: "ALLOWED" | "BLOCKED";
   spendUsd: number;
+  hourlySpendUsd?: number;
+  protocol?: ProtocolId;
   ruleCode?: string | null;
   agentName?: string | null;
   latencyMs?: number;
   requestId?: string;
   retryAfterSeconds?: number;
+  rateLimitLimit?: number;
+  rateLimitRemaining?: number;
+  piiRedactedCount?: number;
 }
 
 export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-agentgate-id, x-api-key",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, x-agentgate-id, x-api-key, x-goog-api-key, anthropic-version, anthropic-beta",
   "Access-Control-Expose-Headers":
-    "X-Protected-By, X-AgentGate-Status, X-AgentGate-Spend-USD, X-AgentGate-Rule, X-AgentGate-Agent, X-AgentGate-Latency-Ms, X-AgentGate-Request-Id, Retry-After",
+    "X-Protected-By, X-AgentGate-Status, X-AgentGate-Spend-USD, X-AgentGate-Hourly-Spend-USD, X-AgentGate-Protocol, X-AgentGate-Rule, X-AgentGate-Agent, X-AgentGate-Latency-Ms, X-AgentGate-Request-Id, X-AgentGate-PII-Redacted, X-RateLimit-Limit, X-RateLimit-Remaining, Retry-After",
 };
 
 export function buildAgentGateHeaders(opts: AgentGateHeaderOptions): Headers {
@@ -25,6 +32,12 @@ export function buildAgentGateHeaders(opts: AgentGateHeaderOptions): Headers {
   headers.set("X-AgentGate-Spend-USD", Math.max(0, opts.spendUsd || 0).toFixed(6));
   headers.set("Cache-Control", "no-store, max-age=0");
 
+  if (typeof opts.hourlySpendUsd === "number") {
+    headers.set("X-AgentGate-Hourly-Spend-USD", Math.max(0, opts.hourlySpendUsd).toFixed(6));
+  }
+  if (opts.protocol) {
+    headers.set("X-AgentGate-Protocol", opts.protocol);
+  }
   if (opts.ruleCode) {
     headers.set("X-AgentGate-Rule", opts.ruleCode);
   }
@@ -36,6 +49,15 @@ export function buildAgentGateHeaders(opts: AgentGateHeaderOptions): Headers {
   }
   if (opts.requestId) {
     headers.set("X-AgentGate-Request-Id", opts.requestId);
+  }
+  if (typeof opts.rateLimitLimit === "number") {
+    headers.set("X-RateLimit-Limit", String(Math.max(0, opts.rateLimitLimit)));
+  }
+  if (typeof opts.rateLimitRemaining === "number") {
+    headers.set("X-RateLimit-Remaining", String(Math.max(0, opts.rateLimitRemaining)));
+  }
+  if (typeof opts.piiRedactedCount === "number" && opts.piiRedactedCount > 0) {
+    headers.set("X-AgentGate-PII-Redacted", String(opts.piiRedactedCount));
   }
   if (typeof opts.retryAfterSeconds === "number" && opts.retryAfterSeconds > 0) {
     headers.set("Retry-After", String(Math.ceil(opts.retryAfterSeconds)));
@@ -49,20 +71,28 @@ export function buildBlockedResponse(params: {
   code: string;
   message: string;
   spendUsd: number;
+  hourlySpendUsd?: number;
+  protocol?: ProtocolId;
   agentName?: string | null;
   latencyMs?: number;
   requestId?: string;
   retryAfterSeconds?: number;
+  rateLimitLimit?: number;
+  rateLimitRemaining?: number;
   details?: Record<string, unknown>;
 }): NextResponse {
   const headers = buildAgentGateHeaders({
     status: "BLOCKED",
     spendUsd: params.spendUsd,
+    hourlySpendUsd: params.hourlySpendUsd,
+    protocol: params.protocol,
     ruleCode: params.code,
     agentName: params.agentName,
     latencyMs: params.latencyMs,
     requestId: params.requestId,
     retryAfterSeconds: params.retryAfterSeconds,
+    rateLimitLimit: params.rateLimitLimit,
+    rateLimitRemaining: params.rateLimitRemaining,
   });
 
   return NextResponse.json(
@@ -72,6 +102,7 @@ export function buildBlockedResponse(params: {
         type: "agentgate_firewall_error",
         code: params.code,
         protected_by: "AgentGate-Firewall",
+        protocol: params.protocol ?? "openai_chat",
         status: "BLOCKED",
         request_id: params.requestId ?? null,
         spend_usd: Number(Math.max(0, params.spendUsd || 0).toFixed(6)),

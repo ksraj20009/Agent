@@ -2,7 +2,40 @@ import { z } from "zod";
 import { DEFAULT_BLOCKED_TOOLS } from "./types";
 import { validateUpstreamBaseUrl } from "./providers";
 
-export const providerSchema = z.enum(["openai", "openrouter", "groq", "deepseek", "custom"]);
+export const providerSchema = z.enum([
+  "openai",
+  "anthropic",
+  "gemini",
+  "openrouter",
+  "groq",
+  "deepseek",
+  "mistral",
+  "xai",
+  "together",
+  "fireworks",
+  "perplexity",
+  "cerebras",
+  "cohere",
+  "custom",
+]);
+
+export const congestionModeSchema = z.enum(["strict", "burst_grace"]);
+
+export const webhookFormatSchema = z.enum(["generic", "slack", "discord"]);
+
+const toolListSchema = z
+  .array(z.string().trim().min(2, "Keywords must be at least 2 chars.").max(64))
+  .max(60, "Maximum 60 rules.");
+
+const nullablePrice = z
+  .union([z.coerce.number().min(0).max(10000), z.null(), z.literal("")])
+  .optional()
+  .transform((v) => (v === "" || v === undefined ? null : v));
+
+const nullableMaxTokens = z
+  .union([z.coerce.number().int().min(16).max(128000), z.null(), z.literal("")])
+  .optional()
+  .transform((v) => (v === "" || v === undefined ? null : v));
 
 export const createAgentSchema = z
   .object({
@@ -11,17 +44,18 @@ export const createAgentSchema = z
     provider: providerSchema.default("openai"),
     upstream_base_url: z.string().trim().max(500).nullable().optional(),
     default_model: z.string().trim().min(1, "Default model is required.").max(120),
-    max_rpm: z.coerce.number().int().min(1, "Minimum 1 RPM.").max(1000, "Maximum 1000 RPM.").default(30),
-    daily_budget_usd: z.coerce
-      .number()
-      .min(0, "Budget cannot be negative.")
-      .max(100000, "Max $100,000 daily cap.")
-      .default(5),
-    blocked_tools: z
-      .array(z.string().trim().min(2, "Keywords must be at least 2 chars.").max(64))
-      .max(50, "Maximum 50 blocked rules.")
-      .optional()
-      .default(DEFAULT_BLOCKED_TOOLS),
+    max_rpm: z.coerce.number().int().min(1).max(1000).default(30),
+    hourly_budget_usd: z.coerce.number().min(0).max(100000).default(2),
+    daily_budget_usd: z.coerce.number().min(0).max(100000).default(5),
+    custom_input_price_per_1m: nullablePrice,
+    custom_output_price_per_1m: nullablePrice,
+    blocked_tools: toolListSchema.optional().default(DEFAULT_BLOCKED_TOOLS),
+    allow_tools: toolListSchema.optional().default([]),
+    pii_redaction: z.boolean().optional().default(false),
+    prompt_injection_guard: z.boolean().optional().default(true),
+    max_tokens_per_request: nullableMaxTokens,
+    congestion_mode: congestionModeSchema.optional().default("strict"),
+    tags: z.array(z.string().trim().min(1).max(32)).max(12).optional().default([]),
     kill_switch: z.boolean().optional().default(false),
   })
   .superRefine((data, ctx) => {
@@ -45,11 +79,17 @@ export const updateAgentSchema = z
     upstream_base_url: z.string().trim().max(500).nullable().optional(),
     default_model: z.string().trim().min(1).max(120).optional(),
     max_rpm: z.coerce.number().int().min(1).max(1000).optional(),
+    hourly_budget_usd: z.coerce.number().min(0).max(100000).optional(),
     daily_budget_usd: z.coerce.number().min(0).max(100000).optional(),
-    blocked_tools: z
-      .array(z.string().trim().min(2).max(64))
-      .max(50)
-      .optional(),
+    custom_input_price_per_1m: nullablePrice,
+    custom_output_price_per_1m: nullablePrice,
+    blocked_tools: toolListSchema.optional(),
+    allow_tools: toolListSchema.optional(),
+    pii_redaction: z.boolean().optional(),
+    prompt_injection_guard: z.boolean().optional(),
+    max_tokens_per_request: nullableMaxTokens,
+    congestion_mode: congestionModeSchema.optional(),
+    tags: z.array(z.string().trim().min(1).max(32)).max(12).optional(),
     kill_switch: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
@@ -81,6 +121,60 @@ export const killSwitchSchema = z.object({
 export const approvalDecisionSchema = z.object({
   status: z.enum(["APPROVED", "REJECTED"]),
   decision_note: z.string().trim().max(500).optional(),
+});
+
+export const createWebhookSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    url: z.string().trim().min(8).max(500),
+    format: webhookFormatSchema.default("generic"),
+    events: z.array(z.string().trim().min(2).max(80)).min(1).max(12),
+    enabled: z.boolean().optional().default(true),
+  })
+  .superRefine((data, ctx) => {
+    const check = validateUpstreamBaseUrl(data.url);
+    if (!check.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["url"],
+        message: check.error,
+      });
+    }
+  });
+
+export const updateWebhookSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    url: z.string().trim().min(8).max(500).optional(),
+    format: webhookFormatSchema.optional(),
+    events: z.array(z.string().trim().min(2).max(80)).min(1).max(12).optional(),
+    enabled: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.url !== undefined) {
+      const check = validateUpstreamBaseUrl(data.url);
+      if (!check.ok) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["url"],
+          message: check.error,
+        });
+      }
+    }
+  });
+
+export const createPolicySchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(300).optional().default(""),
+  max_rpm: z.coerce.number().int().min(1).max(1000).default(30),
+  hourly_budget_usd: z.coerce.number().min(0).max(100000).default(2),
+  daily_budget_usd: z.coerce.number().min(0).max(100000).default(5),
+  blocked_tools: toolListSchema.optional().default(DEFAULT_BLOCKED_TOOLS),
+  allow_tools: toolListSchema.optional().default([]),
+  pii_redaction: z.boolean().optional().default(false),
+  prompt_injection_guard: z.boolean().optional().default(true),
+  max_tokens_per_request: nullableMaxTokens,
+  congestion_mode: congestionModeSchema.optional().default("strict"),
 });
 
 export function parseBlockedToolsInput(raw: string): string[] {

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAgentSchema } from "@/lib/validation";
 import { validateUpstreamBaseUrl } from "@/lib/providers";
-import type { Agent, AgentDailySpend, AgentWithSpend } from "@/lib/types";
+import { logAuditEvent } from "@/lib/audit";
+import type { Agent, AgentDailySpend, AgentHourlySpend, AgentWithSpend } from "@/lib/types";
 
 export async function GET() {
   const supabase = await createClient();
@@ -15,17 +16,16 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const todayUtc = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayUtc = now.toISOString().slice(0, 10);
+  const currentHourStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours())
+  ).toISOString();
 
-  const [agentsRes, spendRes] = await Promise.all([
-    supabase
-      .from("agents")
-      .select("*")
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("agent_daily_spend")
-      .select("*")
-      .eq("spend_date", todayUtc),
+  const [agentsRes, spendRes, hourlyRes] = await Promise.all([
+    supabase.from("agents").select("*").order("created_at", { ascending: false }),
+    supabase.from("agent_daily_spend").select("*").eq("spend_date", todayUtc),
+    supabase.from("agent_hourly_spend").select("*").eq("window_hour", currentHourStart),
   ]);
 
   if (agentsRes.error) {
@@ -37,15 +37,27 @@ export async function GET() {
     spendMap.set(row.agent_id, row);
   }
 
+  const hourlyMap = new Map<string, AgentHourlySpend>();
+  for (const row of (hourlyRes.data ?? []) as AgentHourlySpend[]) {
+    hourlyMap.set(row.agent_id, row);
+  }
+
   const agents: AgentWithSpend[] = ((agentsRes.data ?? []) as Agent[]).map((agent) => {
     const s = spendMap.get(agent.id);
+    const h = hourlyMap.get(agent.id);
     return {
       ...agent,
       daily_budget_usd: Number(agent.daily_budget_usd),
+      hourly_budget_usd: Number(agent.hourly_budget_usd ?? 2),
+      custom_input_price_per_1m:
+        agent.custom_input_price_per_1m !== null ? Number(agent.custom_input_price_per_1m) : null,
+      custom_output_price_per_1m:
+        agent.custom_output_price_per_1m !== null ? Number(agent.custom_output_price_per_1m) : null,
       today_spend_usd: Number(s?.total_cost_usd ?? 0),
       today_requests: Number(s?.request_count ?? 0),
       today_blocked: Number(s?.blocked_count ?? 0),
       today_tokens: Number(s?.total_tokens ?? 0),
+      hourly_spend_usd: Number(h?.total_cost_usd ?? 0),
     };
   });
 
@@ -91,7 +103,6 @@ export async function POST(request: Request) {
     normalizedUrl = check.normalized;
   }
 
-  // Ensure workspace_settings row exists for this user
   await supabase
     .from("workspace_settings")
     .upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
@@ -106,8 +117,17 @@ export async function POST(request: Request) {
       upstream_base_url: normalizedUrl,
       default_model: payload.default_model,
       max_rpm: payload.max_rpm,
+      hourly_budget_usd: payload.hourly_budget_usd,
       daily_budget_usd: payload.daily_budget_usd,
+      custom_input_price_per_1m: payload.custom_input_price_per_1m,
+      custom_output_price_per_1m: payload.custom_output_price_per_1m,
       blocked_tools: payload.blocked_tools.map((t) => t.toLowerCase()),
+      allow_tools: payload.allow_tools.map((t) => t.toLowerCase()),
+      pii_redaction: payload.pii_redaction,
+      prompt_injection_guard: payload.prompt_injection_guard,
+      max_tokens_per_request: payload.max_tokens_per_request,
+      congestion_mode: payload.congestion_mode,
+      tags: payload.tags,
       kill_switch: payload.kill_switch,
     })
     .select("*")
@@ -117,13 +137,34 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  await logAuditEvent(supabase, {
+    userId: user.id,
+    action: "AGENT_CREATED",
+    targetType: "agent",
+    targetId: data.id,
+    targetName: data.name,
+    metadata: {
+      provider: data.provider,
+      model: data.default_model,
+      max_rpm: data.max_rpm,
+      hourly_budget_usd: Number(data.hourly_budget_usd),
+      daily_budget_usd: Number(data.daily_budget_usd),
+    },
+  });
+
   const agent: AgentWithSpend = {
     ...(data as Agent),
     daily_budget_usd: Number(data.daily_budget_usd),
+    hourly_budget_usd: Number(data.hourly_budget_usd ?? 2),
+    custom_input_price_per_1m:
+      data.custom_input_price_per_1m !== null ? Number(data.custom_input_price_per_1m) : null,
+    custom_output_price_per_1m:
+      data.custom_output_price_per_1m !== null ? Number(data.custom_output_price_per_1m) : null,
     today_spend_usd: 0,
     today_requests: 0,
     today_blocked: 0,
     today_tokens: 0,
+    hourly_spend_usd: 0,
   };
 
   return NextResponse.json({ agent }, { status: 201 });

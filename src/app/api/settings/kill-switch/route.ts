@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { killSwitchSchema } from "@/lib/validation";
+import { logAuditEvent } from "@/lib/audit";
 
 export async function GET() {
   const supabase = await createClient();
@@ -63,6 +64,14 @@ export async function PATCH(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await logAuditEvent(supabase, {
+    userId: user.id,
+    action: data.master_kill_switch ? "MASTER_KILL_SWITCH_ON" : "MASTER_KILL_SWITCH_OFF",
+    targetType: "workspace",
+    targetId: user.id,
+    targetName: "Master Kill Switch",
+  });
 
   return NextResponse.json({
     master_kill_switch: Boolean(data.master_kill_switch),

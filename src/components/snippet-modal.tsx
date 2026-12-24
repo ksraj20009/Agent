@@ -5,7 +5,14 @@ import { X, Copy, Check, Terminal, RefreshCw, Loader2 } from "lucide-react";
 import type { AgentWithSpend } from "@/lib/types";
 import { PROVIDER_PRESETS } from "@/lib/providers";
 
-type SnippetLang = "node" | "python" | "curl";
+type SnippetLang =
+  | "mcp"
+  | "openai"
+  | "responses"
+  | "anthropic"
+  | "gemini"
+  | "guard"
+  | "curl";
 
 export function SnippetModal({
   agent,
@@ -19,7 +26,7 @@ export function SnippetModal({
   onKeyRotated: (agentId: string, newKey: string) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [lang, setLang] = useState<SnippetLang>("node");
+  const [lang, setLang] = useState<SnippetLang>("mcp");
   const [copiedKey, setCopiedKey] = useState<"snippet" | "id" | null>(null);
   const [rotating, setRotating] = useState(false);
 
@@ -37,36 +44,107 @@ export function SnippetModal({
     return <dialog ref={dialogRef} aria-label="Integration snippet" />;
   }
 
-  const baseUrl = `${origin || "https://your-domain.vercel.app"}/api/v1`;
+  const root = origin || "https://your-domain.com";
+  const baseUrl = `${root}/api/v1`;
   const keyPlaceholder = PROVIDER_PRESETS[agent.provider].keyPlaceholder;
 
-  const snippets: Record<SnippetLang, string> = {
-    node: `import OpenAI from "openai";
+  const snippets: Record<SnippetLang, { title: string; code: string; note: string }> = {
+    mcp: {
+      title: "Antigravity / Cursor / Claude Desktop (MCP Firewall)",
+      note: "Add this inside mcp_config.json. Any AI agent calls agentgate_check_action BEFORE executing shell commands, refunds, DB drops, or external writes.",
+      code: `{
+  "mcpServers": {
+    "agentgate-firewall": {
+      "url": "${baseUrl}/mcp",
+      "headers": {
+        "x-agentgate-id": "${agent.agent_key}"
+      }
+    }
+  }
+}`,
+    },
+    openai: {
+      title: "OpenAI SDK (Works for OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Cohere, Ollama)",
+      note: "Drop-in replacement for any OpenAI-compatible client.",
+      code: `import OpenAI from "openai";
 
-const openai = new OpenAI({
+const client = new OpenAI({
   apiKey: process.env.LLM_API_KEY, // ${keyPlaceholder} (never stored)
   baseURL: "${baseUrl}",
   defaultHeaders: { "x-agentgate-id": "${agent.agent_key}" },
 });
 
-const res = await openai.chat.completions.create({
+const res = await client.chat.completions.create({
   model: "${agent.default_model}",
   messages: [{ role: "user", content: "Hello from ${agent.name}" }],
 });`,
-    python: `from openai import OpenAI
-import os
+    },
+    responses: {
+      title: "OpenAI Responses API / Agents SDK / Codex",
+      note: "Route next-gen Responses API agent loops through AgentGate.",
+      code: `import OpenAI from "openai";
 
-client = OpenAI(
-    api_key=os.environ["LLM_API_KEY"],  # ${keyPlaceholder}
-    base_url="${baseUrl}",
-    default_headers={"x-agentgate-id": "${agent.agent_key}"},
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: "${baseUrl}",
+  defaultHeaders: { "x-agentgate-id": "${agent.agent_key}" },
+});
+
+const res = await client.responses.create({
+  model: "${agent.default_model}",
+  input: "Summarize today's tickets safely.",
+});`,
+    },
+    anthropic: {
+      title: "Anthropic Native SDK / Claude Code",
+      note: "Native /api/v1/messages pass-through with tool_use & streaming inspection.",
+      code: `import Anthropic from "@anthropic-ai/sdk";
+
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+  baseURL: "${root}/api",
+  defaultHeaders: { "x-agentgate-id": "${agent.agent_key}" },
+});
+
+const msg = await anthropic.messages.create({
+  model: "claude-sonnet-4-20250514",
+  max_tokens: 512,
+  messages: [{ role: "user", content: "Hello Claude via AgentGate!" }],
+});`,
+    },
+    gemini: {
+      title: "Google Gemini Native v1beta API / ADK",
+      note: "Protects generateContent & streamGenerateContent with functionCall inspection.",
+      code: `curl -X POST "${root}/api/v1beta/models/gemini-2.5-flash:generateContent" \\
+  -H "Content-Type: application/json" \\
+  -H "x-goog-api-key: $GEMINI_API_KEY" \\
+  -H "x-agentgate-id: ${agent.agent_key}" \\
+  -d '{
+    "contents": [{"parts": [{"text": "Hello Gemini via AgentGate!"}]}]
+  }'`,
+    },
+    guard: {
+      title: "Universal REST Guard (LangGraph, CrewAI, AutoGen, n8n, Zapier, Python)",
+      note: "Check ANY agent action before executing it—even if the agent uses a local LLM or proprietary API.",
+      code: `import requests
+
+check = requests.post(
+    "${baseUrl}/guard",
+    headers={"x-agentgate-id": "${agent.agent_key}"},
+    json={
+        "tool_name": "refund_payment",
+        "arguments": {"order_id": "ORD-99", "amount": 250},
+        "content": "Issue customer refund",
+        "estimated_cost_usd": 0.01,
+    },
 )
-
-res = client.chat.completions.create(
-    model="${agent.default_model}",
-    messages=[{"role": "user", "content": "Hello from ${agent.name}"}],
-)`,
-    curl: `curl -i "${baseUrl}/chat/completions" \\
+if check.status_code != 200:
+    raise RuntimeError(f"Blocked by AgentGate: {check.json()['error']['code']}")`,
+    },
+    curl: {
+      title: "cURL Quick Test",
+      note: "Inspect live X-Protected-By, X-RateLimit-*, and X-AgentGate-Spend-USD headers.",
+      code: `curl -i "${baseUrl}/chat/completions" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer $LLM_API_KEY" \\
   -H "x-agentgate-id: ${agent.agent_key}" \\
@@ -74,6 +152,7 @@ res = client.chat.completions.create(
     "model": "${agent.default_model}",
     "messages": [{"role": "user", "content": "Ping through AgentGate"}]
   }'`,
+    },
   };
 
   async function copyText(text: string, target: "snippet" | "id") {
@@ -82,7 +161,7 @@ res = client.chat.completions.create(
       setCopiedKey(target);
       setTimeout(() => setCopiedKey(null), 1800);
     } catch {
-      // Clipboard fallback omitted safely
+      // Safe no-op
     }
   }
 
@@ -100,6 +179,8 @@ res = client.chat.completions.create(
     }
   }
 
+  const activeSnippet = snippets[lang];
+
   return (
     <dialog
       ref={dialogRef}
@@ -116,10 +197,10 @@ res = client.chat.completions.create(
             <Terminal className="w-5 h-5 text-mint shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <h1 id="snippet-modal-title" className="text-base sm:text-lg font-bold text-white truncate">
-                Integrate {agent.name}
+                Connect {agent.name}
               </h1>
               <p className="text-[11px] text-ink-subtle font-mono truncate">
-                Upstream: {PROVIDER_PRESETS[agent.provider].label}
+                Any LLM · Antigravity MCP · {PROVIDER_PRESETS[agent.provider].shortLabel}
               </p>
             </div>
           </div>
@@ -150,77 +231,69 @@ res = client.chat.completions.create(
                 onClick={() => copyText(agent.agent_key, "id")}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
               >
-                {copiedKey === "id" ? (
-                  <Check className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
+                {copiedKey === "id" ? <Check className="w-3.5 h-3.5 text-mint" /> : <Copy className="w-3.5 h-3.5" />}
                 {copiedKey === "id" ? "Copied" : "Copy ID"}
               </button>
               <button
                 type="button"
                 onClick={handleRotate}
                 disabled={rotating}
-                title="Rotate Agent ID"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber/35 bg-amber/10 hover:bg-amber/20 px-3 py-1.5 text-xs font-semibold text-amber transition cursor-pointer"
               >
-                {rotating ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
+                {rotating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                 Rotate
               </button>
             </div>
           </div>
 
-          {/* Language Switcher */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div role="tablist" aria-label="Snippet language" className="inline-flex rounded-xl bg-[#080C24] p-1 border border-white/10">
-              {(
-                [
-                  { id: "node", label: "OpenAI SDK" },
-                  { id: "python", label: "Python" },
-                  { id: "curl", label: "cURL" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={lang === item.id}
-                  onClick={() => setLang(item.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                    lang === item.id
-                      ? "bg-violet text-white"
-                      : "text-ink-muted hover:text-white"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+          {/* Protocol Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5 pb-1">
+            {(
+              [
+                { id: "mcp", label: "Antigravity / MCP" },
+                { id: "openai", label: "OpenAI SDK" },
+                { id: "responses", label: "Responses" },
+                { id: "anthropic", label: "Anthropic" },
+                { id: "gemini", label: "Gemini" },
+                { id: "guard", label: "Python Guard" },
+                { id: "curl", label: "cURL" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLang(item.id)}
+                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer border ${
+                  lang === item.id
+                    ? "bg-violet border-violet text-white"
+                    : "bg-[#080C24] border-white/10 text-ink-muted hover:text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
 
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-white min-w-0 truncate">
+              {activeSnippet.title}
+            </div>
             <button
               type="button"
-              onClick={() => copyText(snippets[lang], "snippet")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-violet hover:bg-violet-hover px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+              onClick={() => copyText(activeSnippet.code, "snippet")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-violet hover:bg-violet-hover px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer shrink-0"
             >
-              {copiedKey === "snippet" ? (
-                <Check className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-              {copiedKey === "snippet" ? "Copied Snippet!" : "Copy Code"}
+              {copiedKey === "snippet" ? <Check className="w-3.5 h-3.5 text-mint" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey === "snippet" ? "Copied!" : "Copy Code"}
             </button>
           </div>
 
-          <pre className="rounded-2xl border border-white/10 bg-[#06091E] p-4 text-xs font-mono leading-relaxed text-[#dbeafe] overflow-x-auto max-h-72">
-            <code>{snippets[lang]}</code>
+          <pre className="rounded-2xl border border-white/10 bg-[#06091E] p-4 text-xs font-mono leading-relaxed text-[#dbeafe] overflow-x-auto max-h-64">
+            <code>{activeSnippet.code}</code>
           </pre>
 
           <p className="text-[11px] text-ink-subtle leading-relaxed">
-            Your LLM provider API key passes through in memory only—AgentGate never writes it to Postgres, logs, or browser storage.
+            {activeSnippet.note}
           </p>
         </div>
       </div>

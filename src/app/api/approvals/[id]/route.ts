@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { approvalDecisionSchema } from "@/lib/validation";
+import { logAuditEvent } from "@/lib/audit";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -56,6 +57,15 @@ export async function PATCH(
       { status: error.code === "PGRST116" ? 404 : 500 }
     );
   }
+
+  await logAuditEvent(supabase, {
+    userId: user.id,
+    action: `APPROVAL_${parsed.data.status}`,
+    targetType: "approval",
+    targetId: data.id,
+    targetName: data.tool_name ?? data.matched_rule,
+    metadata: { agent: data.agent_name, note: parsed.data.decision_note ?? null },
+  });
 
   return NextResponse.json({ approval: data });
 }
