@@ -8,19 +8,19 @@ import { formatUsd } from "@/lib/pricing";
 const STATUS_BADGE: Record<LogStatus, { label: string; cls: string }> = {
   ALLOWED: {
     label: "ALLOWED",
-    cls: "bg-mint/15 border-mint/45 text-mint",
+    cls: "bg-emerald-50 border-emerald-300 text-mint",
   },
   BLOCKED: {
     label: "BLOCKED",
-    cls: "bg-crimson/15 border-crimson/50 text-crimson",
+    cls: "bg-red-50 border-red-300 text-crimson",
   },
   HELD_FOR_APPROVAL: {
     label: "HELD",
-    cls: "bg-amber/15 border-amber/50 text-amber",
+    cls: "bg-amber-50 border-amber-300 text-amber",
   },
   UPSTREAM_ERROR: {
     label: "ERROR",
-    cls: "bg-white/10 border-white/25 text-ink-muted",
+    cls: "bg-white/10 border-white/25 text-slate-600",
   },
 };
 
@@ -144,7 +144,7 @@ export function LedgerTable({
               className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
                 statusFilter === item.id
                   ? "bg-violet border-violet text-white"
-                  : "bg-white/[0.04] border-white/10 text-ink-muted hover:text-white hover:bg-white/[0.08]"
+                  : "bg-[#FFF8F2] border-orange-100 text-slate-600 hover:text-slate-900 hover:bg-white/[0.08]"
               }`}
             >
               {item.label}
@@ -155,7 +155,7 @@ export function LedgerTable({
         <div className="flex items-center gap-2">
           <div className="relative flex-1 md:w-56">
             <Search
-              className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -164,7 +164,7 @@ export function LedgerTable({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search agent, model, protocol..."
               aria-label="Filter action ledger"
-              className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 pl-9 pr-3 py-2 text-xs text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+              className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
             />
           </div>
           <button
@@ -173,7 +173,7 @@ export function LedgerTable({
             disabled={filtered.length === 0}
             aria-label="Export ledger CSV"
             title="Export filtered rows to CSV"
-            className="inline-flex h-10 items-center justify-center gap-1.5 shrink-0 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-40 px-3 text-xs font-semibold text-ink-muted hover:text-white transition cursor-pointer"
+            className="inline-flex h-10 items-center justify-center gap-1.5 shrink-0 rounded-xl border border-slate-300 bg-slate-50 hover:bg-orange-50 disabled:opacity-40 px-3 text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">CSV</span>
@@ -184,7 +184,7 @@ export function LedgerTable({
             disabled={filtered.length === 0}
             aria-label="Export ledger JSON"
             title="Export filtered rows to JSON"
-            className="hidden sm:inline-flex h-10 items-center justify-center shrink-0 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-40 px-3 text-xs font-mono font-semibold text-ink-muted hover:text-white transition cursor-pointer"
+            className="hidden sm:inline-flex h-10 items-center justify-center shrink-0 rounded-xl border border-slate-300 bg-slate-50 hover:bg-orange-50 disabled:opacity-40 px-3 text-xs font-mono font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
           >
             JSON
           </button>
@@ -193,7 +193,7 @@ export function LedgerTable({
             onClick={onRefresh}
             disabled={refreshing}
             aria-label="Refresh ledger"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-ink-muted hover:text-white transition cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 hover:bg-orange-50 text-slate-600 hover:text-slate-900 transition cursor-pointer"
           >
             <RefreshCw
               className={`w-4 h-4 ${refreshing ? "animate-spin text-mint" : ""}`}
@@ -205,9 +205,9 @@ export function LedgerTable({
 
       {filtered.length === 0 ? (
         <div className="glass-card rounded-2xl p-8 text-center space-y-2">
-          <Activity className="w-8 h-8 text-ink-subtle mx-auto" aria-hidden="true" />
-          <p className="text-sm font-semibold text-white">No ledger entries match</p>
-          <p className="text-xs text-ink-muted max-w-md mx-auto">
+          <Activity className="w-8 h-8 text-slate-500 mx-auto" aria-hidden="true" />
+          <p className="text-sm font-semibold text-slate-900">No ledger entries match</p>
+          <p className="text-xs text-slate-600 max-w-md mx-auto">
             Send a request through <code className="font-mono">/api/v1/chat/completions</code> or open the Test Firewall tab to watch live telemetry stream here in real time.
           </p>
         </div>
@@ -232,29 +232,29 @@ export function LedgerTable({
                       >
                         {badge.label}
                       </span>
-                      <span className="font-mono text-[11px] text-ink-subtle tabular">
+                      <span className="font-mono text-[11px] text-slate-500 tabular">
                         {formatTime(row.created_at)} · HTTP {row.http_status}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-white truncate">
+                        <div className="text-sm font-bold text-slate-900 truncate">
                           {row.agent_name}
                         </div>
-                        <div className="text-xs font-mono text-ink-muted truncate">
+                        <div className="text-xs font-mono text-slate-600 truncate">
                           {row.model}
                           {row.rule_code ? ` · ${row.rule_code}` : ""}
                         </div>
                       </div>
                       {isOpen ? (
-                        <ChevronUp className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                        <ChevronUp className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
                       ) : (
-                        <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                        <ChevronDown className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
                       )}
                     </div>
 
-                    <div className="flex items-center gap-4 pt-1 text-[11px] font-mono tabular text-ink-muted">
+                    <div className="flex items-center gap-4 pt-1 text-[11px] font-mono tabular text-slate-600">
                       <span>{row.total_tokens.toLocaleString()} tok</span>
                       <span className="text-mint">{formatUsd(Number(row.estimated_cost_usd))}</span>
                       <span>{row.latency_ms} ms</span>
@@ -262,20 +262,20 @@ export function LedgerTable({
                   </button>
 
                   {isOpen && (
-                    <div className="border-t border-white/10 bg-[#06091E] p-3.5 space-y-2.5">
+                    <div className="border-t border-orange-100 terminal-box p-3.5 space-y-2.5">
                       <div>
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1">
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1">
                           Request Summary (Redacted)
                         </div>
-                        <pre className="text-[11px] font-mono text-[#dbeafe] overflow-x-auto max-h-40">
+                        <pre className="text-[11px] font-mono text-zinc-100 overflow-x-auto max-h-40">
                           <code>{JSON.stringify(row.request_summary, null, 2)}</code>
                         </pre>
                       </div>
                       <div>
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1">
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1">
                           Response / Decision Summary
                         </div>
-                        <pre className="text-[11px] font-mono text-[#d1fae5] overflow-x-auto max-h-40">
+                        <pre className="text-[11px] font-mono text-emerald-950 overflow-x-auto max-h-40">
                           <code>{JSON.stringify(row.response_summary, null, 2)}</code>
                         </pre>
                       </div>
@@ -291,11 +291,11 @@ export function LedgerTable({
             role="region"
             aria-label="Real-time AgentGate action ledger"
             tabIndex={0}
-            className="hidden md:block glass-card rounded-2xl overflow-x-auto focus:outline-none focus:ring-2 focus:ring-violet/50"
+            className="hidden md:block glass-card rounded-2xl overflow-x-auto focus:outline-none focus:ring-2 focus:ring-orange-300"
           >
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-white/10 bg-[#080C24]/80 text-[11px] font-mono uppercase tracking-wider text-ink-subtle">
+                <tr className="border-b border-orange-100 bg-[#FFF8F2] text-[11px] font-mono uppercase tracking-wider text-slate-500">
                   <th className="py-3 px-4">Time</th>
                   <th className="py-3 px-4">Agent</th>
                   <th className="py-3 px-4">Model</th>
@@ -307,23 +307,23 @@ export function LedgerTable({
                   <th className="py-3 px-4 text-right">Inspect</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-orange-100">
                 {filtered.map((row) => {
                   const badge = STATUS_BADGE[row.status];
                   const isOpen = expandedId === row.id;
                   return (
                     <Fragment key={row.id}>
-                      <tr className="hover:bg-white/[0.03] transition">
-                        <td className="py-3 px-4 font-mono text-ink-subtle tabular whitespace-nowrap">
+                      <tr className="hover:bg-[#FFF8F2] transition">
+                        <td className="py-3 px-4 font-mono text-slate-500 tabular whitespace-nowrap">
                           {formatTime(row.created_at)}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-white whitespace-nowrap max-w-[180px]">
+                        <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap max-w-[180px]">
                           <div className="truncate">{row.agent_name}</div>
-                          <div className="text-[10px] font-mono text-ink-subtle font-normal">
+                          <div className="text-[10px] font-mono text-slate-500 font-normal">
                             {PROTOCOL_LABELS[(row.protocol ?? "openai_chat") as ProtocolId] ?? row.protocol}
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-mono text-ink-muted whitespace-nowrap max-w-[160px] truncate">
+                        <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap max-w-[160px] truncate">
                           {row.model}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
@@ -333,20 +333,20 @@ export function LedgerTable({
                             {badge.label}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-ink-muted whitespace-nowrap max-w-[240px] truncate">
+                        <td className="py-3 px-4 font-mono text-[11px] text-slate-600 whitespace-nowrap max-w-[240px] truncate">
                           {row.rule_code ? (
-                            <span className="text-[#fca5a5]">{row.rule_code}</span>
+                            <span className="text-red-300">{row.rule_code}</span>
                           ) : (
                             <span>HTTP {row.http_status}</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 font-mono tabular text-right text-ink-muted whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono tabular text-right text-slate-600 whitespace-nowrap">
                           {row.total_tokens.toLocaleString()}
                         </td>
                         <td className="py-3 px-4 font-mono tabular text-right text-mint whitespace-nowrap">
                           {formatUsd(Number(row.estimated_cost_usd))}
                         </td>
-                        <td className="py-3 px-4 font-mono tabular text-right text-ink-muted whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono tabular text-right text-slate-600 whitespace-nowrap">
                           {row.latency_ms} ms
                         </td>
                         <td className="py-2 px-4 text-right whitespace-nowrap">
@@ -355,7 +355,7 @@ export function LedgerTable({
                             aria-expanded={isOpen}
                             aria-label={isOpen ? "Collapse details" : "Expand details"}
                             onClick={() => setExpandedId(isOpen ? null : row.id)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-ink-muted hover:text-white transition cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-orange-100 bg-slate-50 hover:bg-orange-50 text-slate-600 hover:text-slate-900 transition cursor-pointer"
                           >
                             {isOpen ? (
                               <ChevronUp className="w-4 h-4" aria-hidden="true" />
@@ -368,21 +368,21 @@ export function LedgerTable({
 
                       {isOpen && (
                         <tr>
-                          <td colSpan={9} className="p-0 border-t border-white/10 bg-[#06091E]">
+                          <td colSpan={9} className="p-0 border-t border-orange-100 terminal-box">
                             <div className="grid md:grid-cols-2 gap-4 p-4">
                               <div>
-                                <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1.5">
+                                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
                                   Request Summary (Redacted · No API Keys)
                                 </div>
-                                <pre className="rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] font-mono text-[#dbeafe] overflow-x-auto max-h-48">
+                                <pre className="rounded-xl border border-orange-100 terminal-box p-3 text-[11px] font-mono text-zinc-100 overflow-x-auto max-h-48">
                                   <code>{JSON.stringify(row.request_summary, null, 2)}</code>
                                 </pre>
                               </div>
                               <div>
-                                <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1.5">
+                                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
                                   Response / Firewall Decision
                                 </div>
-                                <pre className="rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] font-mono text-[#d1fae5] overflow-x-auto max-h-48">
+                                <pre className="rounded-xl border border-orange-100 terminal-box p-3 text-[11px] font-mono text-emerald-950 overflow-x-auto max-h-48">
                                   <code>{JSON.stringify(row.response_summary, null, 2)}</code>
                                 </pre>
                               </div>

@@ -192,14 +192,14 @@ if check.status_code != 200:
       onClose={() => onClose()}
     >
       <div className="glass-card-strong rounded-3xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-[#080C24]/90">
+        <div className="flex items-center justify-between border-b border-orange-100 px-5 py-4 bg-[#FFF8F2]">
           <div className="flex items-center gap-2.5 min-w-0">
             <Terminal className="w-5 h-5 text-mint shrink-0" aria-hidden="true" />
             <div className="min-w-0">
-              <h1 id="snippet-modal-title" className="text-base sm:text-lg font-bold text-white truncate">
+              <h1 id="snippet-modal-title" className="text-base sm:text-lg font-bold text-slate-900 truncate">
                 Connect {agent.name}
               </h1>
-              <p className="text-[11px] text-ink-subtle font-mono truncate">
+              <p className="text-[11px] text-slate-500 font-mono truncate">
                 Any LLM · Antigravity MCP · {PROVIDER_PRESETS[agent.provider].shortLabel}
               </p>
             </div>
@@ -208,7 +208,7 @@ if check.status_code != 200:
             type="button"
             onClick={onClose}
             aria-label="Close snippets"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-ink-muted hover:text-white transition cursor-pointer shrink-0"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-orange-100 bg-slate-50 text-slate-600 hover:text-[#C2410C] transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -216,9 +216,9 @@ if check.status_code != 200:
 
         <div className="p-5 space-y-4">
           {/* Agent ID Bar */}
-          <div className="rounded-xl border border-white/10 bg-[#080C24] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="rounded-xl border border-orange-100 bg-[#FFF8F2] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
                 x-agentgate-id
               </div>
               <code className="text-xs font-mono text-mint break-all">
@@ -229,7 +229,7 @@ if check.status_code != 200:
               <button
                 type="button"
                 onClick={() => copyText(agent.agent_key, "id")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-orange-50 px-3 py-1.5 text-xs font-semibold text-slate-900 transition cursor-pointer"
               >
                 {copiedKey === "id" ? <Check className="w-3.5 h-3.5 text-mint" /> : <Copy className="w-3.5 h-3.5" />}
                 {copiedKey === "id" ? "Copied" : "Copy ID"}
@@ -238,7 +238,7 @@ if check.status_code != 200:
                 type="button"
                 onClick={handleRotate}
                 disabled={rotating}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber/35 bg-amber/10 hover:bg-amber/20 px-3 py-1.5 text-xs font-semibold text-amber transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber transition cursor-pointer"
               >
                 {rotating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                 Rotate
@@ -266,7 +266,7 @@ if check.status_code != 200:
                 className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer border ${
                   lang === item.id
                     ? "bg-violet border-violet text-white"
-                    : "bg-[#080C24] border-white/10 text-ink-muted hover:text-white"
+                    : "bg-[#FFF8F2] border-orange-100 text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {item.label}
@@ -275,7 +275,7 @@ if check.status_code != 200:
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-white min-w-0 truncate">
+            <div className="text-xs font-semibold text-slate-900 min-w-0 truncate">
               {activeSnippet.title}
             </div>
             <button
@@ -288,11 +288,11 @@ if check.status_code != 200:
             </button>
           </div>
 
-          <pre className="rounded-2xl border border-white/10 bg-[#06091E] p-4 text-xs font-mono leading-relaxed text-[#dbeafe] overflow-x-auto max-h-64">
+          <pre className="rounded-2xl border border-orange-100 terminal-box p-4 text-xs font-mono leading-relaxed text-zinc-100 overflow-x-auto max-h-64">
             <code>{activeSnippet.code}</code>
           </pre>
 
-          <p className="text-[11px] text-ink-subtle leading-relaxed">
+          <p className="text-[11px] text-slate-500 leading-relaxed">
             {activeSnippet.note}
           </p>
         </div>

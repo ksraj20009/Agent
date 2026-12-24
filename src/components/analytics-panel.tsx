@@ -103,13 +103,13 @@ export function AnalyticsPanel({
       {/* Congestion & Payment-Rate Velocity Cards */}
       <div className="grid md:grid-cols-3 gap-4">
         <div className="glass-card rounded-2xl p-5 space-y-2.5">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-600">
             <span>Hourly Payment Velocity</span>
-            <Gauge className="w-4 h-4 text-[#c4b5fd]" aria-hidden="true" />
+            <Gauge className="w-4 h-4 text-[#C2410C]" aria-hidden="true" />
           </div>
-          <div className="font-mono text-2xl font-extrabold text-white tabular">
+          <div className="font-mono text-2xl font-extrabold text-slate-900 tabular">
             {formatUsd(analytics.totalHourlySpend)}
-            <span className="text-xs font-normal text-ink-subtle">
+            <span className="text-xs font-normal text-slate-500">
               {" "}/ {formatUsd(analytics.totalHourlyCap, 2)}/hr
             </span>
           </div>
@@ -119,19 +119,19 @@ export function AnalyticsPanel({
               style={{ width: `${hourlyPct}%` }}
             />
           </div>
-          <p className="text-[11px] text-ink-subtle">
+          <p className="text-[11px] text-slate-500">
             Prevents sudden spend spikes before agents reach their daily USD ceiling.
           </p>
         </div>
 
         <div className="glass-card rounded-2xl p-5 space-y-2.5">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-600">
             <span>Daily Budget Utilization</span>
             <BarChart3 className="w-4 h-4 text-mint" aria-hidden="true" />
           </div>
           <div className="font-mono text-2xl font-extrabold text-mint tabular">
             {dailyPct}%
-            <span className="text-xs font-normal text-ink-subtle">
+            <span className="text-xs font-normal text-slate-500">
               {" "}({formatUsd(analytics.totalDailySpend)} / {formatUsd(analytics.totalDailyCap, 2)})
             </span>
           </div>
@@ -143,20 +143,20 @@ export function AnalyticsPanel({
               style={{ width: `${dailyPct}%` }}
             />
           </div>
-          <p className="text-[11px] text-ink-subtle">
+          <p className="text-[11px] text-slate-500">
             $0 AgentGate LLM markup — pure BYOK cost tracking.
           </p>
         </div>
 
         <div className="glass-card rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-600">
             <span>Avg Firewall Latency</span>
             <Layers className="w-4 h-4 text-amber" aria-hidden="true" />
           </div>
-          <div className="font-mono text-2xl font-extrabold text-white tabular">
+          <div className="font-mono text-2xl font-extrabold text-slate-900 tabular">
             {analytics.avgLatencyMs} ms
           </div>
-          <p className="text-[11px] text-ink-subtle">
+          <p className="text-[11px] text-slate-500">
             Includes atomic Postgres preflight check, injection scan, and logging across {logs.length} recent events.
           </p>
         </div>
@@ -166,8 +166,8 @@ export function AnalyticsPanel({
       <div className="glass-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-white">7-Day Traffic &amp; Blocked Threats</h2>
-            <p className="text-xs text-ink-muted">Live rollup computed from your Supabase Action Ledger</p>
+            <h2 className="text-base font-bold text-slate-900">7-Day Traffic &amp; Blocked Threats</h2>
+            <p className="text-xs text-slate-600">Live rollup computed from your Supabase Action Ledger</p>
           </div>
           <div className="flex items-center gap-4 text-[11px] font-mono">
             <span className="inline-flex items-center gap-1.5 text-mint">
@@ -186,10 +186,10 @@ export function AnalyticsPanel({
             const blockH = Math.round((day.blocked / analytics.maxBar) * 100);
             return (
               <div key={day.key} className="flex flex-col items-center justify-end h-full gap-1.5 min-w-0">
-                <span className="text-[10px] font-mono text-ink-subtle tabular">
+                <span className="text-[10px] font-mono text-slate-500 tabular">
                   {total > 0 ? total : ""}
                 </span>
-                <div className="w-full max-w-[42px] flex-1 flex flex-col justify-end gap-0.5 rounded-t-lg overflow-hidden bg-white/[0.03]">
+                <div className="w-full max-w-[42px] flex-1 flex flex-col justify-end gap-0.5 rounded-t-lg overflow-hidden bg-[#FFF8F2]">
                   {day.blocked > 0 && (
                     <div
                       title={`${day.blocked} blocked`}
@@ -205,7 +205,7 @@ export function AnalyticsPanel({
                     />
                   )}
                 </div>
-                <span className="text-[9px] sm:text-[10px] font-mono text-ink-subtle truncate max-w-full">
+                <span className="text-[9px] sm:text-[10px] font-mono text-slate-500 truncate max-w-full">
                   {day.label}
                 </span>
               </div>
@@ -217,12 +217,12 @@ export function AnalyticsPanel({
       {/* Breakdowns */}
       <div className="grid md:grid-cols-2 gap-4">
         <div className="glass-card rounded-2xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Layers className="w-4 h-4 text-violet" aria-hidden="true" />
             Traffic by Protocol (Universal LLM)
           </h3>
           {analytics.protocols.length === 0 ? (
-            <p className="text-xs text-ink-subtle">No traffic recorded yet.</p>
+            <p className="text-xs text-slate-500">No traffic recorded yet.</p>
           ) : (
             <div className="space-y-2.5">
               {analytics.protocols.map(([proto, count]) => {
@@ -230,8 +230,8 @@ export function AnalyticsPanel({
                 return (
                   <div key={proto} className="space-y-1">
                     <div className="flex justify-between text-xs font-mono">
-                      <span className="text-ink-muted">{PROTOCOL_LABELS[proto] ?? proto}</span>
-                      <span className="text-white tabular">{count} ({pct}%)</span>
+                      <span className="text-slate-600">{PROTOCOL_LABELS[proto] ?? proto}</span>
+                      <span className="text-slate-900 tabular">{count} ({pct}%)</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                       <div className="h-full bg-violet rounded-full" style={{ width: `${pct}%` }} />
@@ -244,21 +244,21 @@ export function AnalyticsPanel({
         </div>
 
         <div className="glass-card rounded-2xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-crimson" aria-hidden="true" />
             Top Triggered Firewall Rules
           </h3>
           {analytics.rules.length === 0 ? (
-            <p className="text-xs text-ink-subtle">No firewall rules triggered yet.</p>
+            <p className="text-xs text-slate-500">No firewall rules triggered yet.</p>
           ) : (
             <div className="space-y-2">
               {analytics.rules.map(([rule, count]) => (
                 <div
                   key={rule}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#080C24]/70 px-3 py-2 text-xs font-mono"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-orange-100 bg-[#FFF8F2]/70 px-3 py-2 text-xs font-mono"
                 >
-                  <span className="text-[#fca5a5] truncate">{rule}</span>
-                  <span className="rounded-md bg-crimson/20 border border-crimson/40 px-2 py-0.5 text-crimson font-bold tabular shrink-0">
+                  <span className="text-red-300 truncate">{rule}</span>
+                  <span className="rounded-md bg-red-100 border border-crimson/40 px-2 py-0.5 text-crimson font-bold tabular shrink-0">
                     {count}
                   </span>
                 </div>

@@ -135,9 +135,9 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-canvas text-ink-muted">
-          <Loader2 className="w-7 h-7 text-mint animate-spin" />
-          <span className="text-xs font-mono uppercase tracking-wider">
+        <div className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-canvas text-slate-600">
+          <Loader2 className="w-7 h-7 text-[#FF5500] animate-spin" />
+          <span className="text-xs font-mono font-bold uppercase tracking-wider">
             Loading AgentWall Control Plane…
           </span>
         </div>

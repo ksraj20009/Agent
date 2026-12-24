@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AgentWall — Safe AI Context Pilot, Code Reviewer & Runtime Firewall",
+  title: "AgentWall — AI Firewall, MCP Connector & Context Pilot",
   description:
-    "100% ToS-safe, $0-cost AI workspace: Zero-API-key Context Vault & Prompt Pilot for ChatGPT, Claude, Gemini & Perplexity, CodeWall static code reviewer, Chrome Extension MV3, and BYOK runtime firewall with kill switch.",
+    "Bold enterprise firewall & human-in-loop prompt shield for Antigravity, Claude Code, OpenCode, Cursor, ChatGPT, Claude, Gemini & Perplexity. Zero API keys needed for web pilot, CodeWall & EnvGuard.",
   applicationName: "AgentWall",
 };
 
@@ -25,8 +25,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0A0F2C",
-  colorScheme: "dark",
+  themeColor: "#FF5500",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -39,7 +39,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas text-ink selection:bg-violet/40 selection:text-white">
+      <body className="min-h-full flex flex-col bg-canvas text-ink selection:bg-orange-200 selection:text-slate-950">
         {children}
       </body>
     </html>

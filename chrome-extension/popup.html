@@ -1,55 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="utf-8">
-  <title>AgentWall Context Vault</title>
+  <meta charset="utf-8" />
   <style>
     body {
-      width: 320px;
-      margin: 0;
-      padding: 14px;
-      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-      background: #0A0F2C;
-      color: #EEF2FF;
+      width: 310px; margin: 0; padding: 14px;
+      background: #FFFFFF; color: #0F172A;
+      font-family: ui-sans-serif, system-ui, sans-serif;
     }
-    h1 { font-size: 15px; margin: 0 0 4px; color: #fff; }
-    h1 span { color: #00FFB2; }
-    p { font-size: 11px; color: #9AA6CC; margin: 0 0 12px; }
-    label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #9AA6CC; margin: 8px 0 4px; font-weight: 700; }
+    h1 { font-size: 16px; margin: 0 0 2px; font-weight: 900; letter-spacing: -0.02em; }
+    h1 span { color: #FF5500; }
+    .sub { font-size: 11px; color: #64748B; margin-bottom: 12px; }
+    label { display: block; font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; margin: 8px 0 3px; }
     input, textarea {
       width: 100%; box-sizing: border-box;
-      border-radius: 8px; border: 1px solid rgba(139,128,255,0.3);
-      background: #06091E; color: #fff; padding: 7px 9px; font-size: 12px;
+      border-radius: 8px; border: 1px solid #CBD5E1;
+      background: #FFF8F2; color: #0F172A; padding: 7px 9px; font-size: 12px;
     }
+    input:focus, textarea:focus { outline: 2px solid #FFBA8C; border-color: #FF5500; }
     button {
       width: 100%; margin-top: 10px; border: 0; border-radius: 10px;
-      background: #7B2FFF; color: #fff; font-weight: 700; padding: 9px;
-      cursor: pointer; font-size: 12px;
+      background: linear-gradient(135deg, #FF4500, #FF8A00);
+      color: #fff; font-weight: 800; padding: 9px; cursor: pointer; font-size: 12px;
+      box-shadow: 0 6px 16px -6px rgba(255, 85, 0, 0.55);
     }
-    .secondary { background: rgba(255,59,92,0.18); border: 1px solid rgba(255,59,92,0.45); color: #ffd4dc; margin-top: 6px; }
-    .note { font-size: 10px; color: #00FFB2; margin-top: 8px; min-height: 14px; }
-    .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; }
-    .row input { width: auto; }
+    .secondary { background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; box-shadow: none; margin-top: 6px; }
+    .note { font-size: 11px; color: #059669; font-weight: 700; margin-top: 8px; min-height: 14px; }
   </style>
 </head>
 <body>
-  <h1>Agent<span>Wall</span> Context Vault</h1>
-  <p>Stored 100% locally in your browser. Zero API keys. Zero auto-submit.</p>
-  <label for="role">Your Role</label>
-  <input id="role" placeholder="Solo Founder / Student / Designer">
-  <label for="stack">Tech Stack / Tools</label>
-  <input id="stack" placeholder="Next.js, Supabase, Vercel Free">
-  <label for="constraints">Hard Constraints</label>
-  <textarea id="constraints" rows="2"></textarea>
-  <label for="style">Image / Video Style</label>
-  <input id="style" placeholder="Dark navy, neon mint, minimal UI">
-  <div class="row">
-    <input id="pii" type="checkbox" checked>
-    <label for="pii" style="margin:0;">Scrub emails, phones &amp; API keys automatically</label>
-  </div>
+  <h1>Agent<span>Wall</span> Shield</h1>
+  <div class="sub">100% ToS-Safe · Never Auto-Submits · $0 Local</div>
+  <label>Your Role</label>
+  <input id="role" placeholder="e.g. Solo Founder" />
+  <label>Tech Stack / Tools</label>
+  <input id="stack" placeholder="e.g. Next.js, Supabase, Python" />
+  <label>Style / Constraints</label>
+  <textarea id="constraints" rows="3" placeholder="e.g. Mobile-first, $0 free tier, concise steps"></textarea>
   <button id="save">Save Context Locally</button>
-  <button id="clearMem" class="secondary">Clear Saved Memory (<span id="memCount">0</span>)</button>
-  <div class="note" id="msg"></div>
+  <button id="clear" class="secondary">Clear Local Context</button>
+  <div id="status" class="note"></div>
   <script src="popup.js"></script>
 </body>
 </html>

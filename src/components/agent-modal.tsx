@@ -181,10 +181,10 @@ export function AgentModal({
       onClose={() => onClose()}
     >
       <div className="glass-card-strong rounded-3xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-[#080C24]/90">
+        <div className="flex items-center justify-between border-b border-orange-100 px-5 py-4 bg-[#FFF8F2]">
           <div className="flex items-center gap-2.5">
             <ShieldPlus className="w-5 h-5 text-mint" aria-hidden="true" />
-            <h1 id="agent-modal-title" className="text-lg font-bold text-white">
+            <h1 id="agent-modal-title" className="text-lg font-bold text-slate-900">
               {editingAgent ? "Edit Protected Agent" : "Create Universal Protected Agent"}
             </h1>
           </div>
@@ -192,7 +192,7 @@ export function AgentModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-ink-muted hover:text-white transition cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-orange-100 bg-slate-50 text-slate-600 hover:text-[#C2410C] transition cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -202,7 +202,7 @@ export function AgentModal({
           {errorMsg && (
             <div
               role="alert"
-              className="rounded-xl border border-crimson/50 bg-crimson/10 p-3 text-sm text-[#ffc2cd]"
+              className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800"
             >
               {errorMsg}
             </div>
@@ -210,7 +210,7 @@ export function AgentModal({
 
           {/* One-tap Blueprint Loader */}
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <Sparkles className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
               Quick Blueprint Presets
             </div>
@@ -220,7 +220,7 @@ export function AgentModal({
                   key={bp.id}
                   type="button"
                   onClick={() => applyBlueprint(bp)}
-                  className="rounded-lg border border-violet/35 bg-violet/10 hover:bg-violet/25 px-2.5 py-1 text-[11px] font-semibold text-[#d6c5ff] transition cursor-pointer"
+                  className="rounded-lg border border-[#FFBA8C] bg-violet/10 hover:bg-violet/25 px-2.5 py-1 text-[11px] font-semibold text-[#C2410C] transition cursor-pointer"
                 >
                   {bp.name}
                 </button>
@@ -230,7 +230,7 @@ export function AgentModal({
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="ag-name" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              <label htmlFor="ag-name" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                 Agent Name
               </label>
               <input
@@ -242,12 +242,12 @@ export function AgentModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Support Bot / Antigravity Guard"
-                className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3.5 py-2.5 text-sm text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="ag-desc" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              <label htmlFor="ag-desc" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                 Purpose (Optional)
               </label>
               <input
@@ -257,21 +257,21 @@ export function AgentModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Handles coding, MCP tools, or support"
-                className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3.5 py-2.5 text-sm text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
               />
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="ag-provider" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted whitespace-nowrap">
+              <label htmlFor="ag-provider" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 whitespace-nowrap">
                 LLM Provider (14)
               </label>
               <select
                 id="ag-provider"
                 value={provider}
                 onChange={(e) => handleProviderChange(e.target.value as ProviderId)}
-                className="w-full rounded-xl border border-white/15 bg-[#080C24] px-3.5 py-2.5 text-sm text-white focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
               >
                 {PROVIDER_LIST.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -279,11 +279,11 @@ export function AgentModal({
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-ink-subtle">{PROVIDER_PRESETS[provider].docsHint}</p>
+              <p className="text-[11px] text-slate-500">{PROVIDER_PRESETS[provider].docsHint}</p>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="ag-model" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              <label htmlFor="ag-model" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                 Default Model
               </label>
               <input
@@ -293,14 +293,14 @@ export function AgentModal({
                 value={defaultModel}
                 onChange={(e) => setDefaultModel(e.target.value)}
                 placeholder="gpt-4o-mini"
-                className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3.5 py-2.5 text-sm font-mono text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm font-mono text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
               />
             </div>
           </div>
 
           {provider === "custom" && (
             <div className="space-y-1.5">
-              <label htmlFor="ag-custom-url" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              <label htmlFor="ag-custom-url" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
                 Custom Base URL (Ollama / vLLM / LiteLLM / OpenAI-Compatible)
               </label>
               <input
@@ -310,7 +310,7 @@ export function AgentModal({
                 value={upstreamBaseUrl}
                 onChange={(e) => setUpstreamBaseUrl(e.target.value)}
                 placeholder="https://api.example.com/v1"
-                className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3.5 py-2.5 text-sm font-mono text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm font-mono text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
               />
             </div>
           )}
@@ -318,7 +318,7 @@ export function AgentModal({
           {/* Congestion & Payment Rate Controls */}
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="ag-rpm" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              <label htmlFor="ag-rpm" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                 Max RPM
               </label>
               <input
@@ -329,12 +329,12 @@ export function AgentModal({
                 max={1000}
                 value={maxRpm}
                 onChange={(e) => setMaxRpm(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3 py-2 text-sm font-mono text-white focus:border-violet focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm font-mono text-slate-900 focus:border-violet focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="ag-hourly" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              <label htmlFor="ag-hourly" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                 $/Hour Cap
               </label>
               <input
@@ -346,12 +346,12 @@ export function AgentModal({
                 step="0.01"
                 value={hourlyBudgetUsd}
                 onChange={(e) => setHourlyBudgetUsd(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3 py-2 text-sm font-mono text-white focus:border-violet focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm font-mono text-slate-900 focus:border-violet focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="ag-budget" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              <label htmlFor="ag-budget" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                 $/Day Cap
               </label>
               <input
@@ -363,14 +363,14 @@ export function AgentModal({
                 step="0.01"
                 value={dailyBudgetUsd}
                 onChange={(e) => setDailyBudgetUsd(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3 py-2 text-sm font-mono text-white focus:border-violet focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm font-mono text-slate-900 focus:border-violet focus:outline-none"
               />
             </div>
           </div>
 
           {/* Blocked Tool Rules */}
           <div className="space-y-2">
-            <label htmlFor="ag-tools" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            <label htmlFor="ag-tools" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
               Blocked High-Risk Tool / Keyword Prefixes
             </label>
             <textarea
@@ -379,7 +379,7 @@ export function AgentModal({
               value={blockedToolsText}
               onChange={(e) => setBlockedToolsText(e.target.value)}
               placeholder="delete_, refund_, transfer_, drop_table"
-              className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3.5 py-2 text-sm font-mono text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2 text-sm font-mono text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none"
             />
             <div className="flex flex-wrap gap-1.5">
               {["delete_", "refund_", "transfer_", "drop_table", "wire_", "exec_", "ban_", "send_email", "rm_rf", "force_push"].map(
@@ -399,8 +399,8 @@ export function AgentModal({
                       }}
                       className={`rounded-lg border px-2 py-1 text-[11px] font-mono transition cursor-pointer ${
                         active
-                          ? "border-amber/60 bg-amber/20 text-amber"
-                          : "border-white/10 bg-white/[0.04] text-ink-subtle hover:text-white"
+                          ? "border-amber/60 bg-amber-100 text-amber"
+                          : "border-orange-100 bg-[#FFF8F2] text-slate-500 hover:text-slate-900"
                       }`}
                     >
                       {active ? `− ${preset}` : `+ ${preset}`}
@@ -413,10 +413,10 @@ export function AgentModal({
 
           {/* Security Shields Toggles */}
           <div className="grid sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080C24]/70 px-3.5 py-2.5 cursor-pointer">
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-orange-100 bg-[#FFF8F2]/70 px-3.5 py-2.5 cursor-pointer">
               <div>
-                <div className="text-xs font-semibold text-white">Prompt Injection Shield</div>
-                <div className="text-[11px] text-ink-subtle">Blocks jailbreaks &amp; secret leaks</div>
+                <div className="text-xs font-semibold text-slate-900">Prompt Injection Shield</div>
+                <div className="text-[11px] text-slate-500">Blocks jailbreaks &amp; secret leaks</div>
               </div>
               <input
                 type="checkbox"
@@ -426,10 +426,10 @@ export function AgentModal({
               />
             </label>
 
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#080C24]/70 px-3.5 py-2.5 cursor-pointer">
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-orange-100 bg-[#FFF8F2]/70 px-3.5 py-2.5 cursor-pointer">
               <div>
-                <div className="text-xs font-semibold text-white">PII Redaction</div>
-                <div className="text-[11px] text-ink-subtle">Masks email, SSN, card, phone</div>
+                <div className="text-xs font-semibold text-slate-900">PII Redaction</div>
+                <div className="text-[11px] text-slate-500">Masks email, SSN, card, phone</div>
               </div>
               <input
                 type="checkbox"
@@ -444,24 +444,24 @@ export function AgentModal({
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c4b5fd] hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:text-[#C2410C] cursor-pointer"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             {showAdvanced ? "Hide" : "Show"} Advanced Congestion, Allowlist &amp; Custom Model Pricing
           </button>
 
           {showAdvanced && (
-            <div className="rounded-2xl border border-white/10 bg-[#06091E] p-4 space-y-3.5">
+            <div className="rounded-2xl border border-orange-100 terminal-box p-4 space-y-3.5">
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="ag-congestion" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <label htmlFor="ag-congestion" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Congestion Policy
                   </label>
                   <select
                     id="ag-congestion"
                     value={congestionMode}
                     onChange={(e) => setCongestionMode(e.target.value as CongestionMode)}
-                    className="w-full rounded-xl border border-white/15 bg-[#0A0F2C] px-3 py-2 text-xs text-white"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                   >
                     <option value="strict">Strict (Hard stop at 100% Max RPM)</option>
                     <option value="burst_grace">Burst Grace (+25% short burst cushion)</option>
@@ -469,7 +469,7 @@ export function AgentModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="ag-max-tokens" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <label htmlFor="ag-max-tokens" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Max Output Tokens Clamp
                   </label>
                   <input
@@ -480,13 +480,13 @@ export function AgentModal({
                     value={maxTokens}
                     onChange={(e) => setMaxTokens(e.target.value)}
                     placeholder="Optional (e.g. 1024)"
-                    className="w-full rounded-xl border border-white/15 bg-[#0A0F2C] px-3 py-2 text-xs font-mono text-white"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="ag-allow" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <label htmlFor="ag-allow" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                   Allowlisted Tool Prefixes (Override Blocks)
                 </label>
                 <input
@@ -495,13 +495,13 @@ export function AgentModal({
                   value={allowToolsText}
                   onChange={(e) => setAllowToolsText(e.target.value)}
                   placeholder="read_file, search_faq, get_order"
-                  className="w-full rounded-xl border border-white/15 bg-[#0A0F2C] px-3 py-2 text-xs font-mono text-white"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="ag-pin" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <label htmlFor="ag-pin" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Custom $/1M Input Tok
                   </label>
                   <input
@@ -512,11 +512,11 @@ export function AgentModal({
                     value={customInPrice}
                     onChange={(e) => setCustomInPrice(e.target.value)}
                     placeholder="0 for Ollama / auto"
-                    className="w-full rounded-xl border border-white/15 bg-[#0A0F2C] px-3 py-2 text-xs font-mono text-white"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="ag-pout" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <label htmlFor="ag-pout" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Custom $/1M Output Tok
                   </label>
                   <input
@@ -527,18 +527,18 @@ export function AgentModal({
                     value={customOutPrice}
                     onChange={(e) => setCustomOutPrice(e.target.value)}
                     placeholder="0 for Ollama / auto"
-                    className="w-full rounded-xl border border-white/15 bg-[#0A0F2C] px-3 py-2 text-xs font-mono text-white"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
                   />
                 </div>
               </div>
             </div>
           )}
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-white/10">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-orange-100">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2.5 text-sm font-semibold text-ink transition cursor-pointer"
+              className="rounded-xl border border-slate-300 bg-slate-50 hover:bg-orange-50 px-4 py-2.5 text-sm font-semibold text-ink transition cursor-pointer"
             >
               Cancel
             </button>

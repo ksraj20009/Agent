@@ -16,43 +16,44 @@ export function KpiGrid({
   totalAgents: number;
   masterKillActive: boolean;
 }) {
+  const estInr = Math.round(totalSpendUsd * 84);
   const cards = [
     {
       label: "Total Requests",
       value: totalRequests.toLocaleString(),
       hint: "Logged in Postgres ledger",
       icon: Activity,
-      accent: "text-[#c4b5fd]",
-      iconBg: "bg-violet/15 border-violet/35",
+      accent: "text-[#FF5500]",
+      iconBg: "bg-[#FFF2E8] border-[#FFBA8C]",
     },
     {
       label: "Attacks / Loops Blocked",
       value: blockedCount.toLocaleString(),
       hint: "403 / 429 / Held calls",
       icon: ShieldAlert,
-      accent: blockedCount > 0 ? "text-crimson" : "text-ink-muted",
+      accent: blockedCount > 0 ? "text-red-600" : "text-slate-700",
       iconBg:
         blockedCount > 0
-          ? "bg-crimson/15 border-crimson/40"
-          : "bg-white/5 border-white/10",
+          ? "bg-red-50 border-red-200"
+          : "bg-slate-50 border-slate-200",
     },
     {
-      label: "Total Spend Tracked",
+      label: "Spend Tracked",
       value: formatUsd(totalSpendUsd),
-      hint: "Across all BYOK agents",
+      hint: `≈ ₹${estInr.toLocaleString()} BYOK pass-through`,
       icon: DollarSign,
-      accent: "text-mint",
-      iconBg: "bg-mint/10 border-mint/30",
+      accent: "text-emerald-700",
+      iconBg: "bg-emerald-50 border-emerald-200",
     },
     {
       label: "Active Agents",
       value: masterKillActive ? `0 / ${totalAgents}` : `${activeAgents} / ${totalAgents}`,
       hint: masterKillActive ? "Master kill switch ON" : "Accepting guarded traffic",
       icon: Cpu,
-      accent: masterKillActive ? "text-crimson" : "text-mint",
+      accent: masterKillActive ? "text-red-600" : "text-emerald-700",
       iconBg: masterKillActive
-        ? "bg-crimson/15 border-crimson/40"
-        : "bg-mint/10 border-mint/30",
+        ? "bg-red-50 border-red-200"
+        : "bg-emerald-50 border-emerald-200",
     },
   ];
 
@@ -67,11 +68,11 @@ export function KpiGrid({
           className={`rounded-2xl p-4 sm:p-5 transition ${
             masterKillActive && card.label === "Active Agents"
               ? "glass-card-crimson"
-              : "glass-card"
+              : "glass-card hover:border-[#FFBA8C]"
           }`}
         >
           <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-ink-muted leading-snug">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 leading-snug">
               {card.label}
             </span>
             <div
@@ -80,10 +81,10 @@ export function KpiGrid({
               <card.icon className={`w-4 h-4 ${card.accent}`} aria-hidden="true" />
             </div>
           </div>
-          <div className={`mt-3 text-2xl sm:text-3xl font-extrabold font-mono tabular tracking-tight ${card.accent}`}>
+          <div className={`mt-3 text-2xl sm:text-3xl font-black font-mono tabular tracking-tight ${card.accent}`}>
             {card.value}
           </div>
-          <div className="mt-1 text-[11px] text-ink-subtle leading-tight">
+          <div className="mt-1 text-[11px] text-slate-500 leading-tight font-medium">
             {card.hint}
           </div>
         </div>
