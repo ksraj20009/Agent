@@ -265,7 +265,7 @@ export function AgentModal({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label htmlFor="ag-tools" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
               Blocked High-Risk Tool / Keyword Prefixes
             </label>
@@ -277,8 +277,36 @@ export function AgentModal({
               placeholder="delete_, refund_, transfer_, drop_table"
               className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 px-3.5 py-2.5 text-sm font-mono text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
             />
+            <div className="flex flex-wrap gap-1.5" aria-label="Preset high-risk rules">
+              {["delete_", "refund_", "transfer_", "drop_table", "wire_", "exec_", "ban_", "send_email"].map(
+                (preset) => {
+                  const active = parseBlockedToolsInput(blockedToolsText).includes(preset);
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        const current = parseBlockedToolsInput(blockedToolsText);
+                        const next = active
+                          ? current.filter((item) => item !== preset)
+                          : [...current, preset];
+                        setBlockedToolsText(next.join(", "));
+                      }}
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-mono transition cursor-pointer ${
+                        active
+                          ? "border-amber/60 bg-amber/20 text-amber"
+                          : "border-white/10 bg-white/[0.04] text-ink-subtle hover:text-white"
+                      }`}
+                    >
+                      {active ? `− ${preset}` : `+ ${preset}`}
+                    </button>
+                  );
+                }
+              )}
+            </div>
             <p className="text-[11px] text-ink-subtle">
-              Comma-separated. Matching incoming or outgoing tool calls are held in Pending Approvals.
+              Tap chips or type comma-separated prefixes. Matching incoming/outgoing tool calls are held in Pending Approvals.
             </p>
           </div>
 

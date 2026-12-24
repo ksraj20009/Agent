@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState, useMemo } from "react";
-import { ChevronDown, ChevronUp, Search, RefreshCw, Activity } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, RefreshCw, Activity, Download } from "lucide-react";
 import type { LogStatus, RequestLog } from "@/lib/types";
 import { formatUsd } from "@/lib/pricing";
 
@@ -33,6 +33,11 @@ function formatTime(iso: string): string {
   });
 }
 
+function csvCell(value: unknown): string {
+  const str = String(value ?? "").replace(/"/g, '""');
+  return `"${str}"`;
+}
+
 export function LedgerTable({
   logs,
   refreshing,
@@ -59,6 +64,51 @@ export function LedgerTable({
       );
     });
   }, [logs, statusFilter, query]);
+
+  function exportCsv() {
+    const headers = [
+      "timestamp",
+      "agent_name",
+      "model",
+      "provider",
+      "status",
+      "rule_code",
+      "http_status",
+      "prompt_tokens",
+      "completion_tokens",
+      "total_tokens",
+      "estimated_cost_usd",
+      "latency_ms",
+    ];
+    const lines = [
+      headers.join(","),
+      ...filtered.map((row) =>
+        [
+          row.created_at,
+          row.agent_name,
+          row.model,
+          row.provider,
+          row.status,
+          row.rule_code ?? "",
+          row.http_status,
+          row.prompt_tokens,
+          row.completion_tokens,
+          row.total_tokens,
+          row.estimated_cost_usd,
+          row.latency_ms,
+        ]
+          .map(csvCell)
+          .join(",")
+      ),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `agentgate-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="space-y-4">
@@ -104,6 +154,17 @@ export function LedgerTable({
               className="w-full rounded-xl border border-white/15 bg-[#080C24]/90 pl-9 pr-3 py-2 text-xs text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
             />
           </div>
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={filtered.length === 0}
+            aria-label="Export ledger CSV"
+            title="Export filtered rows to CSV"
+            className="inline-flex h-10 items-center justify-center gap-1.5 shrink-0 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 disabled:opacity-40 px-3 text-xs font-semibold text-ink-muted hover:text-white transition cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">CSV</span>
+          </button>
           <button
             type="button"
             onClick={onRefresh}

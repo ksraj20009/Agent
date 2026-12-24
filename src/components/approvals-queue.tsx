@@ -21,6 +21,7 @@ export function ApprovalsQueue({
 }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"PENDING" | "ALL">("PENDING");
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const visible =
@@ -34,10 +35,14 @@ export function ApprovalsQueue({
     setBusyId(id);
     setErrorMsg(null);
     try {
+      const note = notes[id]?.trim();
       const res = await fetch(`/api/approvals/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          ...(note ? { decision_note: note } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to update approval.");
@@ -171,6 +176,11 @@ export function ApprovalsQueue({
                     {reason && (
                       <p className="text-xs text-ink-muted">{reason}</p>
                     )}
+                    {item.decision_note && (
+                      <p className="text-xs text-mint font-mono">
+                        Note: {item.decision_note}
+                      </p>
+                    )}
                   </div>
 
                   {item.status === "PENDING" && (
@@ -204,6 +214,20 @@ export function ApprovalsQueue({
                     </div>
                   )}
                 </div>
+
+                {item.status === "PENDING" && (
+                  <input
+                    type="text"
+                    maxLength={500}
+                    value={notes[item.id] ?? ""}
+                    onChange={(e) =>
+                      setNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                    }
+                    placeholder="Optional audit note (e.g. Verified ticket #9921 with customer)"
+                    aria-label="Optional decision note"
+                    className="w-full rounded-xl border border-white/10 bg-[#080C24]/90 px-3 py-2 text-xs text-white placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-violet/35"
+                  />
+                )}
 
                 {(toolCalls.length > 0 || msgPreview) && (
                   <pre className="rounded-xl border border-white/10 bg-[#06091E] p-3 text-xs font-mono text-[#dbeafe] overflow-x-auto max-h-40">
