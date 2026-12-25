@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { buildAgentGateHeaders, CORS_HEADERS } from "@/lib/proxy-headers";
 import { runProxyPreflight, recordProxyEvent } from "@/lib/supabase/proxy-db";
 import { inspectToolInvocation, truncateSafe } from "@/lib/inspection";
-import { detectPromptInjection, redactPiiText } from "@/lib/security-shields";
+import {
+  detectPromptInjection,
+  detectSecretLeak,
+  evaluateCustomRules,
+  redactPiiText,
+} from "@/lib/security-shields";
 import { dispatchAlertWebhooks } from "@/lib/webhooks";
 
 interface JsonRpcRequest {
@@ -16,7 +21,7 @@ const MCP_TOOLS = [
   {
     name: "agentgate_check_action",
     description:
-      "Call AgentGate BEFORE executing any risky tool, shell command, payment, refund, database mutation, or external API call. Enforces Kill Switch, RPM congestion cap, hourly/daily USD budget caps, prompt-injection shield, and blocked-tool approval queue.",
+      "Call AgentGate BEFORE executing any risky tool, shell command, payment, refund, database mutation, or external API call. Enforces Kill Switch, RPM congestion cap, hourly/daily USD budget caps, secret-leak blocker, prompt-injection shield (incl. Base64), custom regex rules, deny-by-default allow-list, and approval queue.",
     inputSchema: {
       type: "object",
       properties: {
@@ -30,7 +35,7 @@ const MCP_TOOLS = [
         },
         prompt_text: {
           type: "string",
-          description: "Optional user instruction or command string to scan for prompt injection.",
+          description: "Optional user instruction or command string to scan for prompt injection or leaked secrets.",
         },
       },
       required: ["tool_name"],
@@ -39,7 +44,7 @@ const MCP_TOOLS = [
   {
     name: "agentgate_check_budget",
     description:
-      "Check this agent's live kill-switch status, remaining RPM congestion headroom, hourly burn-rate USD spend, and daily USD budget cap so the agent can throttle gracefully.",
+      "Check this agent's live kill-switch status, remaining RPM congestion headroom, hourly burn-rate USD spend, daily USD budget cap, and estimated dollars saved.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -48,7 +53,7 @@ const MCP_TOOLS = [
   {
     name: "agentgate_redact_pii",
     description:
-      "Scrub emails, SSNs, credit card numbers, phone numbers, and API keys from sensitive text before passing it to an external LLM or tool.",
+      "Scrub emails, SSNs, Aadhaar, PAN, credit card numbers, phone numbers, and API keys from sensitive text before passing it to an external LLM or tool.",
     inputSchema: {
       type: "object",
       properties: {
@@ -60,11 +65,23 @@ const MCP_TOOLS = [
   {
     name: "agentgate_verify_prompt",
     description:
-      "Scan untrusted user or web text for prompt injection, jailbreaks, secret exfiltration, or destructive shell/SQL patterns.",
+      "Scan untrusted user or web text for prompt injection, Base64-obfuscated jailbreaks, secret leaks, or destructive shell/SQL patterns.",
     inputSchema: {
       type: "object",
       properties: {
         text: { type: "string", description: "Untrusted text to inspect." },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    name: "agentgate_scan_secret",
+    description:
+      "Detect exposed API keys and tokens (OpenAI sk-, Anthropic sk-ant-, GitHub ghp_, Google AIza, AWS AKIA, Stripe live, Slack xox*, Supabase sbp_) before sending or committing text.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "Code, prompt, or config text to scan for exposed secrets." },
       },
       required: ["text"],
     },
@@ -143,7 +160,7 @@ export async function POST(request: Request) {
     return rpcOk(rpc.id, {
       protocolVersion: "2025-03-26",
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "agentgate-firewall", version: "2.0.0" },
+      serverInfo: { name: "agentgate-firewall", version: "6.0.0" },
     });
   }
 
@@ -191,18 +208,45 @@ export async function POST(request: Request) {
     });
   }
 
-  if (mcpToolName === "agentgate_verify_prompt") {
+  if (mcpToolName === "agentgate_scan_secret") {
     const raw = typeof toolArgs.text === "string" ? toolArgs.text : "";
-    const hit = detectPromptInjection(raw);
+    const secret = detectSecretLeak(raw);
     return rpcOk(
       rpc.id,
       {
-        isError: Boolean(hit),
+        isError: Boolean(secret),
         content: [
           {
             type: "text",
             text: JSON.stringify({
-              safe: !hit,
+              safe: !secret,
+              ...(secret ? { secret_type: secret.type, excerpt: secret.excerpt } : {}),
+            }),
+          },
+        ],
+      },
+      null,
+      0,
+      secret ? "BLOCKED" : "ALLOWED",
+      secret ? "AGENTGATE_SECRET_LEAK_BLOCKED" : null
+    );
+  }
+
+  if (mcpToolName === "agentgate_verify_prompt") {
+    const raw = typeof toolArgs.text === "string" ? toolArgs.text : "";
+    const secret = detectSecretLeak(raw);
+    const hit = detectPromptInjection(raw);
+    const unsafe = Boolean(secret || hit);
+    return rpcOk(
+      rpc.id,
+      {
+        isError: unsafe,
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              safe: !unsafe,
+              ...(secret ? { secret_leak: { type: secret.type, excerpt: secret.excerpt } } : {}),
               ...(hit ? { blocked_reason: hit.label, pattern_id: hit.patternId, excerpt: hit.excerpt } : {}),
             }),
           },
@@ -210,8 +254,8 @@ export async function POST(request: Request) {
       },
       null,
       0,
-      hit ? "BLOCKED" : "ALLOWED",
-      hit ? "AGENTGATE_INJECTION_DETECTED" : null
+      unsafe ? "BLOCKED" : "ALLOWED",
+      hit ? "AGENTGATE_INJECTION_DETECTED" : secret ? "AGENTGATE_SECRET_LEAK_BLOCKED" : null
     );
   }
 
@@ -244,6 +288,7 @@ export async function POST(request: Request) {
         ? JSON.stringify(toolArgs.arguments)
         : "";
     const promptText = typeof toolArgs.prompt_text === "string" ? toolArgs.prompt_text : "";
+    const combinedText = `${promptText}\n${plannedArgs}`;
 
     const preflight = await runProxyPreflight({
       agentKey,
@@ -294,9 +339,47 @@ export async function POST(request: Request) {
       );
     }
 
+    // Secret leak check
+    if (preflight.secret_blocker !== false && combinedText.trim()) {
+      const secret = detectSecretLeak(combinedText);
+      if (secret) {
+        await recordProxyEvent({
+          agentKey,
+          model: `mcp:${plannedTool || "unknown"}`,
+          protocol: "mcp_tool_guard",
+          status: "BLOCKED",
+          ruleCode: "AGENTGATE_SECRET_LEAK_BLOCKED",
+          httpStatus: 403,
+          latencyMs: Date.now() - startedAt,
+          requestSummary: { mcp_tool: plannedTool, secret_type: secret.type },
+          responseSummary: { blocked_by: "AgentGate-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED" },
+        }).catch(() => {});
+        return rpcOk(
+          rpc.id,
+          {
+            isError: true,
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  allowed: false,
+                  code: "AGENTGATE_SECRET_LEAK_BLOCKED",
+                  message: `Secret Leak Shield halted action: detected ${secret.type} (${secret.excerpt}).`,
+                }),
+              },
+            ],
+          },
+          preflight.agent_name,
+          spend,
+          "BLOCKED",
+          "AGENTGATE_SECRET_LEAK_BLOCKED"
+        );
+      }
+    }
+
     // Prompt injection check
-    if (preflight.prompt_injection_guard !== false && (promptText || plannedArgs)) {
-      const inj = detectPromptInjection(`${promptText}\n${plannedArgs}`);
+    if (preflight.prompt_injection_guard !== false && combinedText.trim()) {
+      const inj = detectPromptInjection(combinedText);
       if (inj) {
         await recordProxyEvent({
           agentKey,
@@ -332,13 +415,60 @@ export async function POST(request: Request) {
       }
     }
 
-    // High-risk tool gate
+    // Custom guard rules (BLOCK / HOLD)
+    const customHit = evaluateCustomRules(
+      `${plannedTool}\n${combinedText}`,
+      (preflight.custom_rules ?? []).filter((r) => r.action !== "REDACT")
+    );
+    if (customHit) {
+      const r = customHit.matchedRule;
+      const isHold = r.action === "HOLD";
+      const ruleCode = isHold ? "AGENTGATE_CUSTOM_RULE_HELD" : "AGENTGATE_CUSTOM_RULE_BLOCKED";
+      const recorded = await recordProxyEvent({
+        agentKey,
+        model: `mcp:${plannedTool || "unknown"}`,
+        protocol: "mcp_tool_guard",
+        status: isHold ? "HELD_FOR_APPROVAL" : "BLOCKED",
+        ruleCode,
+        httpStatus: 403,
+        latencyMs: Date.now() - startedAt,
+        requestSummary: { mcp_tool: plannedTool, custom_rule: r.name, excerpt: truncateSafe(customHit.excerpt, 100) },
+        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: r.action },
+        holdMatchedRule: isHold ? r.name : null,
+        holdDirection: isHold ? "incoming" : null,
+        holdToolName: isHold ? plannedTool || null : null,
+      }).catch(() => ({} as { approval_id?: string | null }));
+      return rpcOk(
+        rpc.id,
+        {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                allowed: false,
+                code: ruleCode,
+                approval_id: recorded.approval_id ?? null,
+                message: `Custom rule "${r.name}" (${r.action}) halted MCP action.`,
+              }),
+            },
+          ],
+        },
+        preflight.agent_name,
+        spend,
+        "BLOCKED",
+        ruleCode
+      );
+    }
+
+    // High-risk tool gate (+ deny-by-default)
     const match = inspectToolInvocation(
       plannedTool,
-      `${plannedArgs}\n${promptText}`,
+      combinedText,
       preflight.blocked_tools ?? [],
       preflight.allow_tools ?? [],
-      "incoming"
+      "incoming",
+      Boolean(preflight.deny_by_default)
     );
 
     if (match) {
