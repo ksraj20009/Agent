@@ -1,0 +1,72 @@
+name: IndexNow Sitemap Ping
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/app/**"
+      - "public/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Submit canonical sitemap URLs to IndexNow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://killlatch.vercel.app' }}
+      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+    steps:
+      - name: Check IndexNow secret and submit URLs
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then
+            echo "::notice::INDEXNOW_KEY secret is not configured — skipping IndexNow submission. See docs/launch-kit/free-connectors-catalog.md."
+            exit 0
+          fi
+          node - <<'EOF'
+          const base = (process.env.SITE_URL || "https://killlatch.vercel.app").replace(/\/+$/, "");
+          const key = process.env.INDEXNOW_KEY.trim();
+          const host = new URL(base).host;
+          const keyLocation = `${base}/${key}.txt`;
+
+          async function run() {
+            const keyRes = await fetch(keyLocation);
+            if (!keyRes.ok) {
+              console.log(`::warning::Key verification file ${keyLocation} returned HTTP ${keyRes.status} — deploy public/${key}.txt before IndexNow will accept submissions.`);
+              return;
+            }
+            const xmlRes = await fetch(`${base}/sitemap.xml`);
+            if (!xmlRes.ok) {
+              console.log(`::warning::Sitemap returned HTTP ${xmlRes.status} — skipping.`);
+              return;
+            }
+            const xml = await xmlRes.text();
+            const urlList = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+              .map((m) => m[1])
+              .filter((u) => u.startsWith(base));
+
+            if (urlList.length === 0) {
+              console.log(`::warning::No canonical URLs matching ${base} found in sitemap.xml — skipping.`);
+              return;
+            }
+
+            const res = await fetch("https://api.indexnow.org/indexnow", {
+              method: "POST",
+              headers: { "Content-Type": "application/json; charset=utf-8" },
+              body: JSON.stringify({ host, key, keyLocation, urlList })
+            });
+            console.log(`IndexNow responded HTTP ${res.status} for ${urlList.length} URL(s).`);
+          }
+
+          run().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF

@@ -35,7 +35,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
       JSON.stringify(
         {
           mcpServers: {
-            "agentwall-firewall": {
+            "killlatch-firewall": {
               url: `${baseUrl}/api/v1/mcp`,
               headers: {
                 "x-agentgate-id": agentKey,
@@ -51,7 +51,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
     id: "claude_code",
     name: "Claude Code",
     badge: "Native Messages",
-    filename: "agentwall-claude-code.sh",
+    filename: "killlatch-claude-code.sh",
     description: "Routes Claude Code directly through /api/v1/messages with hard hourly/daily USD caps and outgoing tool_use holds.",
     installSteps: [
       "Set these two env vars before running claude in your terminal.",
@@ -59,7 +59,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
       "Every runaway edit loop stops at your RPM or USD ceiling.",
     ],
     buildCode: (baseUrl, agentKey) =>
-      `export ANTHROPIC_BASE_URL="${baseUrl}/api"\nexport ANTHROPIC_CUSTOM_HEADERS="x-agentgate-id: ${agentKey}"\n\n# Start Claude Code protected by AgentWall:\nclaude`,
+      `export ANTHROPIC_BASE_URL="${baseUrl}/api"\nexport ANTHROPIC_CUSTOM_HEADERS="x-agentgate-id: ${agentKey}"\n\n# Start Claude Code protected by KillLatch:\nclaude`,
   },
   {
     id: "opencode",
@@ -70,16 +70,16 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
     installSteps: [
       "Drop opencode.json into your project root.",
       "Export your provider key locally (e.g. OPENAI_API_KEY).",
-      "AgentWall clamps max_tokens, scrubs secrets & halts loops.",
+      "KillLatch clamps max_tokens, scrubs secrets & halts loops.",
     ],
     buildCode: (baseUrl, agentKey, model) =>
       JSON.stringify(
         {
           $schema: "https://opencode.ai/config.json",
           provider: {
-            agentwall: {
+            killlatch: {
               npm: "@ai-sdk/openai-compatible",
-              name: "AgentWall Firewall",
+              name: "KillLatch Firewall",
               options: {
                 baseURL: `${baseUrl}/api/v1`,
                 headers: {
@@ -94,7 +94,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
             },
           },
           mcp: {
-            "agentwall-guard": {
+            "killlatch-guard": {
               type: "remote",
               url: `${baseUrl}/api/v1/mcp`,
               headers: {
@@ -115,14 +115,14 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
     description: "Drop-in MCP shield for Cursor (.cursor/mcp.json) and Windsurf agent mode.",
     installSteps: [
       "Save as .cursor/mcp.json in your workspace.",
-      "Enable agentwall-firewall under Cursor Settings → MCP.",
+      "Enable killlatch-firewall under Cursor Settings → MCP.",
       "All delete_, drop_table, and transfer_ calls wait in Approvals.",
     ],
     buildCode: (baseUrl, agentKey) =>
       JSON.stringify(
         {
           mcpServers: {
-            "agentwall-firewall": {
+            "killlatch-firewall": {
               url: `${baseUrl}/api/v1/mcp`,
               headers: {
                 "x-agentgate-id": agentKey,
@@ -148,7 +148,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
       JSON.stringify(
         {
           mcpServers: {
-            "agentwall-firewall": {
+            "killlatch-firewall": {
               url: `${baseUrl}/api/v1/mcp`,
               headers: {
                 "x-agentgate-id": agentKey,
@@ -164,7 +164,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
     id: "openai_ts",
     name: "OpenAI SDK (TS)",
     badge: "1-Line Swap",
-    filename: "agentwall-client.ts",
+    filename: "killlatch-client.ts",
     description: "Works with OpenAI, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Fireworks & Ollama.",
     installSteps: [
       "Change only baseURL and add x-agentgate-id header.",
@@ -177,11 +177,11 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
     id: "openai_py",
     name: "Python SDK",
     badge: "CrewAI / LangGraph",
-    filename: "agentwall_client.py",
+    filename: "killlatch_client.py",
     description: "Works with OpenAI Python SDK, LangChain, LangGraph, CrewAI, AutoGen, and LiteLLM.",
     installSteps: [
       "Pass base_url and default_headers to OpenAI(...).",
-      "Check X-Protected-By & X-AgentWall-Shield headers on every reply.",
+      "Check X-Protected-By & X-KillLatch-Shield headers on every reply.",
     ],
     buildCode: (baseUrl, agentKey, model) =>
       `import os\nfrom openai import OpenAI\n\nclient = OpenAI(\n    api_key=os.environ["OPENAI_API_KEY"],\n    base_url="${baseUrl}/api/v1",\n    default_headers={"x-agentgate-id": "${agentKey}"},\n)\n\nresp = client.chat.completions.create(\n    model="${model || "gpt-4o-mini"}",\n    messages=[{"role": "user", "content": "Hello safely!"}],\n)\nprint(resp.choices[0].message.content)`,
@@ -190,7 +190,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
     id: "gemini",
     name: "Gemini v1beta",
     badge: "Google ADK",
-    filename: "agentwall-gemini.sh",
+    filename: "killlatch-gemini.sh",
     description: "Native Google Gemini generateContent proxy with functionCall interception.",
     installSteps: [
       "Point your Gemini REST base URL to /api/v1beta/models/...",
@@ -203,7 +203,7 @@ export const CONNECTOR_SPECS: ConnectorSpec[] = [
     id: "curl",
     name: "REST Guard (Any)",
     badge: "n8n / Zapier / Go",
-    filename: "agentwall-guard.sh",
+    filename: "killlatch-guard.sh",
     description: "Call before ANY database write, refund, email, or external tool action from any language.",
     installSteps: [
       "POST tool_name and content before running sensitive actions.",

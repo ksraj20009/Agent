@@ -171,8 +171,22 @@ export function SecurityGuardrailsClient() {
       <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-black text-ink">Inline Guardrails (Live Supabase Sync)</h2>
-            <p className="text-xs text-ink-muted">Every toggle updates Postgres immediately and takes effect on the next proxy request.</p>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-lg font-semibold text-ink">Inline Guardrails</h2>
+              {activeAgent && (
+                <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-[11px] font-mono text-ink-muted tabular">
+                  {
+                    shields.filter((s) =>
+                      s.key === "secret_blocker" || s.key === "prompt_injection_guard"
+                        ? activeAgent[s.key] !== false
+                        : Boolean(activeAgent[s.key])
+                    ).length
+                  }{" "}
+                  of {shields.length} active
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-ink-muted mt-0.5">Every toggle updates Postgres immediately and takes effect on the next proxy request.</p>
           </div>
           {agents.length > 0 && (
             <select
@@ -192,16 +206,19 @@ export function SecurityGuardrailsClient() {
             No agents created yet. <Link href="/agents" className="text-brand font-bold underline">Create your first agent in Agent Studio →</Link>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="rounded-xl border border-line divide-y divide-line overflow-hidden">
             {shields.map((s) => {
               const checked = s.key === "secret_blocker" || s.key === "prompt_injection_guard"
                 ? activeAgent[s.key] !== false
                 : Boolean(activeAgent[s.key]);
               return (
-                <label key={String(s.key)} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-subtle p-3.5 cursor-pointer">
-                  <div>
-                    <div className="text-xs font-bold text-ink">{s.label}</div>
-                    <div className="text-[11px] text-ink-muted">{s.desc}</div>
+                <label
+                  key={String(s.key)}
+                  className="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer hover:bg-subtle/40 transition"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-medium text-ink">{s.label}</div>
+                    <div className="text-xs text-ink-muted">{s.desc}</div>
                   </div>
                   <input
                     type="checkbox"

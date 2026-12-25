@@ -559,7 +559,7 @@ export function AgentModal({
 
               <div className="space-y-1">
                 <label htmlFor="ag-trust-desc" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Public Trust Page Description</label>
-                <input id="ag-trust-desc" type="text" value={trustDescription} onChange={(e) => setTrustDescription(e.target.value)} placeholder="Customer-facing AI assistant protected by AgentGate." className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink" />
+                <input id="ag-trust-desc" type="text" value={trustDescription} onChange={(e) => setTrustDescription(e.target.value)} placeholder="Customer-facing AI assistant protected by KillLatch." className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink" />
               </div>
             </div>
           )}

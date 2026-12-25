@@ -47,7 +47,9 @@ function formatTime(iso: string): string {
 }
 
 function csvCell(value: unknown): string {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 function downloadShareCatchCard(row: RequestLog) {
@@ -133,7 +135,7 @@ function downloadShareCatchCard(row: RequestLog) {
   // Footer
   ctx.fillStyle = "#9CA3AF";
   ctx.font = "600 18px monospace";
-  ctx.fillText("X-Protected-By: AgentGate-Firewall  ·  $0 Free Forever  ·  BYOK Zero-Key-Storage", 78, 542);
+  ctx.fillText("X-Protected-By: KillLatch-Firewall  ·  $0 Free Forever  ·  BYOK Zero-Key-Storage", 78, 542);
 
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");

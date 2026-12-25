@@ -39,15 +39,15 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       type="button"
       onClick={toggle}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      title={theme === "dark" ? "Switch to Light Mode" : "Switch to Obsidian Dark Mode"}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-ink-muted hover:text-ink hover:border-brand/60 transition cursor-pointer ${
-        compact ? "w-9 h-9 min-h-[36px]" : "px-3 py-1.5 text-xs font-semibold"
+      title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface text-ink-muted hover:text-ink hover:bg-subtle transition cursor-pointer ${
+        compact ? "w-9 h-9 min-h-[36px] shrink-0" : "px-2.5 py-1.5 text-xs font-medium"
       }`}
     >
       {theme === "dark" ? (
-        <Sun className="w-4 h-4 text-brand shrink-0" />
+        <Sun className="w-4 h-4 shrink-0" />
       ) : (
-        <Moon className="w-4 h-4 text-brand shrink-0" />
+        <Moon className="w-4 h-4 shrink-0" />
       )}
       {!compact && <span>{theme === "dark" ? "Light" : "Dark"}</span>}
     </button>

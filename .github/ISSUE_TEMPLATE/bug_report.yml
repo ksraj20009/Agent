@@ -1,0 +1,62 @@
+name: Bug Report
+description: Report a bug in the KillLatch proxy, MCP server, CLI, extension, or web UI.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security warning:** Do NOT report security vulnerabilities, leaked credentials, or real API keys here. Follow [`SECURITY.md`](../../SECURITY.md) for private disclosure.
+        Always redact `ag_live_*` keys and upstream provider keys before submitting.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Proxy (`/api/v1/chat/completions`, `/responses`, `/messages`, `/v1beta`)
+        - MCP Server (`/api/v1/mcp`)
+        - REST Guard (`/api/v1/guard` or `/api/v1/status`)
+        - Security Shields (Injection / Secret / PII / Custom Rules)
+        - Free Tools Hub (`/tools`)
+        - Dashboard / Agents / Approvals / Ledger UI
+        - CLI (`cli/agentgate.mjs`)
+        - Chrome Extension (`chrome-extension/`)
+        - Docs / SEO / Deployment
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Use synthetic inputs and placeholder keys only.
+      placeholder: |
+        1. Configure agent with ...
+        2. Send request to ...
+        3. Observe HTTP status / error code ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - Deployment: Hosted (killlatch.vercel.app) / Self-hosted (Vercel / Railway / Local)
+        - Provider / SDK: (e.g., OpenAI SDK v4, CrewAI, Claude Code MCP)
+        - Node version / Browser:
+    validations:
+      required: false
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Safety Checklist
+      options:
+        - label: I removed all real API keys, `ag_live_*` IDs, Supabase refs, and PII.
+          required: true
+        - label: This is not a security vulnerability requiring private disclosure.
+          required: true

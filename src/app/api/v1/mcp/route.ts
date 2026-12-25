@@ -9,6 +9,33 @@ import {
   redactPiiText,
 } from "@/lib/security-shields";
 import { dispatchAlertWebhooks } from "@/lib/webhooks";
+import { extractClientIp } from "@/lib/auth-firewall";
+
+const MCP_UTIL_WINDOW_MS = 60_000;
+const MCP_UTIL_MAX_RPM = 60;
+const MCP_UTIL_MAX_TEXT = 64 * 1024;
+const mcpUtilHits = new Map<string, number[]>();
+
+function checkMcpUtilityRateLimit(ip: string): { allowed: boolean; retryAfterSeconds: number } {
+  const now = Date.now();
+  const recent = (mcpUtilHits.get(ip) ?? []).filter((ts) => now - ts < MCP_UTIL_WINDOW_MS);
+  if (recent.length >= MCP_UTIL_MAX_RPM) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((MCP_UTIL_WINDOW_MS - (now - recent[0])) / 1000)),
+    };
+  }
+  recent.push(now);
+  mcpUtilHits.set(ip, recent);
+  if (mcpUtilHits.size > 500) {
+    for (const [k, list] of mcpUtilHits.entries()) {
+      const alive = list.filter((ts) => now - ts < MCP_UTIL_WINDOW_MS);
+      if (alive.length === 0) mcpUtilHits.delete(k);
+      else mcpUtilHits.set(k, alive);
+    }
+  }
+  return { allowed: true, retryAfterSeconds: 0 };
+}
 
 interface JsonRpcRequest {
   jsonrpc?: string;
@@ -21,7 +48,7 @@ const MCP_TOOLS = [
   {
     name: "agentgate_check_action",
     description:
-      "Call AgentGate BEFORE executing any risky tool, shell command, payment, refund, database mutation, or external API call. Enforces Kill Switch, RPM congestion cap, hourly/daily USD budget caps, secret-leak blocker, prompt-injection shield (incl. Base64), custom regex rules, deny-by-default allow-list, and approval queue.",
+      "Call KillLatch BEFORE executing any risky tool, shell command, payment, refund, database mutation, or external API call. Enforces Kill Switch, RPM congestion cap, hourly/daily USD budget caps, secret-leak blocker, prompt-injection shield (incl. Base64), custom regex rules, deny-by-default allow-list, and approval queue.",
     inputSchema: {
       type: "object",
       properties: {
@@ -77,7 +104,7 @@ const MCP_TOOLS = [
   {
     name: "agentgate_scan_secret",
     description:
-      "Detect exposed API keys and tokens (OpenAI sk-, Anthropic sk-ant-, GitHub ghp_, Google AIza, AWS AKIA, Stripe live, Slack xox*, Supabase sbp_) before sending or committing text.",
+      "Detect exposed API keys and tokens (OpenAI sk-, Anthropic sk-ant-, GitHub ghp_/github_pat_, Google AIza, AWS AKIA, Stripe live, Slack xox*, Supabase sbp_/sb_secret_, Resend re_, whsec_, private keys, DB URIs) before sending or committing text.",
     inputSchema: {
       type: "object",
       properties: {
@@ -121,7 +148,7 @@ function rpcErr(id: string | number | null | undefined, code: number, message: s
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentGate-Firewall" },
+    headers: { ...CORS_HEADERS, "X-Protected-By": "KillLatch-Firewall" },
   });
 }
 
@@ -131,7 +158,7 @@ export async function GET() {
       name: "agentgate-firewall-mcp",
       transport: "streamable-http",
       protocol_version: "2025-03-26",
-      protected_by: "AgentGate-Firewall",
+      protected_by: "KillLatch-Firewall",
       tools: MCP_TOOLS.map((t) => t.name),
       usage: "Send JSON-RPC 2.0 POST requests with header x-agentgate-id: ag_live_...",
     },
@@ -141,11 +168,13 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
-  const url = new URL(request.url);
-  const agentKey =
-    request.headers.get("x-agentgate-id")?.trim() ||
-    url.searchParams.get("agent_id")?.trim() ||
-    "";
+  const clientIp = extractClientIp(request);
+  const bearerKey = request.headers
+    .get("authorization")
+    ?.match(/^Bearer\s+(.+)$/i)?.[1]
+    ?.trim();
+  // Header-only auth: query-string ?agent_id= is disabled to avoid URL/log leakage
+  const agentKey = request.headers.get("x-agentgate-id")?.trim() || bearerKey || "";
 
   let rpc: JsonRpcRequest;
   try {
@@ -180,7 +209,7 @@ export async function POST(request: Request) {
     return rpcErr(
       rpc.id,
       -32001,
-      "Missing x-agentgate-id header (or ?agent_id= query param) on MCP request.",
+      "Missing required x-agentgate-id (or Authorization: Bearer) header on MCP request.",
       401
     );
   }
@@ -191,49 +220,64 @@ export async function POST(request: Request) {
     ? params.arguments
     : {}) as Record<string, unknown>;
 
-  if (mcpToolName === "agentgate_redact_pii") {
+  if (
+    mcpToolName === "agentgate_redact_pii" ||
+    mcpToolName === "agentgate_scan_secret" ||
+    mcpToolName === "agentgate_verify_prompt"
+  ) {
+    const rl = checkMcpUtilityRateLimit(clientIp);
+    if (!rl.allowed) {
+      return rpcErr(
+        rpc.id,
+        -32029,
+        `Utility tool rate limit exceeded. Retry in ${rl.retryAfterSeconds}s.`,
+        429
+      );
+    }
     const raw = typeof toolArgs.text === "string" ? toolArgs.text : "";
-    const res = redactPiiText(raw);
-    return rpcOk(rpc.id, {
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify({
-            redacted_text: res.text,
-            redacted_count: res.count,
-            detected_types: res.types,
-          }),
-        },
-      ],
-    });
-  }
+    if (raw.length > MCP_UTIL_MAX_TEXT) {
+      return rpcErr(rpc.id, -32602, "Input text exceeds 64 KB limit.", 413);
+    }
 
-  if (mcpToolName === "agentgate_scan_secret") {
-    const raw = typeof toolArgs.text === "string" ? toolArgs.text : "";
-    const secret = detectSecretLeak(raw);
-    return rpcOk(
-      rpc.id,
-      {
-        isError: Boolean(secret),
+    if (mcpToolName === "agentgate_redact_pii") {
+      const res = redactPiiText(raw);
+      return rpcOk(rpc.id, {
         content: [
           {
             type: "text",
             text: JSON.stringify({
-              safe: !secret,
-              ...(secret ? { secret_type: secret.type, excerpt: secret.excerpt } : {}),
+              redacted_text: res.text,
+              redacted_count: res.count,
+              detected_types: res.types,
             }),
           },
         ],
-      },
-      null,
-      0,
-      secret ? "BLOCKED" : "ALLOWED",
-      secret ? "AGENTGATE_SECRET_LEAK_BLOCKED" : null
-    );
-  }
+      });
+    }
 
-  if (mcpToolName === "agentgate_verify_prompt") {
-    const raw = typeof toolArgs.text === "string" ? toolArgs.text : "";
+    if (mcpToolName === "agentgate_scan_secret") {
+      const secret = detectSecretLeak(raw);
+      return rpcOk(
+        rpc.id,
+        {
+          isError: Boolean(secret),
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                safe: !secret,
+                ...(secret ? { secret_type: secret.type, excerpt: secret.excerpt } : {}),
+              }),
+            },
+          ],
+        },
+        null,
+        0,
+        secret ? "BLOCKED" : "ALLOWED",
+        secret ? "AGENTGATE_SECRET_LEAK_BLOCKED" : null
+      );
+    }
+
     const secret = detectSecretLeak(raw);
     const hit = detectPromptInjection(raw);
     const unsafe = Boolean(secret || hit);
@@ -260,23 +304,63 @@ export async function POST(request: Request) {
   }
 
   if (mcpToolName === "agentgate_check_budget") {
-    const status = await runProxyPreflight({
-      agentKey,
-      model: "mcp-guard",
-      requestSummary: { tool: "agentgate_check_budget" },
-      protocol: "mcp_tool_guard",
-      consumeQuota: false,
-    });
+    let status;
+    try {
+      status = await runProxyPreflight({
+        agentKey,
+        model: "mcp-guard",
+        requestSummary: { tool: "agentgate_check_budget" },
+        protocol: "mcp_tool_guard",
+        consumeQuota: false,
+      });
+    } catch (err) {
+      console.error("[KillLatch] MCP check_budget error:", err instanceof Error ? err.message : String(err));
+      return rpcErr(rpc.id, -32000, "Firewall state is temporarily unavailable.", 503);
+    }
     if (status.code === "AGENTGATE_AGENT_NOT_FOUND" || status.code === "AGENTGATE_MISSING_AGENT_ID") {
       return rpcErr(rpc.id, -32001, status.message ?? "Invalid agent ID.", status.http_status ?? 401);
     }
+
+    const dailyLimitUsd = Number(status.daily_budget_usd ?? 0);
+    const dailySpendUsd = Number(status.current_spend_usd ?? 0);
+    const hourlyLimitUsd = Number(status.hourly_budget_usd ?? 0);
+    const hourlySpendUsd = Number(status.hourly_spend_usd ?? 0);
+    const killSwitchActive = Boolean(status.kill_switch);
+    const globalKillSwitch = Boolean(status.master_kill_switch);
+
+    // Strict allowlist: NEVER return webhooks, signing_secret, upstream_base_url, fallback_base_url, custom_rules, or agent_key
+    const safeBudget = {
+      allowed: Boolean(status.allowed),
+      code: status.code ?? (status.allowed ? "AGENTGATE_ALLOWED" : "AGENTGATE_BLOCKED"),
+      agent_name: status.agent_name ?? null,
+      active: !killSwitchActive && !globalKillSwitch,
+      kill_switch_active: killSwitchActive,
+      global_kill_switch: globalKillSwitch,
+      daily_spend_usd: dailySpendUsd,
+      daily_limit_usd: dailyLimitUsd,
+      hourly_spend_usd: hourlySpendUsd,
+      hourly_limit_usd: hourlyLimitUsd,
+      rpm_limit: Number(status.effective_max_rpm ?? status.max_rpm ?? 0),
+      rpm_used: typeof status.rpm_used === "number" ? status.rpm_used : null,
+      rpm_remaining: typeof status.rpm_remaining === "number" ? status.rpm_remaining : null,
+      remaining_daily_usd: Math.max(0, Number((dailyLimitUsd - dailySpendUsd).toFixed(6))),
+      remaining_hourly_usd: Math.max(0, Number((hourlyLimitUsd - hourlySpendUsd).toFixed(6))),
+      budget_exceeded: Boolean(
+        (dailyLimitUsd > 0 && dailySpendUsd >= dailyLimitUsd) ||
+          (hourlyLimitUsd > 0 && hourlySpendUsd >= hourlyLimitUsd)
+      ),
+      mode: status.shadow_mode ? "shadow" : status.deny_by_default ? "deny_by_default" : "enforce",
+      estimated_saved_usd: Number(status.estimated_saved_usd ?? 0),
+      saved_cache_hits: Number(status.saved_cache_hits ?? 0),
+    };
+
     return rpcOk(
       rpc.id,
       {
-        content: [{ type: "text", text: JSON.stringify(status, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(safeBudget, null, 2) }],
       },
       status.agent_name,
-      Number(status.current_spend_usd ?? 0),
+      dailySpendUsd,
       status.allowed ? "ALLOWED" : "BLOCKED"
     );
   }
@@ -325,7 +409,7 @@ export async function POST(request: Request) {
               text: JSON.stringify({
                 allowed: false,
                 code,
-                protected_by: "AgentGate-Firewall",
+                protected_by: "KillLatch-Firewall",
                 message: preflight.message,
                 rpm_remaining: preflight.rpm_remaining ?? 0,
               }),
@@ -352,7 +436,7 @@ export async function POST(request: Request) {
           httpStatus: 403,
           latencyMs: Date.now() - startedAt,
           requestSummary: { mcp_tool: plannedTool, secret_type: secret.type },
-          responseSummary: { blocked_by: "AgentGate-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED" },
+          responseSummary: { blocked_by: "KillLatch-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED" },
         }).catch(() => {});
         return rpcOk(
           rpc.id,
@@ -390,7 +474,7 @@ export async function POST(request: Request) {
           httpStatus: 403,
           latencyMs: Date.now() - startedAt,
           requestSummary: { mcp_tool: plannedTool, injection_label: inj.label },
-          responseSummary: { blocked_by: "AgentGate-Firewall", pattern: inj.patternId },
+          responseSummary: { blocked_by: "KillLatch-Firewall", pattern: inj.patternId },
         }).catch(() => {});
         return rpcOk(
           rpc.id,
@@ -433,7 +517,7 @@ export async function POST(request: Request) {
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
         requestSummary: { mcp_tool: plannedTool, custom_rule: r.name, excerpt: truncateSafe(customHit.excerpt, 100) },
-        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: r.action },
+        responseSummary: { blocked_by: "KillLatch-Firewall", rule: r.name, action: r.action },
         holdMatchedRule: isHold ? r.name : null,
         holdDirection: isHold ? "incoming" : null,
         holdToolName: isHold ? plannedTool || null : null,
@@ -487,7 +571,7 @@ export async function POST(request: Request) {
           reason: match.reason,
         },
         responseSummary: {
-          blocked_by: "AgentGate-Firewall",
+          blocked_by: "KillLatch-Firewall",
           rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
         },
         holdMatchedRule: match.matchedRule,
@@ -548,7 +632,7 @@ export async function POST(request: Request) {
             type: "text",
             text: JSON.stringify({
               allowed: true,
-              protected_by: "AgentGate-Firewall",
+              protected_by: "KillLatch-Firewall",
               tool_name: plannedTool,
               rpm_remaining: preflight.rpm_remaining,
               spend_usd: spend,

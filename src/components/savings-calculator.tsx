@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Calculator, ShieldCheck } from "lucide-react";
+import { Calculator } from "lucide-react";
 
 const MODELS = [
   { id: "gpt-4o", name: "GPT-4o / Claude Sonnet", avgPer1kUsd: 0.009 },
@@ -19,9 +19,7 @@ export function SavingsCalculator() {
   const stats = useMemo(() => {
     const model = MODELS.find((m) => m.id === modelId) ?? MODELS[0];
     const monthlyBaseUsd = (dailyCalls * 30 * (avgTokens / 1000)) * model.avgPer1kUsd;
-    // Assume max_tokens clamp + prompt focus cuts wasted output tokens by ~22%
     const clampSavedUsd = monthlyBaseUsd * 0.22;
-    // Each runaway retry loop fires ~180 calls before noticed without firewall
     const loopSavedUsd = loopsPerMonth * 180 * (avgTokens / 1000) * model.avgPer1kUsd;
     const totalSavedUsd = clampSavedUsd + loopSavedUsd;
     return {
@@ -34,126 +32,109 @@ export function SavingsCalculator() {
   }, [dailyCalls, avgTokens, loopsPerMonth, modelId]);
 
   return (
-    <section className="glass-card-strong rounded-3xl p-5 sm:p-7 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-brand">
-            <Calculator className="w-3.5 h-3.5 text-brand" />
-            Interactive Savings Estimator (USD &amp; ₹ INR)
-          </span>
-          <h2 className="text-xl font-extrabold text-ink mt-0.5">
-            How Much Does AgentWall Protect Every Month?
+    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+            <Calculator className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+            Savings estimator
+          </div>
+          <h2 className="text-lg font-semibold tracking-tight text-ink">
+            Monthly spend protected
           </h2>
         </div>
-        <div className="rounded-2xl bg-brand/12 border-2 border-brand/40 px-4 py-2 text-right">
-          <div className="text-[10px] font-mono font-bold uppercase text-brand">Est. Protected / Mo</div>
-          <div className="text-2xl font-black font-mono text-brand">
-            ₹{stats.totalSavedInr.toLocaleString()}
+        <div className="text-right">
+          <div className="text-2xl font-semibold font-mono tabular text-ink">
+            ${stats.totalSavedUsd.toFixed(0)}
+            <span className="text-xs font-normal text-ink-subtle">/mo</span>
           </div>
-          <div className="text-[11px] font-mono text-ink-muted">
-            (${stats.totalSavedUsd.toFixed(2)} USD)
+          <div className="text-[11px] font-mono text-ink-subtle tabular">
+            ≈ ₹{stats.totalSavedInr.toLocaleString()}
           </div>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-5">
-        <div className="space-y-4">
-          <label className="block space-y-1.5 text-xs font-bold text-ink-muted">
-            <div className="flex justify-between">
-              <span>Model Tier</span>
-            </div>
-            <select
-              value={modelId}
-              onChange={(e) => setModelId(e.target.value)}
-              className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-xs font-semibold text-ink focus:border-[#FF5500] focus:outline-none"
-            >
-              {MODELS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} (~${m.avgPer1kUsd}/1K blended)
-                </option>
-              ))}
-            </select>
-          </label>
+      <div className="space-y-4">
+        <label className="block space-y-1.5 text-xs">
+          <span className="font-medium text-ink-muted">Model tier</span>
+          <select
+            value={modelId}
+            onChange={(e) => setModelId(e.target.value)}
+            className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] text-ink focus:border-brand focus:outline-none"
+          >
+            {MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} (~${m.avgPer1kUsd}/1K blended)
+              </option>
+            ))}
+          </select>
+        </label>
 
-          <label className="block space-y-1 text-xs font-bold text-ink-muted">
-            <div className="flex justify-between">
-              <span>Daily Agent API Calls</span>
-              <span className="font-mono text-brand">{dailyCalls.toLocaleString()}/day</span>
-            </div>
-            <input
-              type="range"
-              min={20}
-              max={5000}
-              step={20}
-              value={dailyCalls}
-              onChange={(e) => setDailyCalls(Number(e.target.value))}
-              className="w-full accent-[#FF5500]"
-            />
-          </label>
+        <label className="block space-y-1.5 text-xs">
+          <div className="flex justify-between">
+            <span className="font-medium text-ink-muted">Daily requests</span>
+            <span className="font-mono tabular text-ink">{dailyCalls.toLocaleString()}</span>
+          </div>
+          <input
+            type="range"
+            min={20}
+            max={5000}
+            step={20}
+            value={dailyCalls}
+            onChange={(e) => setDailyCalls(Number(e.target.value))}
+            className="w-full accent-[#ff5a1f]"
+          />
+        </label>
 
-          <label className="block space-y-1 text-xs font-bold text-ink-muted">
-            <div className="flex justify-between">
-              <span>Average Tokens / Call</span>
-              <span className="font-mono text-brand">{avgTokens.toLocaleString()}</span>
-            </div>
-            <input
-              type="range"
-              min={300}
-              max={8000}
-              step={100}
-              value={avgTokens}
-              onChange={(e) => setAvgTokens(Number(e.target.value))}
-              className="w-full accent-[#FF5500]"
-            />
-          </label>
+        <label className="block space-y-1.5 text-xs">
+          <div className="flex justify-between">
+            <span className="font-medium text-ink-muted">Avg tokens / request</span>
+            <span className="font-mono tabular text-ink">{avgTokens.toLocaleString()}</span>
+          </div>
+          <input
+            type="range"
+            min={300}
+            max={8000}
+            step={100}
+            value={avgTokens}
+            onChange={(e) => setAvgTokens(Number(e.target.value))}
+            className="w-full accent-[#ff5a1f]"
+          />
+        </label>
 
-          <label className="block space-y-1 text-xs font-bold text-ink-muted">
-            <div className="flex justify-between">
-              <span>Runaway Loop Incidents / Month</span>
-              <span className="font-mono text-red-600">{loopsPerMonth}</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={15}
-              step={1}
-              value={loopsPerMonth}
-              onChange={(e) => setLoopsPerMonth(Number(e.target.value))}
-              className="w-full accent-[#DC2626]"
-            />
-          </label>
+        <label className="block space-y-1.5 text-xs">
+          <div className="flex justify-between">
+            <span className="font-medium text-ink-muted">Runaway loops / month</span>
+            <span className="font-mono tabular text-ink">{loopsPerMonth}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={15}
+            step={1}
+            value={loopsPerMonth}
+            onChange={(e) => setLoopsPerMonth(Number(e.target.value))}
+            className="w-full accent-[#ef4444]"
+          />
+        </label>
+      </div>
+
+      <div className="rounded-xl bg-subtle/70 border border-line divide-y divide-line text-xs">
+        <div className="flex justify-between items-center px-3.5 py-2.5">
+          <span className="text-ink-muted">Baseline API spend</span>
+          <span className="font-mono tabular text-ink">${stats.monthlyBaseUsd.toFixed(0)}</span>
         </div>
-
-        <div className="rounded-2xl border border-brand/30 bg-subtle p-5 flex flex-col justify-between gap-4">
-          <div className="space-y-3 text-xs">
-            <div className="flex justify-between items-center border-b border-line pb-2">
-              <span className="text-ink-muted">Baseline Monthly API Spend</span>
-              <span className="font-mono font-bold text-ink">
-                ${stats.monthlyBaseUsd.toFixed(2)} (₹{Math.round(stats.monthlyBaseUsd * 84).toLocaleString()})
-              </span>
-            </div>
-            <div className="flex justify-between items-center border-b border-line pb-2">
-              <span className="text-ink-muted">Saved via Token Clamp (~22%)</span>
-              <span className="font-mono font-bold text-mint">
-                +${stats.clampSavedUsd.toFixed(2)} (₹{Math.round(stats.clampSavedUsd * 84).toLocaleString()})
-              </span>
-            </div>
-            <div className="flex justify-between items-center border-b border-line pb-2">
-              <span className="text-ink-muted">Blocked Runaway Loops ({loopsPerMonth}×)</span>
-              <span className="font-mono font-bold text-brand">
-                +${stats.loopSavedUsd.toFixed(2)} (₹{Math.round(stats.loopSavedUsd * 84).toLocaleString()})
-              </span>
-            </div>
-            <div className="flex justify-between items-center pt-1">
-              <span className="font-extrabold text-ink">AgentWall Hosting Cost</span>
-              <span className="font-mono font-black text-mint text-sm">$0.00 / ₹0</span>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-surface border border-mint/30 px-3 py-2 text-[11px] text-mint font-semibold flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Assumes 180 calls per uncapped loop &amp; ₹84/USD reference rate.</span>
-          </div>
+        <div className="flex justify-between items-center px-3.5 py-2.5">
+          <span className="text-ink-muted">Saved via token clamp (~22%)</span>
+          <span className="font-mono tabular text-mint">+${stats.clampSavedUsd.toFixed(0)}</span>
+        </div>
+        <div className="flex justify-between items-center px-3.5 py-2.5">
+          <span className="text-ink-muted">Blocked loops ({loopsPerMonth}×)</span>
+          <span className="font-mono tabular text-brand">+${stats.loopSavedUsd.toFixed(0)}</span>
+        </div>
+        <div className="flex justify-between items-center px-3.5 py-2.5">
+          <span className="font-medium text-ink">KillLatch cost</span>
+          <span className="font-mono font-medium text-mint">$0</span>
         </div>
       </div>
     </section>

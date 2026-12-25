@@ -1,0 +1,169 @@
+name: Daily SEO, Route & Brand Sentinel
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: seo-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Check live routes, sitemap, llms.txt & OG host
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://killlatch.vercel.app' }}
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Audit live deployment
+        id: audit
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const base = (process.env.SITE_URL || "https://killlatch.vercel.app").replace(/\/+$/, "");
+          const routes = [
+            "/",
+            "/tools",
+            "/docs",
+            "/free",
+            "/pricing",
+            "/security",
+            "/compare/killlatch-vs-enterprise",
+            "/changelog",
+            "/guide",
+            "/status",
+            "/privacy",
+            "/terms",
+            "/protect/openai",
+            "/protect/mcp",
+            "/robots.txt",
+            "/sitemap.xml",
+            "/llms.txt",
+            "/llms-full.txt",
+            "/manifest.webmanifest",
+            "/api/health"
+          ];
+          const issues = [];
+
+          async function run() {
+            for (const path of routes) {
+              const url = `${base}${path}`;
+              try {
+                const res = await fetch(url, { redirect: "manual" });
+                if (res.status !== 200) {
+                  issues.push(`HTTP ${res.status} on ${path} (expected 200)`);
+                  continue;
+                }
+                const body = await res.text();
+                if (path === "/robots.txt" && !/sitemap:/i.test(body)) {
+                  issues.push("/robots.txt is missing a Sitemap: directive");
+                }
+                if (path === "/sitemap.xml") {
+                  if (body.includes("agentwall.vercel.app")) {
+                    issues.push("/sitemap.xml still contains legacy agentwall.vercel.app URLs");
+                  }
+                  const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+                  if (locs.length === 0) {
+                    issues.push("/sitemap.xml returned 0 <loc> entries");
+                  } else {
+                    const wrongHost = locs.filter((u) => !u.startsWith(base));
+                    if (wrongHost.length > 0) {
+                      issues.push(`/sitemap.xml has ${wrongHost.length} URL(s) not matching ${base}`);
+                    }
+                  }
+                }
+                if (path === "/") {
+                  if (/og:image[^>]+agentwall\.vercel\.app/i.test(body)) {
+                    issues.push("Homepage og:image still points to agentwall.vercel.app");
+                  }
+                  if (!/rel=["']canonical["']/i.test(body)) {
+                    issues.push("Homepage is missing <link rel='canonical'>");
+                  }
+                }
+                if (path === "/api/health") {
+                  const data = JSON.parse(body);
+                  if (data.status !== "ok") {
+                    issues.push(`/api/health returned status=${data.status}`);
+                  }
+                }
+              } catch (err) {
+                issues.push(`Fetch error on ${path}: ${err.message}`);
+              }
+            }
+
+            const report = issues.length === 0
+              ? `All ${routes.length} endpoints passed on ${base}.`
+              : `Found ${issues.length} issue(s) on ${base}:\n` + issues.map((i) => `- ${i}`).join("\n");
+
+            fs.writeFileSync("seo-audit-report.md", `### Daily SEO & Route Audit (${new Date().toISOString()})\n\n${report}\n`);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## SEO & Route Sentinel\n\n${report}\n`);
+            console.log(report);
+
+            const hasFailures = issues.length > 0 ? "true" : "false";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_failures=${hasFailures}\n`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `count=${issues.length}\n`);
+          }
+
+          run().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Notify Discord or Telegram on regression (optional secrets)
+        if: steps.audit.outputs.has_failures == 'true'
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const text = fs.readFileSync("seo-audit-report.md", "utf8").slice(0, 1900);
+          async function notify() {
+            if (process.env.DISCORD_WEBHOOK_URL) {
+              await fetch(process.env.DISCORD_WEBHOOK_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: text })
+              });
+              console.log("Sent Discord alert.");
+            } else {
+              console.log("::notice::DISCORD_WEBHOOK_URL not set — skipping Discord alert.");
+            }
+            if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
+              await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text })
+              });
+              console.log("Sent Telegram alert.");
+            } else {
+              console.log("::notice::Telegram secrets not set — skipping Telegram alert.");
+            }
+          }
+          notify().catch((err) => console.warn("Notification skipped/failed:", err.message));
+          EOF
+
+      - name: Open or comment on tracking issue if failures persist
+        if: steps.audit.outputs.has_failures == 'true'
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          existing=$(gh issue list --repo "$REPO" --state open --search "in:title [SEO Sentinel]" --json number --jq '.[0].number // empty' || true)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body-file seo-audit-report.md
+          else
+            gh issue create --repo "$REPO" --title "[SEO Sentinel] Live route or metadata regression detected" --body-file seo-audit-report.md || true
+          fi

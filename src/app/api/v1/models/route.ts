@@ -4,7 +4,7 @@ import { buildAgentGateHeaders, CORS_HEADERS } from "@/lib/proxy-headers";
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentGate-Firewall" },
+    headers: { ...CORS_HEADERS, "X-Protected-By": "KillLatch-Firewall" },
   });
 }
 
@@ -13,7 +13,7 @@ export async function GET() {
   return NextResponse.json(
     {
       object: "list",
-      protected_by: "AgentGate-Firewall",
+      protected_by: "KillLatch-Firewall",
       supported_protocols: [
         "/api/v1/chat/completions",
         "/api/v1/responses",

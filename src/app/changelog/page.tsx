@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "Changelog — AgentGate",
-  description: "Public changelog of shipped AgentGate shields, pages, and free AI security tools.",
+  title: "Changelog — KillLatch",
+  description: "Public changelog of shipped KillLatch shields, pages, and free AI security tools.",
 };
 
 const RELEASES = [
-  { ver: "v6.0", date: "Dec 25, 2026", title: "Master Overhaul: Obsidian/Orange/White UI, 10 Pages & Proxy v6", items: ["Deep Obsidian (#0B0D12), Signal Orange (#FF5A1F) & Crisp White theme with Dark/Light toggle", "Secret Leak Blocker (sk-, ghp_, AIza, AWS, Stripe, Slack, Supabase)", "SHA-256 Exact Response Cache + Dollars Saved KPI + X-AgentGate-Saved-USD header", "Automatic Fallback Provider Routing + Auto-Downgrade Model at 80% budget cap", "Custom Regex Rule Builder (/api/rules) + 1-Click Turn Into Rule from Ledger", "Downloadable 1200×630 Share Catch PNG Scorecards via HTML5 Canvas", "Public /trust/[agent_id] verification pages & dynamic /api/badge/[agent_id] SVGs", "Free AI Security Tools Hub (/tools), /docs, /free, /protect/* SEO pages & Telegram alerts"] },
+  { ver: "v6.0", date: "Dec 25, 2026", title: "Master Overhaul: Obsidian/Orange/White UI, 10 Pages & Proxy v6", items: ["Deep Obsidian (#0B0D12), Signal Orange (#FF5A1F) & Crisp White theme with Dark/Light toggle", "Secret Leak Blocker (sk-, ghp_, AIza, AWS, Stripe, Slack, Supabase)", "SHA-256 Exact Response Cache + Dollars Saved KPI + X-KillLatch-Saved-USD header", "Automatic Fallback Provider Routing + Auto-Downgrade Model at 80% budget cap", "Custom Regex Rule Builder (/api/rules) + 1-Click Turn Into Rule from Ledger", "Downloadable 1200×630 Share Catch PNG Scorecards via HTML5 Canvas", "Public /trust/[agent_id] verification pages & dynamic /api/badge/[agent_id] SVGs", "Free AI Security Tools Hub (/tools), /docs, /free, /protect/* SEO pages & Telegram alerts"] },
   { ver: "v5.0", date: "Dec 24, 2026", title: "Production Readiness, PWA & Status Probes", items: ["Dynamic OpenGraph image, PWA manifest, robots.txt, sitemap.xml", "Live /status latency probes & /pricing Savings Calculator", "Self-hosted /api/badge SVG endpoint & vercel.json security headers"] },
   { ver: "v4.0", date: "Dec 24, 2026", title: "Connectors Hub, Compare Lab & 49s Demo Video", items: ["9 MCP configs + Live MCP Ping + Without vs With Compare Lab", "EnvGuard .env scanner + 12 Prompt Templates + Cmd+K Command Palette"] },
   { ver: "v3.0", date: "Dec 24, 2026", title: "Context Pilot, CodeWall & MV3 Chrome Extension", items: ["Zero-API-key Prompt Shield, Context Vault, Goal Queues & CodeWall static reviewer"] },

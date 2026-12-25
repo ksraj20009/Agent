@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+<!-- Project standards -->
+## Project Standards
+- **UI/UX:** Keep the calm Obsidian dark + Porcelain light palette (`1px` hairlines, restrained `#ff5a1f` accent, tabular monospace numbers, single-row nav/tabs, accessible focus/active states).
+- **Zero-cost & honesty:** Integrations and launch workflows must stay strictly `$0`. Do not fabricate user stats, stars, or claim "zero latency".
+- **Security hygiene:** Never commit `.agents/`, `.env*` (except `.env.example`), live Supabase refs/keys, or raw `ag_live_*` keys. Centralize site name/URL in `src/lib/site.ts` and never reference retired `agentwall.vercel.app`.
+- **Verification:** Run `npm run lint && npx tsc --noEmit && npm run test:security && npm run build` before committing.

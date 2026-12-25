@@ -1,0 +1,125 @@
+name: Read-Only Ecosystem & Mention Radar
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  radar:
+    name: Poll HN, Bluesky & GitHub read-only for relevant threads
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - name: Search public read-only APIs
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const queries = [
+            "helicone maintenance",
+            "runaway AI bill",
+            "AI agent kill switch",
+            "MCP firewall"
+          ];
+          const findings = [];
+
+          async function safeJson(url, headers = {}) {
+            const res = await fetch(url, { headers });
+            if (!res.ok) return null;
+            return res.json();
+          }
+
+          async function run() {
+            const cutoffSec = Math.floor(Date.now() / 1000) - 24 * 3600;
+
+            for (const q of queries) {
+              // 1. Hacker News Algolia (read-only public API)
+              try {
+                const hnUrl = `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(q)}&tags=(story,comment)&numericFilters=created_at_i>${cutoffSec}&hitsPerPage=3`;
+                const data = await safeJson(hnUrl);
+                for (const h of data?.hits || []) {
+                  const id = h.objectID;
+                  const label = (h.title || h.story_title || "(comment)").replace(/\s+/g, " ").slice(0, 90);
+                  findings.push(`- [HN] (${q}) ${label} — https://news.ycombinator.com/item?id=${id}`);
+                }
+              } catch (e) {
+                console.warn(`HN query skipped (${q}):`, e.message);
+              }
+
+              // 2. Bluesky public search (read-only)
+              try {
+                const bskyUrl = `https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&limit=3`;
+                const data = await safeJson(bskyUrl);
+                for (const p of data?.posts || []) {
+                  const snippet = (p.record?.text || "").replace(/\s+/g, " ").slice(0, 90);
+                  const rkey = (p.uri || "").split("/").pop();
+                  const handle = p.author?.handle || "unknown";
+                  if (rkey) findings.push(`- [Bluesky] (${q}) @${handle}: ${snippet} — https://bsky.app/profile/${handle}/post/${rkey}`);
+                }
+              } catch (e) {
+                console.warn(`Bluesky search skipped (${q}):`, e.message);
+              }
+
+              // 3. GitHub public issues search (read-only, no auth required for low volume)
+              try {
+                const ghUrl = `https://api.github.com/search/issues?q=${encodeURIComponent(q + " is:open")}&sort=created&order=desc&per_page=2`;
+                const data = await safeJson(ghUrl, { Accept: "application/vnd.github+json", "User-Agent": "agentgate-radar" });
+                for (const item of data?.items || []) {
+                  const title = (item.title || "").replace(/\s+/g, " ").slice(0, 90);
+                  findings.push(`- [GitHub] (${q}) ${title} — ${item.html_url}`);
+                }
+              } catch (e) {
+                console.warn(`GitHub search skipped (${q}):`, e.message);
+              }
+            }
+
+            const deduped = [...new Set(findings)].slice(0, 18);
+            const digest = deduped.length === 0
+              ? `No new matching threads in the last 24h (${new Date().toISOString()}).`
+              : [
+                  `### Ecosystem Radar Digest (${new Date().toISOString()})`,
+                  "> Read-only digest. Human reads each thread and replies personally only when genuinely helpful — zero auto-reply bots.",
+                  "",
+                  ...deduped
+                ].join("\n");
+
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${digest}\n`);
+            console.log(digest);
+
+            if (deduped.length === 0) process.exit(0);
+
+            const shortDigest = digest.slice(0, 1900);
+            if (process.env.DISCORD_WEBHOOK_URL) {
+              const r = await fetch(process.env.DISCORD_WEBHOOK_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: shortDigest })
+              });
+              console.log(`Discord radar digest HTTP ${r.status}`);
+            } else {
+              console.log("::notice::DISCORD_WEBHOOK_URL not set — skipping Discord delivery.");
+            }
+            if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
+              const r = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text: shortDigest })
+              });
+              console.log(`Telegram radar digest HTTP ${r.status}`);
+            } else {
+              console.log("::notice::Telegram secrets not set — skipping Telegram delivery.");
+            }
+          }
+
+          run().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF

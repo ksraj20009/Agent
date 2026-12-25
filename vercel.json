@@ -14,18 +14,18 @@
     {
       "source": "/api/v1/(.*)",
       "headers": [
-        { "key": "X-Protected-By", "value": "AgentGate-Firewall" },
-        { "key": "X-AgentWall-Shield", "value": "ACTIVE" },
-        { "key": "X-AgentWall-Safe-Mode", "value": "HUMAN-IN-LOOP-BYOK" },
+        { "key": "X-Protected-By", "value": "KillLatch-Firewall" },
+        { "key": "X-KillLatch-Shield", "value": "ACTIVE" },
+        { "key": "X-KillLatch-Safe-Mode", "value": "HUMAN-IN-LOOP-BYOK" },
         { "key": "Cache-Control", "value": "no-store, max-age=0" }
       ]
     },
     {
       "source": "/api/v1beta/(.*)",
       "headers": [
-        { "key": "X-Protected-By", "value": "AgentGate-Firewall" },
-        { "key": "X-AgentWall-Shield", "value": "ACTIVE" },
-        { "key": "X-AgentWall-Safe-Mode", "value": "HUMAN-IN-LOOP-BYOK" },
+        { "key": "X-Protected-By", "value": "KillLatch-Firewall" },
+        { "key": "X-KillLatch-Shield", "value": "ACTIVE" },
+        { "key": "X-KillLatch-Safe-Mode", "value": "HUMAN-IN-LOOP-BYOK" },
         { "key": "Cache-Control", "value": "no-store, max-age=0" }
       ]
     }

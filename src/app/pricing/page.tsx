@@ -4,7 +4,7 @@ import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { SavingsCalculator } from "@/components/savings-calculator";
 
 export const metadata = {
-  title: "Pricing — AgentWall ($0 / ₹0 Free Forever Stack)",
+  title: "Pricing — KillLatch ($0 / ₹0 Free Forever Stack)",
   description: "Transparent $0 forever BYOK and free-tier architecture for solo founders, developers, and teams.",
 };
 
@@ -22,7 +22,7 @@ export default function PricingPage() {
             Free Forever for <span className="brand-grad-text">Solo Founders</span>
           </h1>
           <p className="text-sm sm:text-base text-ink-muted">
-            Because AgentWall runs on Vercel Free + Supabase Free + pass-through BYOK, you pay <strong>$0 / ₹0</strong> to us forever.
+            Because KillLatch runs on Vercel Free + Supabase Free + pass-through BYOK, you pay <strong>$0 / ₹0</strong> to us forever.
           </p>
         </section>
 

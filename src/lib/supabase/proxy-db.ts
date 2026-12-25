@@ -1,16 +1,36 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { ProtocolId, ProxyPreflightResult, ProxyRecordResult } from "@/lib/types";
 
+let warnedAnonFallback = false;
+
 function createProxyClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!url || !key) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL or Supabase key environment variables."
-    );
+  if (!url) {
+    throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL environment variable.");
+  }
+
+  let key = serviceKey;
+  if (!key) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "Missing SUPABASE_SERVICE_ROLE_KEY environment variable (required for proxy endpoints in production)."
+      );
+    }
+    if (!anonKey) {
+      throw new Error(
+        "Missing SUPABASE_SERVICE_ROLE_KEY and NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables."
+      );
+    }
+    if (!warnedAnonFallback) {
+      warnedAnonFallback = true;
+      console.warn(
+        "[AgentGate] SUPABASE_SERVICE_ROLE_KEY is unset; falling back to anon key in non-production mode."
+      );
+    }
+    key = anonKey;
   }
 
   return createSupabaseClient(url, key, {

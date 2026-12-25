@@ -1,0 +1,263 @@
+name: Release Broadcaster (Human-Approved)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to draft/announce (e.g., v6.2.0)"
+        required: true
+        type: string
+      publish_live:
+        description: "Post live to configured free connectors (Bluesky/Mastodon/Dev.to/Telegram/Discord)? Default false = draft PR only."
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  draft_and_optionally_publish:
+    name: Generate draft pack & optionally publish approved release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://killlatch.vercel.app' }}
+      EVENT_NAME: ${{ github.event_name }}
+      INPUT_TAG: ${{ inputs.tag }}
+      INPUT_PUBLISH: ${{ inputs.publish_live }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      RELEASE_NAME: ${{ github.event.release.name }}
+      RELEASE_BODY: ${{ github.event.release.body }}
+      RELEASE_URL: ${{ github.event.release.html_url }}
+      BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+      BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+      MASTODON_INSTANCE: ${{ secrets.MASTODON_INSTANCE }}
+      MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+      DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate reviewable release announcement drafts
+        id: draft
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
+          const rawTag = process.env.INPUT_TAG || process.env.RELEASE_TAG || "untagged";
+          const safeTag = rawTag.replace(/[^a-zA-Z0-9._-]/g, "-");
+          const title = (process.env.RELEASE_NAME || `KillLatch ${safeTag}`).trim();
+          const site = (process.env.SITE_URL || "https://killlatch.vercel.app").replace(/\/+$/, "");
+          const releaseUrl = process.env.RELEASE_URL || `https://github.com/${process.env.REPO}/releases/tag/${safeTag}`;
+          const notes = (process.env.RELEASE_BODY || "See changelog and release notes on GitHub.").trim().slice(0, 2000);
+
+          const bskyText = `Shipped ${title}: runtime firewall, kill-switch & budget cap for AI agents (BYOK, $0 core stack). Notes: ${site}/changelog`;
+          const clampedBsky = bskyText.length > 295 ? bskyText.slice(0, 292) + "..." : bskyText;
+
+          const outDir = path.join("marketing", "releases");
+          fs.mkdirSync(outDir, { recursive: true });
+          const outFile = path.join(outDir, `${safeTag}.md`);
+
+          const doc = [
+            `# Release Announcement Pack — ${safeTag}`,
+            "",
+            "> **Approval Gate:** This file is a reviewable draft. To publish to connected free APIs, apply the `approved-to-post` label on the Draft PR or re-run **Release Broadcaster** via `workflow_dispatch` with `publish_live: true`.",
+            "",
+            "## Bluesky (<= 300 graphemes)",
+            "",
+            clampedBsky,
+            "",
+            "## Mastodon (Manual or API — respect instance bot policy)",
+            "",
+            `${title} is out. Open-stack BYOK runtime firewall, kill-switch, 14 injection rules + Base64, PII redactor & MCP server (5 tools). Changelog: ${site}/changelog #AIAgents #MCP #OpenSource`,
+            "",
+            "## Dev.to Article Draft (uses canonical_url)",
+            "",
+            "```markdown",
+            "---",
+            `title: "${title.replace(/"/g, "'")}: Runtime Guardrails for AI Agents"`,
+            "published: false",
+            `canonical_url: ${site}/changelog`,
+            "tags: ai, security, mcp, opensource",
+            "---",
+            "",
+            notes,
+            "",
+            `Try the live site and 9 free browser tools: ${site}/tools`,
+            `Release details: ${releaseUrl}`,
+            "```",
+            "",
+            "## Discord / Telegram Card",
+            "",
+            `**${title}** released — ${site}/changelog | ${releaseUrl}`,
+            "",
+            "## Manual-Only Channels (X / LinkedIn / Reddit — NO bots)",
+            "",
+            "- Post a concise factual changelog note manually; X API has no free tier (Feb 2026) and Reddit OAuth requires manual approval (Nov 2025).",
+            "",
+          ].join("\n");
+
+          fs.writeFileSync(outFile, doc, "utf8");
+          fs.writeFileSync("bsky-post.txt", clampedBsky, "utf8");
+          fs.writeFileSync("devto-body.md", `${notes}\n\nLive tools: ${site}/tools\nChangelog: ${site}/changelog\n`, "utf8");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `safe_tag=${safeTag}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `out_file=${outFile}\n`);
+          console.log(`Generated ${outFile}`);
+          EOF
+
+      - name: Open draft PR for human approval
+        if: env.INPUT_PUBLISH != 'true'
+        env:
+          SAFE_TAG: ${{ steps.draft.outputs.safe_tag }}
+          OUT_FILE: ${{ steps.draft.outputs.out_file }}
+        run: |
+          BRANCH="marketing/release-${SAFE_TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add "$OUT_FILE"
+          if git diff --cached --quiet; then
+            echo "::notice::No draft changes to commit."
+            exit 0
+          fi
+          git commit -m "docs(marketing): draft release announcement for ${SAFE_TAG}"
+          git push -u origin "$BRANCH" --force
+          if gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number // empty' | grep -q .; then
+            echo "::notice::Draft PR already exists for ${BRANCH}."
+          else
+            gh pr create \
+              --repo "$REPO" \
+              --draft \
+              --head "$BRANCH" \
+              --title "Draft announcement pack: ${SAFE_TAG}" \
+              --body "Automated draft generated for **${SAFE_TAG}**. Review copy for accuracy, then manually dispatch **Release Broadcaster** with \`publish_live: true\` (requires secrets) to publish." \
+              || echo "::warning::Enable 'Allow GitHub Actions to create and approve pull requests' in repo Settings > Actions > General."
+          fi
+
+      - name: Publish to connected free connectors (EXPLICIT APPROVAL ONLY)
+        if: env.EVENT_NAME == 'workflow_dispatch' && env.INPUT_PUBLISH == 'true'
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const site = (process.env.SITE_URL || "https://killlatch.vercel.app").replace(/\/+$/, "");
+          const tag = process.env.INPUT_TAG || "release";
+          const bskyText = fs.readFileSync("bsky-post.txt", "utf8").trim();
+          const devtoBody = fs.readFileSync("devto-body.md", "utf8").trim();
+
+          async function publish() {
+            // 1. Bluesky (AT Protocol)
+            if (process.env.BSKY_HANDLE && process.env.BSKY_APP_PASSWORD) {
+              const sRes = await fetch("https://bsky.social/xrpc/com.atproto.server.createSession", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  identifier: process.env.BSKY_HANDLE,
+                  password: process.env.BSKY_APP_PASSWORD
+                })
+              });
+              if (!sRes.ok) throw new Error(`Bluesky auth failed: HTTP ${sRes.status}`);
+              const session = await sRes.json();
+              const pRes = await fetch("https://bsky.social/xrpc/com.atproto.repo.createRecord", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${session.accessJwt}`
+                },
+                body: JSON.stringify({
+                  repo: session.did,
+                  collection: "app.bsky.feed.post",
+                  record: {
+                    $type: "app.bsky.feed.post",
+                    text: bskyText,
+                    createdAt: new Date().toISOString()
+                  }
+                })
+              });
+              console.log(`Bluesky post status: HTTP ${pRes.status}`);
+            } else {
+              console.log("::notice::BSKY_HANDLE / BSKY_APP_PASSWORD unset — skipping Bluesky.");
+            }
+
+            // 2. Mastodon
+            if (process.env.MASTODON_INSTANCE && process.env.MASTODON_ACCESS_TOKEN) {
+              const base = process.env.MASTODON_INSTANCE.replace(/\/+$/, "");
+              const mRes = await fetch(`${base}/api/v1/statuses`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${process.env.MASTODON_ACCESS_TOKEN}`
+                },
+                body: JSON.stringify({ status: bskyText })
+              });
+              console.log(`Mastodon post status: HTTP ${mRes.status}`);
+            } else {
+              console.log("::notice::MASTODON_* secrets unset — skipping Mastodon.");
+            }
+
+            // 3. Dev.to (creates DRAFT by default: published: false)
+            if (process.env.DEVTO_API_KEY) {
+              const dRes = await fetch("https://dev.to/api/articles", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "api-key": process.env.DEVTO_API_KEY
+                },
+                body: JSON.stringify({
+                  article: {
+                    title: `KillLatch ${tag} Release Notes`,
+                    published: false,
+                    canonical_url: `${site}/changelog`,
+                    tags: ["ai", "security", "mcp", "opensource"],
+                    body_markdown: devtoBody
+                  }
+                })
+              });
+              console.log(`Dev.to draft upload status: HTTP ${dRes.status}`);
+            } else {
+              console.log("::notice::DEVTO_API_KEY unset — skipping Dev.to.");
+            }
+
+            // 4. Discord Webhook
+            if (process.env.DISCORD_WEBHOOK_URL) {
+              const wRes = await fetch(process.env.DISCORD_WEBHOOK_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: bskyText })
+              });
+              console.log(`Discord webhook status: HTTP ${wRes.status}`);
+            } else {
+              console.log("::notice::DISCORD_WEBHOOK_URL unset — skipping Discord.");
+            }
+
+            // 5. Telegram Bot
+            if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
+              const tRes = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text: bskyText })
+              });
+              console.log(`Telegram sendMessage status: HTTP ${tRes.status}`);
+            } else {
+              console.log("::notice::Telegram secrets unset — skipping Telegram.");
+            }
+          }
+
+          publish().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF

@@ -25,7 +25,7 @@ export default function GuidePage() {
             Complete User Manual · 100% Free &amp; ToS-Safe
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-ink">
-            How AgentWall Works &amp; How to Connect Every AI
+            How KillLatch Works &amp; How to Connect Every AI
           </h1>
           <p className="text-sm sm:text-base text-ink-muted max-w-2xl">
             Step-by-step guide to connecting{" "}
@@ -40,11 +40,11 @@ export default function GuidePage() {
             <div className="flex items-center gap-2 text-sm font-extrabold text-ink min-w-0">
               <PlayCircle className="w-4 h-4 text-brand shrink-0" />
               <span className="truncate">
-                Official Demo: MCP Setup + Without vs. With AgentWall
+                Official Demo: MCP Setup + Without vs. With KillLatch
               </span>
             </div>
             <a
-              href="/agentwall-demo.webm"
+              href="/killlatch-demo.webm"
               download
               className="inline-flex items-center gap-1 text-xs font-mono font-bold text-brand hover:underline shrink-0 whitespace-nowrap"
             >
@@ -58,7 +58,7 @@ export default function GuidePage() {
               playsInline
               preload="metadata"
               className="w-full max-h-[540px] block"
-              src="/agentwall-demo.webm"
+              src="/killlatch-demo.webm"
             >
               Your browser does not support embedded WebM video. Download it above.
             </video>
@@ -96,12 +96,12 @@ export default function GuidePage() {
         <section className="glass-card rounded-3xl p-6 space-y-4">
           <h2 className="text-xl font-extrabold text-ink">100% Account-Safe &amp; Legal Guarantee</h2>
           <p className="text-sm text-ink-muted">
-            Your ChatGPT, Claude, Gemini, and Perplexity accounts stay completely protected because AgentWall{" "}
+            Your ChatGPT, Claude, Gemini, and Perplexity accounts stay completely protected because KillLatch{" "}
             <strong className="text-ink">never automates, scrapes, or spoofs user logins</strong>.
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="rounded-2xl border-2 border-mint/30 bg-mint/12 p-4 space-y-2">
-              <h3 className="text-xs font-mono font-black uppercase text-mint">What AgentWall DOES (100% Safe)</h3>
+              <h3 className="text-xs font-mono font-black uppercase text-mint">What KillLatch DOES (100% Safe)</h3>
               <ul className="space-y-1.5 text-xs text-emerald-300">
                 {[
                   "Saves your Context Vault privately in Supabase (RLS) or Chrome local storage",
@@ -118,7 +118,7 @@ export default function GuidePage() {
               </ul>
             </div>
             <div className="rounded-2xl border-2 border-crimson/35 bg-crimson/12 p-4 space-y-2">
-              <h3 className="text-xs font-mono font-black uppercase text-crimson">What AgentWall NEVER DOES (Zero Risk)</h3>
+              <h3 className="text-xs font-mono font-black uppercase text-crimson">What KillLatch NEVER DOES (Zero Risk)</h3>
               <ul className="space-y-1.5 text-xs text-red-950">
                 {[
                   "Never auto-clicks Send or presses Enter on ChatGPT, Claude, Gemini, or Perplexity",
@@ -177,13 +177,13 @@ export default function GuidePage() {
           <div className="glass-card-orange rounded-2xl p-6 space-y-3 min-w-0">
             <h2 className="text-lg font-extrabold text-ink">Install Safe Chrome Extension (MV3)</h2>
             <ol className="list-decimal list-inside space-y-1 text-xs text-ink-muted">
-              <li>Download &amp; unzip <code className="font-mono text-brand break-all">agentwall-chrome-extension.zip</code>.</li>
+              <li>Download &amp; unzip <code className="font-mono text-brand break-all">killlatch-chrome-extension.zip</code>.</li>
               <li>Open <code className="font-mono text-ink">chrome://extensions</code> &amp; enable <strong>Developer mode</strong>.</li>
               <li>Click <strong>Load unpacked</strong> and choose the unzipped folder.</li>
-              <li>Open ChatGPT, Claude, Gemini, or Perplexity and tap the orange <strong>AgentWall</strong> pill!</li>
+              <li>Open ChatGPT, Claude, Gemini, or Perplexity and tap the orange <strong>KillLatch</strong> pill!</li>
             </ol>
             <a
-              href="/agentwall-chrome-extension.zip"
+              href="/killlatch-chrome-extension.zip"
               download
               className="inline-flex items-center gap-2 rounded-xl btn-orange px-4 py-2.5 text-sm font-bold"
             >

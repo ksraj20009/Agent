@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { SITE_NAME } from "@/lib/site";
 
-export const alt = "AgentGate — The 100% Free Runtime Firewall & Kill-Switch for AI Agents";
+export const alt = `${SITE_NAME} — Runtime Firewall & Kill-Switch for AI Agents`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -15,9 +16,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "56px 68px",
-          background: "linear-gradient(135deg, #0B0D12 0%, #141821 62%, #2A1208 100%)",
+          background: "linear-gradient(135deg, #09090B 0%, #111114 62%, #241008 100%)",
           fontFamily: "sans-serif",
-          borderBottom: "14px solid #FF5A1F",
+          borderBottom: "12px solid #FF5A1F",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -26,7 +27,7 @@ export default function OpenGraphImage() {
               style={{
                 width: 64,
                 height: 64,
-                borderRadius: 18,
+                borderRadius: 16,
                 background: "linear-gradient(135deg, #FF5A1F 0%, #D35400 100%)",
                 display: "flex",
                 alignItems: "center",
@@ -36,10 +37,10 @@ export default function OpenGraphImage() {
                 fontWeight: 900,
               }}
             >
-              A
+              K
             </div>
             <div style={{ display: "flex", fontSize: 38, fontWeight: 900, color: "#FFFFFF" }}>
-              Agent<span style={{ color: "#FF5A1F" }}>Gate</span>
+              Kill<span style={{ color: "#FF5A1F" }}>Latch</span>
             </div>
           </div>
           <div
@@ -54,7 +55,7 @@ export default function OpenGraphImage() {
               fontWeight: 800,
             }}
           >
-            AGENTGATE ACTIVE · $0 FOREVER
+            KILLLATCH · $0 BYOK STACK
           </div>
         </div>
 
@@ -71,11 +72,11 @@ export default function OpenGraphImage() {
               maxWidth: 1020,
             }}
           >
-            <span>The 100% Free Runtime</span>
+            <span>The Runtime</span>
             <span style={{ color: "#FF5A1F" }}>Firewall &amp; Kill-Switch</span>
             <span>for AI Agents.</span>
           </div>
-          <div style={{ display: "flex", fontSize: 25, color: "#9CA3AF", maxWidth: 960 }}>
+          <div style={{ display: "flex", fontSize: 25, color: "#A1A1AA", maxWidth: 960 }}>
             OpenAI · Groq · OpenRouter · DeepSeek · Anthropic · Gemini · MCP · LangChain · CrewAI
           </div>
         </div>
@@ -87,11 +88,11 @@ export default function OpenGraphImage() {
                 key={chip}
                 style={{
                   display: "flex",
-                  background: "#141821",
-                  border: "2px solid #232936",
+                  background: "#111114",
+                  border: "2px solid #232329",
                   color: "#FFFFFF",
                   padding: "12px 22px",
-                  borderRadius: 14,
+                  borderRadius: 12,
                   fontSize: 19,
                   fontWeight: 800,
                 }}

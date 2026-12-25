@@ -130,9 +130,9 @@ export async function POST(
     },
     {
       event: "AGENTGATE_TEST_ALERT",
-      agentName: "AgentGate Control Plane",
+      agentName: "KillLatch Control Plane",
       protocol: "rest_guard",
-      message: "Live test alert delivered successfully from your AgentGate dashboard.",
+      message: "Live test alert delivered successfully from your KillLatch dashboard.",
       spendUsd: 0,
       httpStatus: 200,
       timestamp: new Date().toISOString(),

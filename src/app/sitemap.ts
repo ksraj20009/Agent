@@ -1,37 +1,36 @@
 import type { MetadataRoute } from "next";
+import { PROTECT_PAGES } from "@/lib/protect-pages";
+import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://agentwall.vercel.app";
-  const now = new Date();
-  const protectSlugs = [
-    "openai",
-    "groq",
-    "openrouter",
-    "deepseek",
-    "langchain",
-    "crewai",
-    "autogen",
-    "vercel-ai-sdk",
-    "mcp",
+  const staticPaths = [
+    "/",
+    "/tools",
+    "/docs",
+    "/free",
+    "/pricing",
+    "/compare/killlatch-vs-enterprise",
+    "/security",
+    "/guide",
+    "/changelog",
+    "/status",
+    "/privacy",
+    "/terms",
   ];
+
+  const now = new Date();
   return [
-    { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/tools`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
-    { url: `${base}/docs`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${base}/free`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },
-    { url: `${base}/security`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
-    { url: `${base}/compare/agentgate-vs-enterprise`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/changelog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${base}/guide`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${base}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/status`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
-    { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
-    { url: `${base}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
-    ...protectSlugs.map((s) => ({
-      url: `${base}/protect/${s}`,
+    ...staticPaths.map((p) => ({
+      url: `${SITE_URL}${p}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: p === "/" ? 1 : p === "/tools" || p === "/docs" ? 0.9 : 0.7,
+    })),
+    ...Object.keys(PROTECT_PAGES).map((slug) => ({
+      url: `${SITE_URL}/protect/${slug}`,
       lastModified: now,
       changeFrequency: "monthly" as const,
-      priority: 0.75,
+      priority: 0.8,
     })),
   ];
 }

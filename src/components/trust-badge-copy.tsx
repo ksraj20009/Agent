@@ -7,8 +7,8 @@ export function TrustBadgeCopy({ agentKey, origin }: { agentKey: string; origin:
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const badgeUrl = `${origin}/api/badge/${agentKey}`;
   const trustUrl = `${origin}/trust/${agentKey}`;
-  const mdSnippet = `[![Protected by AgentGate](${badgeUrl})](${trustUrl})`;
-  const htmlSnippet = `<a href="${trustUrl}" target="_blank" rel="noopener"><img src="${badgeUrl}" alt="Protected by AgentGate" /></a>`;
+  const mdSnippet = `[![Protected by KillLatch](${badgeUrl})](${trustUrl})`;
+  const htmlSnippet = `<a href="${trustUrl}" target="_blank" rel="noopener"><img src="${badgeUrl}" alt="Protected by KillLatch" /></a>`;
 
   async function copy(id: string, text: string) {
     try {

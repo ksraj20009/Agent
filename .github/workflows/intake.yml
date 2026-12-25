@@ -1,0 +1,72 @@
+name: Community Issue Intake & Triage
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triage:
+    name: Auto-label & post single welcome link
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://killlatch.vercel.app' }}
+    steps:
+      - name: Classify issue and post idempotent welcome reply
+        run: |
+          node - <<'EOF'
+          const cp = require("child_process");
+          const repo = process.env.REPO;
+          const num = process.env.ISSUE_NUMBER;
+          const site = (process.env.SITE_URL || "https://killlatch.vercel.app").replace(/\/+$/, "");
+          const text = `${process.env.ISSUE_TITLE || ""}\n${process.env.ISSUE_BODY || ""}`.toLowerCase();
+
+          const labels = new Set(["triage"]);
+          if (/bug|error|crash|500|403|429|broken|regression/.test(text)) labels.add("bug");
+          if (/provider|preset|groq|mistral|ollama|gemini|anthropic|deepseek|cohere|xai|bedrock|azure/.test(text)) labels.add("provider-request");
+          if (/\bmcp\b|claude code|cursor|antigravity|opencode|server\.json/.test(text)) labels.add("mcp");
+          if (/feature|request|add |support |integration/.test(text)) labels.add("enhancement");
+
+          // Ensure labels exist before assigning (no-op if already present)
+          for (const label of labels) {
+            try {
+              cp.execFileSync("gh", ["label", "create", label, "--repo", repo, "--force"], { stdio: "ignore" });
+              cp.execFileSync("gh", ["issue", "edit", num, "--repo", repo, "--add-label", label], { stdio: "inherit" });
+            } catch (e) {
+              console.warn(`Could not apply label ${label}:`, e.message);
+            }
+          }
+
+          // Check existing comments to guarantee max 1 automated welcome per issue
+          const commentsRaw = cp.execFileSync("gh", [
+            "api", `repos/${repo}/issues/${num}/comments`, "--jq", ".[].body"
+          ], { encoding: "utf8" });
+
+          if (commentsRaw.includes("agentgate-intake-welcome")) {
+            console.log("Welcome comment already posted — skipping.");
+            process.exit(0);
+          }
+
+          const body = [
+            "<!-- agentgate-intake-welcome -->",
+            "Thanks for opening this issue! While the maintainer reviews it, these links may help right away:",
+            "",
+            `- **1-line SDK & Error Codes:** ${site}/docs`,
+            `- **9 Free Browser Tools (no login):** ${site}/tools`,
+            `- **MCP Server Setup:** \`MCP.md\` in the repository root`,
+            "- **Security Vulnerability?** Please close/redact and report privately per `SECURITY.md` (never post real API keys or `ag_live_*` tokens).",
+          ].join("\n");
+
+          cp.execFileSync("gh", ["issue", "comment", num, "--repo", repo, "--body", body], { stdio: "inherit" });
+          EOF

@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Plus,
-  LogOut,
   ShieldCheck,
   ShieldAlert,
   Activity,
@@ -24,7 +22,6 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Agent,
@@ -39,7 +36,7 @@ import type {
 } from "@/lib/types";
 import type { PolicyBlueprint } from "@/lib/security-shields";
 import type { ContextProfile } from "@/lib/context-engine";
-import { AgentGateLogo } from "@/components/logo";
+import { AppShell } from "@/components/app-shell";
 import { KpiGrid } from "@/components/kpi-grid";
 import { AgentCard } from "@/components/agent-card";
 import { AgentModal } from "@/components/agent-modal";
@@ -58,33 +55,25 @@ import {
 import { CodeReviewPanel, type SavedCodeReview } from "@/components/code-review-panel";
 import { CompareLabPanel } from "@/components/compare-lab-panel";
 import { ConnectorsHubPanel } from "@/components/connectors-hub-panel";
+import { OverviewInsights } from "@/components/overview-insights";
 import { TactileSwitch } from "@/components/tactile-switch";
 
-type DashTab =
-  | "agents"
-  | "connect"
-  | "compare"
-  | "pilot"
-  | "review"
-  | "analytics"
-  | "approvals"
-  | "ledger"
-  | "alerts"
-  | "tester";
+type MainView = "overview" | "connect" | "lab" | "analytics" | "policies" | "approvals" | "ledger";
+type LabMode = "compare" | "tester" | "pilot" | "review";
 
-const QUICK_COMMANDS: Array<{ id: DashTab | "guide" | "ext"; label: string; desc: string }> = [
-  { id: "agents", label: "Agents", desc: "Manage protected agents & kill switches" },
-  { id: "connect", label: "Connectors Hub", desc: "Antigravity, Claude Code, OpenCode, Cursor MCP configs + Ping Test" },
-  { id: "compare", label: "Compare Lab", desc: "Run Without vs. With AgentWall side-by-side" },
-  { id: "pilot", label: "Context Pilot", desc: "12 templates, Context Vault, PII scrub & Memory loop" },
-  { id: "review", label: "Code Review & EnvGuard", desc: "CodeRabbit-style scan + .env NEXT_PUBLIC_ leak check" },
-  { id: "analytics", label: "Analytics", desc: "7-day spend, tokens & blocked calls" },
+const QUICK_COMMANDS: Array<{ id: MainView | LabMode | "guide" | "ext"; label: string; desc: string }> = [
+  { id: "overview", label: "Overview & Agents", desc: "KPIs, endpoints, and protected agent fleet" },
+  { id: "connect", label: "Connect MCP & SDKs", desc: "Antigravity, Claude Code, OpenCode, Cursor configs" },
+  { id: "compare", label: "Compare Lab", desc: "Test without vs. with KillLatch side-by-side" },
+  { id: "tester", label: "Firewall Tester", desc: "Simulate loops, refund holds, and kill switch" },
+  { id: "pilot", label: "Context Pilot", desc: "Templates, Context Vault, PII scrub & memory" },
+  { id: "review", label: "Code & Env Scan", desc: "Code scan & .env leak detection" },
+  { id: "analytics", label: "Analytics", desc: "Spend, tokens, and blocked call trends" },
   { id: "approvals", label: "Approvals Queue", desc: "Approve or reject held tool calls" },
-  { id: "ledger", label: "Action Ledger", desc: "Real-time request log & CSV/JSON export" },
-  { id: "alerts", label: "Policies & Alerts", desc: "Webhooks, blueprints & audit trail" },
-  { id: "tester", label: "Test Firewall", desc: "Simulate loop, refund hold & kill switch" },
-  { id: "guide", label: "Open User Guide & Demo", desc: "Video demo, ToS-safe matrix & Vercel deploy" },
-  { id: "ext", label: "Download Chrome Extension", desc: "Safe MV3 extension (.zip) for web LLMs" },
+  { id: "ledger", label: "Action Ledger", desc: "Real-time request log & exports" },
+  { id: "policies", label: "Policies & Alerts", desc: "Webhooks, blueprints, and audit events" },
+  { id: "guide", label: "Guide & Demo Video", desc: "Video walkthrough & deployment steps" },
+  { id: "ext", label: "Download Chrome Extension", desc: "MV3 extension (.zip) for web LLMs" },
 ];
 
 const subscribeNoop = () => () => {};
@@ -120,7 +109,9 @@ export function DashboardClient({
 }) {
   const router = useRouter();
   const origin = useSyncExternalStore(subscribeNoop, getClientOrigin, getServerOrigin);
-  const [tab, setTab] = useState<DashTab>("agents");
+
+  const [view, setView] = useState<MainView>("overview");
+  const [labMode, setLabMode] = useState<LabMode>("compare");
   const [masterKill, setMasterKill] = useState(initialMasterKill);
   const [togglingMaster, setTogglingMaster] = useState(false);
 
@@ -131,7 +122,7 @@ export function DashboardClient({
   const [policies, setPolicies] = useState<PolicyTemplate[]>(initialPolicies);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>(initialAuditEvents);
   const [refreshing, setRefreshing] = useState(false);
-  const [copiedBaseUrl, setCopiedBaseUrl] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState<"api" | "mcp" | null>(null);
   const [toast, setToast] = useState<{ kind: "mint" | "crimson"; msg: string } | null>(null);
 
   const [agentModalOpen, setAgentModalOpen] = useState(false);
@@ -139,7 +130,6 @@ export function DashboardClient({
   const [snippetAgent, setSnippetAgent] = useState<AgentWithSpend | null>(null);
   const [deletingAgent, setDeletingAgent] = useState<AgentWithSpend | null>(null);
 
-  // Command palette (Cmd/Ctrl + K)
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
 
@@ -235,7 +225,7 @@ export function DashboardClient({
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
-      .channel("agentwall-live")
+      .channel("killlatch-live")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "request_logs" }, (payload) => {
         const row = payload.new as RequestLog;
         setLogs((prev) => [row, ...prev.filter((r) => r.id !== row.id)].slice(0, 200));
@@ -304,13 +294,13 @@ export function DashboardClient({
         body: JSON.stringify({ master_kill_switch: next }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to toggle Master Kill Switch.");
+      if (!res.ok) throw new Error(data.error ?? "Failed to toggle master kill switch.");
       setMasterKill(Boolean(data.master_kill_switch));
       showToast(
         data.master_kill_switch ? "crimson" : "mint",
         data.master_kill_switch
-          ? "MASTER KILL SWITCH ACTIVE — All agents halted (403)"
-          : "Firewall restored — Accepting guarded traffic"
+          ? "Master kill switch enabled — all agents halted (403)."
+          : "Firewall restored — accepting guarded traffic."
       );
     } catch (err) {
       setMasterKill(prev);
@@ -329,10 +319,30 @@ export function DashboardClient({
         body: JSON.stringify({ kill_switch: next }),
       });
       if (!res.ok) throw new Error("Update failed");
-      showToast(next ? "crimson" : "mint", next ? "Agent frozen (403)" : "Agent resumed");
+      showToast(next ? "crimson" : "mint", next ? "Agent paused (403)." : "Agent resumed.");
     } catch {
       setAgents((prev) => prev.map((a) => (a.id === agentId ? { ...a, kill_switch: !next } : a)));
       showToast("crimson", "Could not update agent kill switch.");
+    }
+  }
+
+  async function toggleAgentShield(agentId: string, field: keyof Agent, next: boolean) {
+    const prevAgent = agents.find((a) => a.id === agentId);
+    const prevVal = prevAgent ? prevAgent[field] : undefined;
+    setAgents((prev) => prev.map((a) => (a.id === agentId ? { ...a, [field]: next } : a)));
+    try {
+      const res = await fetch(`/api/agents/${agentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: next }),
+      });
+      if (!res.ok) throw new Error("Update failed");
+      showToast("mint", `Updated ${String(field).replaceAll("_", " ")} (${next ? "ON" : "OFF"}).`);
+    } catch {
+      setAgents((prev) =>
+        prev.map((a) => (a.id === agentId ? { ...a, [field]: prevVal } : a))
+      );
+      showToast("crimson", "Could not update shield toggle.");
     }
   }
 
@@ -354,7 +364,7 @@ export function DashboardClient({
             : a
         )
       );
-      showToast("mint", "Daily/hourly spend and rate-limit windows reset.");
+      showToast("mint", "Spend and rate-limit counters reset.");
     } catch {
       showToast("crimson", "Could not reset spend counter.");
     }
@@ -393,29 +403,8 @@ export function DashboardClient({
           : a
       )
     );
-    showToast("mint", `Applied "${bp.name}" blueprint!`);
+    showToast("mint", `Applied "${bp.name}" blueprint.`);
   }
-
-  async function handleSignOut() {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      // ignore
-    }
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
-  }
-
-  const totalRequests = logs.length;
-  const blockedCount = logs.filter(
-    (l) => l.status === "BLOCKED" || l.status === "HELD_FOR_APPROVAL"
-  ).length;
-  const totalSpendUsd = logs.reduce((sum, l) => sum + Number(l.estimated_cost_usd ?? 0), 0);
-  const totalSavedUsd = agents.reduce((sum, a) => sum + Number(a.estimated_saved_usd ?? 0), 0);
-  const activeAgents = agents.filter((a) => !a.kill_switch).length;
-  const pendingApprovalCount = approvals.filter((a) => a.status === "PENDING").length;
 
   async function cloneAgent(agentId: string) {
     const res = await fetch(`/api/agents/${agentId}/clone`, { method: "POST" });
@@ -440,6 +429,25 @@ export function DashboardClient({
     showToast("mint", `Cloned "${cloned.name}".`);
   }
 
+  async function copyEndpoint(kind: "api" | "mcp", url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedUrl(kind);
+      setTimeout(() => setCopiedUrl((c) => (c === kind ? null : c)), 1600);
+    } catch {
+      // safe no-op
+    }
+  }
+
+  const totalRequests = logs.length;
+  const blockedCount = logs.filter(
+    (l) => l.status === "BLOCKED" || l.status === "HELD_FOR_APPROVAL"
+  ).length;
+  const totalSpendUsd = logs.reduce((sum, l) => sum + Number(l.estimated_cost_usd ?? 0), 0);
+  const totalSavedUsd = agents.reduce((sum, a) => sum + Number(a.estimated_saved_usd ?? 0), 0);
+  const activeAgents = agents.filter((a) => !a.kill_switch).length;
+  const pendingApprovalCount = approvals.filter((a) => a.status === "PENDING").length;
+
   const filteredCmds = QUICK_COMMANDS.filter(
     (c) =>
       !cmdQuery.trim() ||
@@ -447,201 +455,213 @@ export function DashboardClient({
       c.desc.toLowerCase().includes(cmdQuery.toLowerCase())
   );
 
+  const primaryTabs: Array<{
+    id: MainView;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { id: "overview", label: "Agents", icon: Cpu, badge: agents.length },
+    { id: "connect", label: "Connect", icon: Plug },
+    { id: "lab", label: "Lab & Tools", icon: FlaskConical },
+    { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "policies", label: "Policies", icon: Bell },
+  ];
+
+  const labTabs: Array<{
+    id: LabMode;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: "compare", label: "Compare", icon: GitCompareArrows },
+    { id: "tester", label: "Firewall test", icon: FlaskConical },
+    { id: "pilot", label: "Context pilot", icon: Sparkles },
+    { id: "review", label: "Code & env scan", icon: FileCode2 },
+  ];
+
   return (
-    <div className="min-h-dvh flex flex-col bg-canvas text-ink cyber-grid">
-      <header
-        className={`sticky top-0 z-30 border-b backdrop-blur-xl safe-top transition-colors ${
-          masterKill ? "bg-crimson/12 border-crimson/50" : "bg-canvas/90 border-line"
-        }`}
-      >
-        <div className="mx-auto max-w-7xl safe-x pb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <AgentGateLogo size={34} danger={masterKill} />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-black tracking-tight text-ink text-lg">
-                  Agent<span className={masterKill ? "text-crimson" : "text-brand"}>Gate</span>
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider whitespace-nowrap ${
-                    masterKill
-                      ? "border-crimson/50 bg-crimson/15 text-crimson"
-                      : "border-brand/45 bg-brand/12 text-brand"
-                  }`}
-                >
-                  <span className="relative flex h-2 w-2">
-                    <span className={`beacon-ring absolute inline-flex h-full w-full rounded-full ${masterKill ? "bg-crimson" : "bg-brand"}`} />
-                    <span className={`relative inline-flex h-2 w-2 rounded-full ${masterKill ? "bg-crimson" : "bg-brand"}`} />
-                  </span>
-                  {masterKill ? "Kill Active" : "AgentGate Active"}
-                </span>
-              </div>
-              <p className="text-[11px] font-mono text-ink-subtle truncate max-w-[160px] sm:max-w-xs">
-                {userEmail}
-              </p>
+    <AppShell
+      userEmail={userEmail}
+      masterKillActive={masterKill}
+      pendingCount={pendingApprovalCount}
+      title="Overview"
+      subtitle="Runtime firewall, spend caps, and live fleet controls"
+      hideStatusPill
+      headerRight={
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCmdOpen(true)}
+            aria-label="Quick jump (Ctrl+K)"
+            className="hidden md:inline-flex items-center gap-2 rounded-lg border border-line bg-surface hover:bg-subtle px-2.5 py-1.5 text-xs text-ink-muted transition cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Jump</span>
+            <kbd className="rounded bg-subtle border border-line px-1 py-0.5 font-mono text-[10px] text-ink-subtle leading-none">
+              ⌘K
+            </kbd>
+          </button>
+
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-lg border pl-2.5 pr-1 py-0.5 transition ${
+              masterKill
+                ? "border-crimson/45 bg-crimson/12"
+                : "border-line bg-surface"
+            }`}
+          >
+            <div className="flex items-center gap-1.5">
+              {togglingMaster ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-crimson" aria-hidden="true" />
+              ) : (
+                <OctagonAlert
+                  className={`w-3.5 h-3.5 ${masterKill ? "text-crimson" : "text-ink-subtle"}`}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="hidden sm:inline text-xs font-medium text-ink whitespace-nowrap">
+                {masterKill ? "Halted" : "Kill switch"}
+              </span>
             </div>
+            <TactileSwitch
+              id="master-kill-switch"
+              checked={masterKill}
+              disabled={togglingMaster}
+              label="Master kill switch for all agents"
+              onChange={toggleMasterKill}
+            />
           </div>
 
-          <div className="hidden lg:flex items-center gap-1 text-xs font-semibold">
-            {[
-              { href: "/agents", label: "Agents" },
-              { href: "/security", label: "Guardrails" },
-              { href: "/approvals", label: pendingApprovalCount > 0 ? `Approvals (${pendingApprovalCount})` : "Approvals" },
-              { href: "/ledger", label: "Ledger" },
-              { href: "/tools", label: "Tools" },
-              { href: "/docs", label: "Docs" },
-            ].map((l) => (
-              <Link key={l.href} href={l.href} className="rounded-lg px-2.5 py-1.5 text-ink-muted hover:text-brand hover:bg-surface transition">
-                {l.label}
-              </Link>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCmdOpen(true)}
-              aria-label="Quick Jump (Ctrl+K)"
-              className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface hover:border-brand/60 px-2.5 text-xs font-semibold text-ink-muted cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5 text-brand" />
-              <kbd className="rounded bg-subtle border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-subtle">
-                ⌘K
-              </kbd>
-            </button>
-            <div
-              className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-2xl border pl-2.5 pr-1.5 py-0.5 transition ${
-                masterKill
-                  ? "border-crimson/60 bg-crimson/15 shadow-[0_6px_18px_-6px_rgba(239,68,68,0.4)]"
-                  : "border-line bg-surface"
-              }`}
-            >
-              <div className="flex items-center gap-1">
-                {togglingMaster ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-crimson" />
-                ) : (
-                  <OctagonAlert className={`w-3.5 h-3.5 ${masterKill ? "text-crimson" : "text-ink-subtle"}`} />
-                )}
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-ink hidden sm:inline">
-                  Master Kill
-                </span>
-              </div>
-              <TactileSwitch
-                id="master-kill-switch"
-                checked={masterKill}
-                disabled={togglingMaster}
-                label="Master Kill Switch for all agents"
-                onChange={toggleMasterKill}
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              aria-label="Sign out"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface hover:border-crimson/50 text-ink-muted hover:text-crimson transition cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingAgent(null);
+              setAgentModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg btn-orange px-3 py-1.5 text-xs font-medium cursor-pointer shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">New agent</span>
+          </button>
         </div>
-      </header>
-
-      <main className="flex-1 mx-auto w-full max-w-7xl safe-x py-6 space-y-6 pb-24 lg:pb-10">
+      }
+    >
+      <div className="space-y-6">
+        {/* Toast notification */}
         {toast && (
           <div
             role="status"
-            className={`fixed bottom-20 lg:bottom-5 right-5 left-5 sm:left-auto z-50 rounded-2xl border px-4 py-3 text-sm font-bold shadow-xl flex items-center gap-2.5 ${
+            className={`fixed bottom-20 lg:bottom-6 right-5 left-5 sm:left-auto z-50 rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center gap-2 ${
               toast.kind === "crimson"
-                ? "border-crimson/50 bg-surface text-crimson"
-                : "border-mint/50 bg-surface text-mint"
+                ? "border-crimson/40 bg-surface text-crimson"
+                : "border-mint/40 bg-surface text-mint"
             }`}
           >
             {toast.kind === "crimson" ? (
-              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
             ) : (
-              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
             <span>{toast.msg}</span>
           </div>
         )}
 
+        {/* Command Palette */}
         {cmdOpen && (
           <div
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center pt-20 px-4"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center pt-20 px-4"
             onClick={() => setCmdOpen(false)}
           >
             <div
-              className="w-full max-w-lg rounded-3xl border border-brand/50 bg-surface shadow-2xl overflow-hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Quick jump"
+              className="w-full max-w-lg rounded-2xl border border-line bg-surface shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-                <Search className="w-4 h-4 text-brand" />
+              <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
+                <Search className="w-4 h-4 text-ink-subtle shrink-0" aria-hidden="true" />
                 <input
                   autoFocus
                   value={cmdQuery}
                   onChange={(e) => setCmdQuery(e.target.value)}
-                  placeholder="Jump to Connectors, Compare Lab, Code Review, Kill Switch…"
-                  className="flex-1 text-sm text-ink placeholder:text-ink-subtle focus:outline-none bg-transparent"
+                  placeholder="Jump to agents, connect, compare lab, ledger…"
+                  className="flex-1 text-sm text-ink placeholder:text-ink-subtle focus:outline-none bg-transparent min-h-0"
                 />
                 <button
                   type="button"
                   onClick={() => setCmdOpen(false)}
+                  aria-label="Close quick jump"
                   className="text-ink-subtle hover:text-ink cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="max-h-72 overflow-y-auto p-2 space-y-1">
-                {filteredCmds.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      setCmdOpen(false);
-                      setCmdQuery("");
-                      if (c.id === "guide") router.push("/guide");
-                      else if (c.id === "ext") {
-                        const a = document.createElement("a");
-                        a.href = "/agentwall-chrome-extension.zip";
-                        a.download = "agentwall-chrome-extension.zip";
-                        a.click();
-                      } else setTab(c.id);
-                    }}
-                    className="w-full text-left rounded-xl px-3 py-2.5 hover:bg-brand/12 transition cursor-pointer"
-                  >
-                    <div className="text-xs font-extrabold text-ink">{c.label}</div>
-                    <div className="text-[11px] text-ink-muted">{c.desc}</div>
-                  </button>
-                ))}
+              <div className="max-h-80 overflow-y-auto p-2 space-y-0.5">
+                {filteredCmds.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-ink-subtle">No matching sections.</p>
+                ) : (
+                  filteredCmds.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        setCmdOpen(false);
+                        setCmdQuery("");
+                        if (c.id === "guide") router.push("/guide");
+                        else if (c.id === "ext") {
+                          const a = document.createElement("a");
+                          a.href = "/killlatch-chrome-extension.zip";
+                          a.download = "killlatch-chrome-extension.zip";
+                          a.click();
+                        } else if (c.id === "compare" || c.id === "tester" || c.id === "pilot" || c.id === "review") {
+                          setLabMode(c.id);
+                          setView("lab");
+                        } else {
+                          setView(c.id);
+                        }
+                      }}
+                      className="w-full text-left rounded-lg px-3 py-2.5 hover:bg-subtle transition cursor-pointer flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-medium text-ink">{c.label}</div>
+                        <div className="text-xs text-ink-subtle truncate">{c.desc}</div>
+                      </div>
+                    </button>
+                  ))
+                )}
               </div>
             </div>
           </div>
         )}
 
+        {/* Master Kill Alert Banner */}
         {masterKill && (
-          <div role="alert" className="glass-card-crimson rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div
+            role="alert"
+            className="rounded-xl border border-crimson/40 bg-crimson/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
             <div className="flex items-start gap-3">
-              <OctagonAlert className="w-5 h-5 text-crimson shrink-0 mt-0.5" />
-              <div>
-                <h2 className="text-sm font-black text-crimson uppercase tracking-wider font-mono">
-                  All AI Agents Frozen (HTTP 403)
+              <OctagonAlert className="w-5 h-5 text-crimson shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <h2 className="text-sm font-semibold text-crimson">
+                  All AI agents are frozen (HTTP 403)
                 </h2>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Antigravity MCP, Claude Code, OpenCode, OpenAI, Gemini &amp; REST Guard calls are halted before execution.
+                <p className="text-xs text-ink-muted">
+                  MCP, OpenAI, Gemini, Anthropic, and guard requests are stopped before execution.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => toggleMasterKill(false)}
-              className="shrink-0 rounded-xl bg-mint hover:brightness-110 px-4 py-2 text-xs font-bold text-[#0B0D12] cursor-pointer"
+              className="shrink-0 rounded-lg border border-line bg-surface hover:bg-subtle px-3.5 py-2 text-xs font-medium text-ink cursor-pointer"
             >
-              Restore Firewall
+              Restore firewall
             </button>
           </div>
         )}
 
+        {/* KPI Strip */}
         <KpiGrid
           totalRequests={totalRequests}
           blockedCount={blockedCount}
@@ -652,119 +672,137 @@ export function DashboardClient({
           masterKillActive={masterKill}
         />
 
-        {/* Scrollable Single-Row 10-Tab Bar */}
-        <div role="tablist" aria-label="AgentGate dashboard sections" className="flex items-center gap-0.5 sm:gap-1 border-b border-line overflow-x-auto ag-tablist">
-          {(
-            [
-              { id: "agents", shortLabel: `Agents (${agents.length})`, label: `Agents (${agents.length})`, icon: Cpu },
-              { id: "connect", shortLabel: "Connect", label: "Connect MCP", icon: Plug },
-              { id: "compare", shortLabel: "Compare", label: "Without vs With", icon: GitCompareArrows },
-              { id: "pilot", shortLabel: "Pilot", label: "Context Pilot", icon: Sparkles },
-              { id: "review", shortLabel: "Review", label: "Code & Env", icon: FileCode2 },
-              { id: "analytics", shortLabel: "Stats", label: "Analytics", icon: BarChart3 },
-              {
-                id: "approvals",
-                shortLabel: pendingApprovalCount > 0 ? `Held (${pendingApprovalCount})` : "Queue",
-                label: pendingApprovalCount > 0 ? `Approvals (${pendingApprovalCount})` : "Approvals",
-                icon: ShieldAlert,
-                alert: pendingApprovalCount > 0,
-              },
-              { id: "ledger", shortLabel: "Ledger", label: "Ledger", icon: Activity },
-              { id: "alerts", shortLabel: "Alerts", label: "Policies", icon: Bell },
-              { id: "tester", shortLabel: "Test", label: "Test", icon: FlaskConical },
-            ] as const
-          ).map((item) => (
+        {/* Calm 5-Tab Workspace Navigation */}
+        <div className="flex items-center justify-between gap-3 border-b border-line">
+          <div
+            role="tablist"
+            aria-label="Dashboard sections"
+            className="flex items-center gap-1 overflow-x-auto ag-tablist"
+          >
+            {primaryTabs.map((item) => {
+              const Icon = item.icon;
+              const selected = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setView(item.id)}
+                  className={`ag-tab inline-flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium transition cursor-pointer ${
+                    selected ? "text-ink" : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 ${selected ? "text-brand" : ""}`} aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {typeof item.badge === "number" && (
+                    <span className="text-[11px] font-mono text-ink-subtle tabular">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:flex items-center gap-1 shrink-0 pb-1">
             <button
-              key={item.id}
               type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              onClick={() => setTab(item.id)}
-              className={`ag-tab inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                "alert" in item && item.alert ? "ag-tab-crimson text-crimson" : ""
-              } ${tab === item.id ? "text-brand" : "text-ink-muted hover:text-brand"}`}
+              onClick={() => setView("approvals")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                view === "approvals"
+                  ? "bg-subtle text-ink border border-line"
+                  : pendingApprovalCount > 0
+                  ? "text-crimson hover:bg-crimson/10"
+                  : "text-ink-muted hover:text-ink hover:bg-subtle/60"
+              }`}
             >
-              <item.icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${tab === item.id ? "text-brand" : ""}`} />
-              <span className="sm:hidden">{item.shortLabel}</span>
-              <span className="hidden sm:inline">{item.label}</span>
+              <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+              Approvals
+              {pendingApprovalCount > 0 && (
+                <span className="rounded-full bg-crimson/15 px-1.5 text-[10px] font-mono tabular text-crimson">
+                  {pendingApprovalCount}
+                </span>
+              )}
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setView("ledger")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                view === "ledger"
+                  ? "bg-subtle text-ink border border-line"
+                  : "text-ink-muted hover:text-ink hover:bg-subtle/60"
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+              Ledger
+            </button>
+          </div>
         </div>
 
-        {tab === "agents" && (
-          <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h1 className="text-xl font-extrabold text-ink">Universal Protected Agents</h1>
-                <p className="text-xs sm:text-sm text-ink-muted">
-                  14 LLM providers, Claude Code, OpenCode, native Gemini proxy &amp; Antigravity MCP firewall.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <ThemeToggle />
+        {/* Overview / Agents */}
+        {view === "overview" && (
+          <section className="space-y-5">
+            {origin && (
+              <div className="rounded-xl border border-line bg-surface px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-w-0 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-ink-subtle shrink-0">Proxy</span>
+                    <code className="font-mono text-ink truncate">{`${origin}/api/v1`}</code>
+                    <button
+                      type="button"
+                      onClick={() => copyEndpoint("api", `${origin}/api/v1`)}
+                      aria-label="Copy proxy URL"
+                      className="text-ink-subtle hover:text-ink cursor-pointer shrink-0 inline-flex items-center"
+                    >
+                      {copiedUrl === "api" ? (
+                        <Check className="w-3.5 h-3.5 text-mint" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-ink-subtle shrink-0">MCP</span>
+                    <code className="font-mono text-ink truncate">{`${origin}/api/v1/mcp`}</code>
+                    <button
+                      type="button"
+                      onClick={() => copyEndpoint("mcp", `${origin}/api/v1/mcp`)}
+                      aria-label="Copy MCP URL"
+                      className="text-ink-subtle hover:text-ink cursor-pointer shrink-0 inline-flex items-center"
+                    >
+                      {copiedUrl === "mcp" ? (
+                        <Check className="w-3.5 h-3.5 text-mint" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingAgent(null);
-                    setAgentModalOpen(true);
-                  }}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl btn-orange px-4 py-2.5 text-sm font-bold cursor-pointer shrink-0"
+                  onClick={() => setView("connect")}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:text-brand-hover transition cursor-pointer self-start lg:self-auto shrink-0"
                 >
-                  <Plus className="w-4 h-4" />
-                  New Agent
+                  <Plug className="w-3.5 h-3.5" aria-hidden="true" />
+                  Setup guides
                 </button>
-              </div>
-            </div>
-
-            {origin && (
-              <div className="glass-card-orange rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-brand">
-                    Universal Proxy &amp; MCP Endpoints
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono font-semibold">
-                    <code className="text-ink break-all">{`${origin}/api/v1`}</code>
-                    <code className="text-brand break-all">{`${origin}/api/v1/mcp`}</code>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setTab("connect")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-brand/50 bg-surface px-3 py-2 text-xs font-bold text-brand cursor-pointer"
-                  >
-                    <Plug className="w-3.5 h-3.5" />
-                    Connect Configs
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(`${origin}/api/v1`);
-                        setCopiedBaseUrl(true);
-                        setTimeout(() => setCopiedBaseUrl(false), 1800);
-                      } catch {
-                        // Safe no-op
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl btn-orange px-3.5 py-2 text-xs font-bold cursor-pointer"
-                  >
-                    {copiedBaseUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedBaseUrl ? "Copied!" : "Copy URL"}
-                  </button>
-                </div>
               </div>
             )}
 
+            <OverviewInsights
+              agents={agents}
+              logs={logs}
+              onToggleShield={toggleAgentShield}
+              onOpenLedger={() => setView("ledger")}
+            />
+
             {agents.length === 0 ? (
-              <div className="glass-card-strong rounded-3xl p-8 sm:p-10 text-center space-y-4">
-                <div className="flex justify-center">
-                  <AgentGateLogo size={54} />
-                </div>
-                <div className="space-y-1.5">
-                  <h2 className="text-lg font-extrabold text-ink">No agents protected yet</h2>
-                  <p className="text-sm text-ink-muted max-w-md mx-auto">
-                    Create an agent for OpenAI, Groq, OpenRouter, DeepSeek, Antigravity MCP, or Claude Code — or try <strong>Compare Lab</strong> &amp; <strong>Context Pilot</strong> right now at $0.
+              <div className="rounded-2xl border border-line bg-surface p-10 sm:p-12 text-center space-y-4">
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h2 className="text-lg font-semibold text-ink">No protected agents yet</h2>
+                  <p className="text-sm text-ink-muted">
+                    Create your first agent for OpenAI, Groq, OpenRouter, Anthropic, Gemini, or MCP — or test the firewall in Compare Lab.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -774,23 +812,26 @@ export function DashboardClient({
                       setEditingAgent(null);
                       setAgentModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-2 rounded-xl btn-orange px-5 py-3 text-sm font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg btn-orange px-4 py-2 text-sm font-medium cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" />
-                    Create First Agent
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    Create first agent
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTab("compare")}
-                    className="inline-flex items-center gap-2 rounded-xl border border-brand/40 bg-brand/12 hover:bg-brand/20 px-5 py-3 text-sm font-bold text-brand cursor-pointer"
+                    onClick={() => {
+                      setLabMode("compare");
+                      setView("lab");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-canvas hover:bg-subtle px-4 py-2 text-sm font-medium text-ink cursor-pointer"
                   >
-                    <GitCompareArrows className="w-4 h-4" />
-                    Without vs. With Lab
+                    <GitCompareArrows className="w-4 h-4 text-ink-muted" aria-hidden="true" />
+                    Open Compare Lab
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {agents.map((agent) => (
                   <AgentCard
                     key={agent.id}
@@ -812,57 +853,74 @@ export function DashboardClient({
           </section>
         )}
 
-        {tab === "connect" && (
+        {view === "connect" && (
           <ConnectorsHubPanel agents={agents} origin={origin} onNotify={showToast} />
         )}
 
-        {tab === "compare" && (
-          <CompareLabPanel
-            agents={agents}
-            onAfterLiveCheck={() => {
-              void refreshAll();
-            }}
-          />
+        {view === "lab" && (
+          <section className="space-y-5">
+            <div className="flex items-center gap-1.5 overflow-x-auto ag-tablist pb-1">
+              {labTabs.map((t) => {
+                const Icon = t.icon;
+                const active = labMode === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setLabMode(t.id)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                      active
+                        ? "border-brand/50 bg-subtle text-ink"
+                        : "border-line bg-surface text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 ${active ? "text-brand" : ""}`} aria-hidden="true" />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {labMode === "compare" && (
+              <CompareLabPanel
+                agents={agents}
+                onAfterLiveCheck={() => {
+                  void refreshAll();
+                }}
+              />
+            )}
+            {labMode === "tester" && (
+              <FirewallTester
+                agents={agents}
+                masterKillActive={masterKill}
+                onToggleMasterKill={toggleMasterKill}
+                onResetAgentSpend={resetAgentSpend}
+                onCreateAgentClick={() => {
+                  setEditingAgent(null);
+                  setAgentModalOpen(true);
+                }}
+                onAfterTest={() => {
+                  void refreshAll();
+                }}
+              />
+            )}
+            {labMode === "pilot" && (
+              <ContextPilotPanel
+                initialProfile={initialContextProfile}
+                initialHistory={initialPromptHistory}
+                initialGoals={initialGoals}
+                onNotify={showToast}
+              />
+            )}
+            {labMode === "review" && (
+              <CodeReviewPanel initialReviews={initialCodeReviews} onNotify={showToast} />
+            )}
+          </section>
         )}
 
-        {tab === "pilot" && (
-          <ContextPilotPanel
-            initialProfile={initialContextProfile}
-            initialHistory={initialPromptHistory}
-            initialGoals={initialGoals}
-            onNotify={showToast}
-          />
-        )}
+        {view === "analytics" && <AnalyticsPanel agents={agents} logs={logs} />}
 
-        {tab === "review" && (
-          <CodeReviewPanel initialReviews={initialCodeReviews} onNotify={showToast} />
-        )}
-
-        {tab === "analytics" && <AnalyticsPanel agents={agents} logs={logs} />}
-
-        {tab === "approvals" && (
-          <ApprovalsQueue
-            approvals={approvals}
-            onDecision={(updated) => {
-              setApprovals((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-              showToast(
-                updated.status === "APPROVED" ? "mint" : "crimson",
-                `Marked ${updated.tool_name ?? updated.matched_rule} as ${updated.status}.`
-              );
-            }}
-          />
-        )}
-
-        {tab === "ledger" && (
-          <LedgerTable
-            logs={logs}
-            refreshing={refreshing}
-            onRefresh={refreshAll}
-            onNotify={showToast}
-          />
-        )}
-
-        {tab === "alerts" && (
+        {view === "policies" && (
           <PoliciesAlertsPanel
             agents={agents}
             webhooks={webhooks}
@@ -875,54 +933,28 @@ export function DashboardClient({
           />
         )}
 
-        {tab === "tester" && (
-          <FirewallTester
-            agents={agents}
-            masterKillActive={masterKill}
-            onToggleMasterKill={toggleMasterKill}
-            onResetAgentSpend={resetAgentSpend}
-            onCreateAgentClick={() => {
-              setEditingAgent(null);
-              setAgentModalOpen(true);
-            }}
-            onAfterTest={() => {
-              void refreshAll();
+        {view === "approvals" && (
+          <ApprovalsQueue
+            approvals={approvals}
+            onDecision={(updated) => {
+              setApprovals((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+              showToast(
+                updated.status === "APPROVED" ? "mint" : "crimson",
+                `Marked ${updated.tool_name ?? updated.matched_rule} as ${updated.status}.`
+              );
             }}
           />
         )}
-      </main>
 
-      {/* Mobile Bottom Nav Bar */}
-      <nav
-        aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-surface/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] grid grid-cols-5 gap-0.5 text-[10px] font-bold"
-      >
-        <Link href="/dashboard" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-brand bg-brand/10">
-          <Activity className="w-4 h-4 mb-0.5" />
-          <span>Home</span>
-        </Link>
-        <Link href="/agents" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
-          <Cpu className="w-4 h-4 mb-0.5" />
-          <span>Agents</span>
-        </Link>
-        <Link href="/security" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
-          <ShieldCheck className="w-4 h-4 mb-0.5" />
-          <span>Shields</span>
-        </Link>
-        <Link href="/approvals" className="relative flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
-          <ShieldAlert className="w-4 h-4 mb-0.5" />
-          <span>Queue</span>
-          {pendingApprovalCount > 0 && (
-            <span className="absolute top-0.5 right-2 w-4 h-4 rounded-full bg-crimson text-white text-[9px] font-mono flex items-center justify-center">
-              {pendingApprovalCount}
-            </span>
-          )}
-        </Link>
-        <Link href="/ledger" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
-          <BarChart3 className="w-4 h-4 mb-0.5" />
-          <span>Ledger</span>
-        </Link>
-      </nav>
+        {view === "ledger" && (
+          <LedgerTable
+            logs={logs}
+            refreshing={refreshing}
+            onRefresh={refreshAll}
+            onNotify={showToast}
+          />
+        )}
+      </div>
 
       <AgentModal
         key={agentModalOpen ? (editingAgent?.id ?? "new-agent") : "closed"}
@@ -966,6 +998,6 @@ export function DashboardClient({
           showToast("crimson", "Agent permanently deleted.");
         }}
       />
-    </div>
+    </AppShell>
   );
 }

@@ -1,13 +1,13 @@
 /**
- * AgentWall Safe Content Script (Manifest V3)
+ * KillLatch Safe Content Script (Manifest V3)
  *
  * 100% ToS-SAFE DESIGN:
- *   - Runs ONLY when the user explicitly clicks a button in the AgentWall pill.
+ *   - Runs ONLY when the user explicitly clicks a button in the KillLatch pill.
  *   - NEVER presses Enter, NEVER clicks Send, NEVER scrapes chats, NEVER reads cookies/auth tokens.
  *   - NEVER transmits prompts to any external server (100% local chrome.storage.local).
  */
 (() => {
-  if (document.getElementById("agentwall-pill-root")) return;
+  if (document.getElementById("killlatch-pill-root")) return;
 
   const DEFAULT_CTX = {
     role: "Builder / Solo Founder",
@@ -99,7 +99,7 @@
 
     return [
       `### Task Intent: ${intent}${platform === "perplexity" ? " (Include cited URLs & comparison table)" : ""}`,
-      contextLines.length ? `### AgentWall Context Vault\n${contextLines.join("\n")}` : "",
+      contextLines.length ? `### KillLatch Context Vault\n${contextLines.join("\n")}` : "",
       mem.length ? `### Remembered Context\n${mem.map((m) => `- ${m}`).join("\n")}` : "",
       `### Request\n${clean}`,
       `### Verification Checklist\n- [ ] Real working output with zero placeholders\n- [ ] Safe, mobile-first, and $0 budget aware\n- [ ] List exact next step & any risks clearly`,
@@ -121,13 +121,13 @@
   }
 
   const root = document.createElement("div");
-  root.id = "agentwall-pill-root";
+  root.id = "killlatch-pill-root";
 
   const panel = document.createElement("div");
   panel.className = "aw-panel";
   panel.innerHTML = `
     <div class="aw-panel-title">
-      <span>AGENTWALL PILOT</span>
+      <span>KILLLATCH PILOT</span>
       <span style="color:#9aa6cc;font-weight:500;">${detectPlatform().toUpperCase()}</span>
     </div>
     <button type="button" class="aw-btn aw-btn-mint" id="aw-enhance-btn">Enhance Draft &amp; Scrub PII</button>
@@ -140,7 +140,7 @@
   const fab = document.createElement("button");
   fab.type = "button";
   fab.className = "aw-fab";
-  fab.innerHTML = `<span class="aw-dot"></span><span>AgentWall</span>`;
+  fab.innerHTML = `<span class="aw-dot"></span><span>KillLatch</span>`;
   fab.addEventListener("click", () => panel.classList.toggle("open"));
 
   root.appendChild(panel);

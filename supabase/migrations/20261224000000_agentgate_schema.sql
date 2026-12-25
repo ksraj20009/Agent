@@ -1,5 +1,5 @@
 -- Mirror of applied Supabase migration: agentgate_initial_schema
--- Project: agentgate (olnfjpghncsvkcmgkbsm)
+-- Project: agentgate (<YOUR_SUPABASE_PROJECT_REF>)
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 

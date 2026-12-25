@@ -1,6 +1,25 @@
 {
-  "name": "agentgate",
+  "name": "killlatch",
   "version": "0.1.0",
+  "description": "Runtime firewall, kill-switch, budget cap, PII redactor, secret leak blocker, and MCP guard for AI agents (BYOK pass-through).",
+  "license": "MIT",
+  "homepage": "https://killlatch.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ksraj20009/Agent.git"
+  },
+  "keywords": [
+    "ai-agents",
+    "llm-firewall",
+    "mcp",
+    "prompt-injection",
+    "pii-redaction",
+    "secret-scanner",
+    "kill-switch",
+    "budget-cap",
+    "byok",
+    "openai-proxy"
+  ],
   "private": true,
   "bin": {
     "agentgate": "./cli/agentgate.mjs"
@@ -10,7 +29,8 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "eslint",
-    "cli": "node cli/agentgate.mjs"
+    "cli": "node cli/agentgate.mjs",
+    "test:security": "node scripts/test-security-hardening.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

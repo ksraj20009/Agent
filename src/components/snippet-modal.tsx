@@ -81,7 +81,7 @@ const res = await client.chat.completions.create({
     },
     responses: {
       title: "OpenAI Responses API / Agents SDK / Codex",
-      note: "Route next-gen Responses API agent loops through AgentGate.",
+      note: "Route next-gen Responses API agent loops through KillLatch.",
       code: `import OpenAI from "openai";
 
 const client = new OpenAI({
@@ -109,7 +109,7 @@ const anthropic = new Anthropic({
 const msg = await anthropic.messages.create({
   model: "claude-sonnet-4-20250514",
   max_tokens: 512,
-  messages: [{ role: "user", content: "Hello Claude via AgentGate!" }],
+  messages: [{ role: "user", content: "Hello Claude via KillLatch!" }],
 });`,
     },
     gemini: {
@@ -120,7 +120,7 @@ const msg = await anthropic.messages.create({
   -H "x-goog-api-key: $GEMINI_API_KEY" \\
   -H "x-agentgate-id: ${agent.agent_key}" \\
   -d '{
-    "contents": [{"parts": [{"text": "Hello Gemini via AgentGate!"}]}]
+    "contents": [{"parts": [{"text": "Hello Gemini via KillLatch!"}]}]
   }'`,
     },
     guard: {
@@ -139,18 +139,18 @@ check = requests.post(
     },
 )
 if check.status_code != 200:
-    raise RuntimeError(f"Blocked by AgentGate: {check.json()['error']['code']}")`,
+    raise RuntimeError(f"Blocked by KillLatch: {check.json()['error']['code']}")`,
     },
     curl: {
       title: "cURL Quick Test",
-      note: "Inspect live X-Protected-By, X-RateLimit-*, and X-AgentGate-Spend-USD headers.",
+      note: "Inspect live X-Protected-By, X-RateLimit-*, and X-KillLatch-Spend-USD headers.",
       code: `curl -i "${baseUrl}/chat/completions" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer $LLM_API_KEY" \\
   -H "x-agentgate-id: ${agent.agent_key}" \\
   -d '{
     "model": "${agent.default_model}",
-    "messages": [{"role": "user", "content": "Ping through AgentGate"}]
+    "messages": [{"role": "user", "content": "Ping through KillLatch"}]
   }'`,
     },
   };
@@ -238,7 +238,7 @@ if check.status_code != 200:
                 type="button"
                 onClick={handleRotate}
                 disabled={rotating}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber/35 bg-amber/12 hover:bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber/35 bg-amber/12 hover:bg-amber/20 px-3 py-1.5 text-xs font-semibold text-amber transition cursor-pointer"
               >
                 {rotating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                 Rotate

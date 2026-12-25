@@ -2,12 +2,20 @@ import { isToolAllowed } from "./security-shields";
 
 const SECRET_PATTERNS: RegExp[] = [
   /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi,
-  /\bsk-(?:proj-|or-v1-|ant-api\d+-|live-|test-)?[A-Za-z0-9_-]{14,}\b/g,
+  /\bsk-(?:proj-|or-v1-|ant-api\d+-|ant-|live-|test-|svcacct-)?[A-Za-z0-9_-]{14,}\b/g,
+  /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g,
   /\bgsk_[A-Za-z0-9_-]{14,}\b/g,
   /\bxai-[A-Za-z0-9_-]{14,}\b/g,
   /\bsb_(?:secret|publishable)_[A-Za-z0-9_-]{12,}\b/g,
+  /\bsbp_[0-9a-f]{20,}\b/g,
   /\bAIza[0-9A-Za-z_-]{20,}\b/g,
-  /\bwhsec_[0-9a-f]{16,}\b/gi,
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /\bre_(?:[A-Za-z0-9]{8,}_)?[A-Za-z0-9]{20,}\b/g,
+  /\bwhsec_[A-Za-z0-9_-]{16,}\b/gi,
+  /\bxox[baprs]-[0-9A-Za-z-]{16,}\b/g,
+  /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|$)/g,
+  /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp):\/\/[^\s:@/]+:[^\s@/]+@[^\s/]+/gi,
 ];
 
 export function redactSecrets(input: string): string {
@@ -196,7 +204,7 @@ export function inspectIncomingPayload(
         ? (toolChoice as { name: string }).name
         : "";
     if (directName) {
-      const hit = inspectToolInvocation(directName, "", rules, allowTools, "incoming");
+      const hit = inspectToolInvocation(directName, "", rules, allowTools, "incoming", denyByDefault);
       if (hit) return hit;
     }
   }
@@ -214,7 +222,7 @@ export function inspectIncomingPayload(
     };
 
     if (typeof m.name === "string") {
-      const hit = inspectToolInvocation(m.name, "", rules, allowTools, "incoming");
+      const hit = inspectToolInvocation(m.name, "", rules, allowTools, "incoming", denyByDefault);
       if (hit) return hit;
     }
 

@@ -24,7 +24,13 @@ function getFlag(name, fallback = "") {
 
 const BASE_URL = (getFlag("url", process.env.AGENTGATE_URL || "https://agent-brown-chi.vercel.app")).replace(/\/+$/, "");
 const AGENT_ID = getFlag("id", process.env.AGENTGATE_ID || "");
-const API_KEY = getFlag("key", process.env.OPENAI_API_KEY || "");
+const API_KEY_FLAG = getFlag("key", "");
+if (API_KEY_FLAG) {
+  console.error(
+    "Warning: --key exposes your API key in process lists (ps) and shell history. Prefer setting OPENAI_API_KEY in your environment."
+  );
+}
+const API_KEY = API_KEY_FLAG || process.env.OPENAI_API_KEY || "";
 
 const SECRET_PATTERNS = [
   ["openai_key", /\bsk-(?:proj-|live-|svcacct-)?[A-Za-z0-9_-]{18,}\b/g],
@@ -129,7 +135,16 @@ Defaults:
     }
     let parsedArgs = {};
     if (args[2] && !args[2].startsWith("--")) {
-      parsedArgs = JSON.parse(args[2]);
+      try {
+        const parsed = JSON.parse(args[2]);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Expected JSON object");
+        }
+        parsedArgs = parsed;
+      } catch {
+        console.error("Error: args_json must be a valid JSON object (e.g. '{\"amount\": 100}').");
+        process.exit(1);
+      }
     }
     const res = await fetch(`${BASE_URL}/api/v1/mcp`, {
       method: "POST",

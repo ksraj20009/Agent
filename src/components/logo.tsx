@@ -1,53 +1,35 @@
 export function AgentGateLogo({
-  size = 36,
+  size = 30,
   danger = false,
 }: {
   size?: number;
   danger?: boolean;
 }) {
-  const start = danger ? "#EF4444" : "#FF5A1F";
-  const end = danger ? "#991B1B" : "#D35400";
-  const id = danger ? "ag-shield-red" : "ag-shield-signal";
+  const fill = danger ? "#EF4444" : "#FF5A1F";
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 40 40"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className="shrink-0"
     >
-      <defs>
-        <linearGradient id={id} x1="6" y1="2" x2="34" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={start} />
-          <stop offset="100%" stopColor={end} />
-        </linearGradient>
-      </defs>
-      {/* Geometric Orange-and-White Shield-Gate */}
+      <rect width="32" height="32" rx="8" fill={fill} />
       <path
-        d="M20 2.5L5.5 8.2V19C5.5 28.2 11.7 35.5 20 38C28.3 35.5 34.5 28.2 34.5 19V8.2L20 2.5Z"
-        fill={`url(#${id})`}
+        d="M16 6.5L8.5 9.8V16.2C8.5 21 11.7 24.9 16 26.2C20.3 24.9 23.5 21 23.5 16.2V9.8L16 6.5Z"
         stroke="#FFFFFF"
-        strokeWidth="1.2"
-        strokeOpacity="0.28"
+        strokeWidth="2"
         strokeLinejoin="round"
       />
       <path
-        d="M14 13V26.5M26 13V26.5"
+        d="M12.2 16.2H19.8M16 12.4V20"
         stroke="#FFFFFF"
-        strokeWidth="2.5"
+        strokeWidth="2"
         strokeLinecap="round"
       />
-      <path
-        d="M12 19.8H28"
-        stroke="#FFFFFF"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-      <circle cx="20" cy="19.8" r="3.2" fill="#0B0D12" stroke="#FFFFFF" strokeWidth="2" />
-      <circle cx="20" cy="11.5" r="1.5" fill="#FFFFFF" />
     </svg>
   );
 }

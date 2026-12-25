@@ -4,8 +4,8 @@ import { CheckCircle2, Lock, Server, ShieldCheck, ArrowRight, HeartHandshake } f
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "Free Forever ($0 Catch) & Architecture — AgentGate",
-  description: "How AgentGate stays 100% free forever via BYOK pass-through proxying, zero API key storage, Vercel Free, and Supabase Free.",
+  title: "Free Forever ($0 Catch) & Architecture — KillLatch",
+  description: "How KillLatch stays 100% free forever via BYOK pass-through proxying, zero API key storage, Vercel Free, and Supabase Free.",
 };
 
 export default function FreePage() {
@@ -21,7 +21,7 @@ export default function FreePage() {
             $0 Catch. <span className="text-brand">BYOK Pass-Through.</span>
           </h1>
           <p className="text-base text-ink-muted leading-relaxed">
-            Enterprise AI firewall vendors charge thousands per month because they run heavy GPU clusters. AgentGate uses deterministic, zero-latency rule engines, SHA-256 response caching, and strict tenant isolation — keeping the platform fast and free forever.
+            Enterprise AI firewall vendors charge thousands per month because they run heavy GPU clusters. KillLatch uses deterministic, zero-latency rule engines, SHA-256 response caching, and strict tenant isolation — keeping the platform fast and free forever.
           </p>
         </div>
 

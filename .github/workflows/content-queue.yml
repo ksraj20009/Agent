@@ -1,0 +1,124 @@
+name: Weekly Content Queue Drafter (Draft PR Only)
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  draft_weekly_queue:
+    name: Draft weekly technical content from real repo changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://killlatch.vercel.app' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build grounded draft files under marketing/queue/
+        id: queue
+        run: |
+          node - <<'EOF'
+          const cp = require("child_process");
+          const fs = require("fs");
+          const path = require("path");
+
+          const site = (process.env.SITE_URL || "https://killlatch.vercel.app").replace(/\/+$/, "");
+          const now = new Date();
+          const yearStart = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+          const weekNum = Math.ceil((((now - yearStart) / 86400000) + yearStart.getUTCDay() + 1) / 7);
+          const slug = `${now.getUTCFullYear()}-W${String(weekNum).padStart(2, "0")}`;
+          const outDir = path.join("marketing", "queue", slug);
+          fs.mkdirSync(outDir, { recursive: true });
+
+          const commits = cp.execSync("git log -n 10 --pretty=format:'- %s (%h)'", { encoding: "utf8" }).trim();
+          const shieldsSrc = fs.existsSync("src/lib/security-shields.ts") ? fs.readFileSync("src/lib/security-shields.ts", "utf8") : "";
+          const injCount = (shieldsSrc.match(/\{\s*id:\s*"/g) || []).length || 14;
+
+          fs.writeFileSync(path.join(outDir, "devto-draft.md"), [
+            "---",
+            `title: "KillLatch Engineering Digest (${slug}): ${injCount} Built-In Rules & Recent Fixes"`,
+            "published: false",
+            `canonical_url: ${site}/changelog`,
+            "tags: ai, security, mcp, opensource",
+            "---",
+            "",
+            "<!-- HUMAN REVIEW REQUIRED: Edit with specific examples, benchmarks, or screenshots before publishing. -->",
+            "",
+            "## What Changed Recently",
+            "",
+            commits || "- Routine maintenance and verification.",
+            "",
+            "## Highlight an Attack Pattern or Protection Recipe",
+            "",
+            `- Pick one real rule from \`src/lib/security-shields.ts\` (${injCount} injection/exfiltration patterns + Base64 decoding).`,
+            `- Link to one integration guide (${site}/protect/openai, ${site}/protect/mcp, etc.).`,
+            `- Keep claims strictly honest: exact SHA-256 cache, deterministic regex checks, $0 BYOK pass-through.`,
+            "",
+          ].join("\n"));
+
+          fs.writeFileSync(path.join(outDir, "bluesky-posts.md"), [
+            `# Bluesky Draft Posts — ${slug} (Review Before Posting)`,
+            "",
+            `1. **Tool spotlight:** Need to check whether a prompt hides a Base64-encoded injection or leaked key before calling an LLM? Try the browser-local scrubber at ${site}/tools (no signup, zero API keys stored).`,
+            `2. **Engineering update:** Recent commits in KillLatch (${slug}) — deterministic regex shields (${injCount} built-in injection patterns), BYOK pass-through, and MCP v2025-03-26. Full changelog: ${site}/changelog`,
+            `3. **Cost safety tip:** Cap runaway agent retry loops before they burn your API balance with RPM limits + hourly/daily USD caps via 1-line baseURL change: ${site}/docs`,
+            "",
+          ].join("\n"));
+
+          fs.writeFileSync(path.join(outDir, "youtube-short-script.md"), [
+            `# 30-Second Short / Reel Script — ${slug}`,
+            "",
+            "- **0–3s (Hook):** \"One rogue retry loop can burn your LLM budget while you sleep.\"",
+            "- **3–12s (Show):** Split screen of synthetic loop hitting `HTTP 429 AGENTGATE_LOOP_DETECTED` (clearly label demo preset if using homepage playground).",
+            `- **12–24s (Fix):** Show 1-line \`baseURL: "${site}/api/v1"\` + \`x-agentgate-id\` header.`,
+            `- **24–30s (CTA):** \"Test the free tools with zero login at ${site.replace("https://", "")}/tools.\"`,
+            "",
+          ].join("\n"));
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `slug=${slug}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `out_dir=${outDir}\n`);
+          console.log(`Created drafts in ${outDir}`);
+          EOF
+
+      - name: Open Draft PR for weekly review
+        env:
+          SLUG: ${{ steps.queue.outputs.slug }}
+          OUT_DIR: ${{ steps.queue.outputs.out_dir }}
+        run: |
+          BRANCH="marketing/queue-${SLUG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add "$OUT_DIR"
+          if git diff --cached --quiet; then
+            echo "::notice::No new content queue changes."
+            exit 0
+          fi
+          git commit -m "docs(marketing): weekly content queue draft for ${SLUG}"
+          git push -u origin "$BRANCH" --force
+          if gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number // empty' | grep -q .; then
+            echo "::notice::Draft PR already open for ${BRANCH}."
+          else
+            gh pr create \
+              --repo "$REPO" \
+              --draft \
+              --head "$BRANCH" \
+              --title "Weekly content queue draft: ${SLUG}" \
+              --body "Draft-only PR. Edit copy for authenticity and accuracy before publishing manually or via approved workflow. **Never auto-posts.**" \
+              || echo "::warning::Enable 'Allow GitHub Actions to create and approve pull requests' in repo Settings > Actions > General."
+          fi

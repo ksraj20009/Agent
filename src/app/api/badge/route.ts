@@ -7,7 +7,7 @@ function escXml(s: string): string {
 }
 
 export async function GET(request: NextRequest) {
-  const rawLabel = (request.nextUrl.searchParams.get("label") ?? "AgentWall").slice(0, 24);
+  const rawLabel = (request.nextUrl.searchParams.get("label") ?? "KillLatch").slice(0, 24);
   const rawStatus = (request.nextUrl.searchParams.get("status") ?? "ACTIVE").toUpperCase().slice(0, 18);
   const isBlocked = rawStatus.includes("KILL") || rawStatus.includes("BLOCK") || rawStatus.includes("FROZEN");
 
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=300",
-      "X-Protected-By": "AgentGate-Firewall",
+      "X-Protected-By": "KillLatch-Firewall",
     },
   });
 }

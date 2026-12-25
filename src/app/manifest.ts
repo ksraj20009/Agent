@@ -1,15 +1,16 @@
 import type { MetadataRoute } from "next";
+import { SITE_NAME } from "@/lib/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AgentWall — AI Firewall, MCP Connector & Context Shield",
-    short_name: "AgentWall",
+    name: `${SITE_NAME} — AI Firewall, MCP Guard & Kill Switch`,
+    short_name: SITE_NAME,
     description:
-      "Stop runaway AI loops, database wipes, and leaked API keys. Zero-API-key Prompt Shield, CodeWall, EnvGuard & Kill Switch for any AI.",
+      "Stop runaway AI loops, database wipes, and leaked API keys. Memory-only BYOK firewall, inline PII redactor, secret blocker, and MCP guardrails.",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#FFFFFF",
-    theme_color: "#FF5500",
+    background_color: "#09090b",
+    theme_color: "#FF5A1F",
     orientation: "portrait",
     icons: [
       {

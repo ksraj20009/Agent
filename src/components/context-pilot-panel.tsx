@@ -330,7 +330,7 @@ export function ContextPilotPanel({
                       setPlatform(tpl.platform);
                       setRawPrompt(tpl.rawPrompt);
                     }}
-                    className="shrink-0 rounded-xl border border-brand/30 bg-subtle hover:bg-orange-100 hover:border-[#FF5500] px-2.5 py-1.5 text-[11px] font-bold text-ink cursor-pointer whitespace-nowrap"
+                    className="shrink-0 rounded-lg border border-line bg-subtle hover:bg-brand/15 hover:border-brand/50 px-2.5 py-1.5 text-[11px] font-medium text-ink cursor-pointer whitespace-nowrap"
                   >
                     <span className="text-brand font-mono mr-1">{tpl.category}:</span>
                     {tpl.title}
@@ -500,7 +500,7 @@ export function ContextPilotPanel({
                 rows={2}
                 value={profile.goals}
                 onChange={(e) => setProfile({ ...profile, goals: e.target.value })}
-                placeholder="Launch AgentWall globally at ₹0 capital"
+                placeholder="Launch KillLatch globally at ₹0 capital"
                 className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink"
               />
             </div>

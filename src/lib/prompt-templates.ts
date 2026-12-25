@@ -77,20 +77,20 @@ export const PROMPT_TEMPLATES: PromptTemplate[] = [
     category: "Growth",
     title: "30s Viral Reel Script",
     platform: "gemini",
-    rawPrompt: "Write a high-retention 30-second vertical Instagram Reel script comparing AI agents WITHOUT a firewall vs WITH AgentWall (hook, shock moment, save, CTA).",
+    rawPrompt: "Write a high-retention 30-second vertical Instagram Reel script comparing AI agents WITHOUT a firewall vs WITH KillLatch (hook, shock moment, save, CTA).",
   },
   {
     id: "launch-post",
     category: "Growth",
     title: "X / LinkedIn Launch Thread",
     platform: "chatgpt",
-    rawPrompt: "Draft a punchy 6-post launch thread introducing AgentWall for founders afraid of runaway AI API bills and prompt leaks. Zero hype fluff, real numbers.",
+    rawPrompt: "Draft a punchy 6-post launch thread introducing KillLatch for founders afraid of runaway AI API bills and prompt leaks. Zero hype fluff, real numbers.",
   },
   {
     id: "cold-dm",
     category: "Growth",
     title: "Founder Cold DM",
     platform: "claude",
-    rawPrompt: "Write a friendly 45-word cold DM offering a free AgentWall security check to indie AI founders building with Cursor, Antigravity, or Claude Code.",
+    rawPrompt: "Write a friendly 45-word cold DM offering a free KillLatch security check to indie AI founders building with Cursor, Antigravity, or Claude Code.",
   },
 ];

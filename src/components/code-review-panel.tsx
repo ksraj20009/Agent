@@ -31,8 +31,8 @@ export interface SavedCodeReview {
 
 const SEV_CLS: Record<ReviewSeverity, string> = {
   CRITICAL: "bg-crimson/20 border-crimson/50 text-crimson",
-  HIGH: "bg-orange-100 border-brand/45 text-brand",
-  MEDIUM: "bg-amber-100 border-amber/45 text-amber",
+  HIGH: "bg-brand/15 border-brand/35 text-brand",
+  MEDIUM: "bg-amber/15 border-amber/35 text-amber",
   LOW: "bg-subtle border-line text-ink-muted",
 };
 
@@ -224,7 +224,7 @@ export function CodeReviewPanel({
                   Detects hardcoded secrets, SQLi, XSS, command injection, SSRF, missing Supabase RLS, empty catches &amp; weak crypto.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-1.5 rounded-xl border border-brand/45 bg-brand/12 hover:bg-orange-100 px-3 py-2 text-xs font-bold text-brand cursor-pointer self-start shrink-0">
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-brand/35 bg-brand/10 hover:bg-brand/20 px-3 py-1.5 text-xs font-medium text-brand cursor-pointer self-start shrink-0">
                 <Upload className="w-3.5 h-3.5" />
                 Upload File
                 <input type="file" onChange={handleFileUpload} className="hidden" />

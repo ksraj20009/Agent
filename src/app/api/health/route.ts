@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildAgentGateHeaders } from "@/lib/proxy-headers";
+import { PROTECTED_BY_HEADER, SITE_NAME } from "@/lib/site";
 
 export async function GET() {
   const headers = buildAgentGateHeaders({
@@ -9,15 +10,13 @@ export async function GET() {
 
   return NextResponse.json(
     {
-      service: "AgentWall",
-      legacy_alias: "AgentGate",
+      service: SITE_NAME,
       status: "ok",
-      protected_by: "AgentGate-Firewall",
+      protected_by: PROTECTED_BY_HEADER,
       safe_mode: "HUMAN-IN-LOOP-BYOK",
-      version: "6.0.0",
+      version: "6.1.0",
       protocols: 6,
       providers: 14,
-      rls_tables: 16,
       supabase_configured: Boolean(
         process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
       ),

@@ -1,17 +1,22 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { ShieldCheck, OctagonAlert, EyeOff, KeyRound, ShieldAlert, DatabaseZap, ArrowLeft, Loader2 } from "lucide-react";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { TrustBadgeCopy } from "@/components/trust-badge-copy";
 
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+const LEGACY_AGENT_KEY_RE = /^ag_live_[0-9a-f]{32}$/i;
+const PUBLIC_SLUG_RE = /^[a-z0-9][a-z0-9_-]{7,63}$/i;
+
 async function TrustContent({ params }: { params: Promise<{ agent_id: string }> }) {
   const { agent_id: agentId } = await params;
-  const hdrs = await headers();
-  const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host") ?? "agentwall.vercel.app";
-  const proto = hdrs.get("x-forwarded-proto") ?? (host.includes("localhost") ? "http" : "https");
-  const origin = `${proto}://${host}`;
+  const origin = SITE_URL;
+
+  const isLegacyKey = LEGACY_AGENT_KEY_RE.test(agentId);
+  const allowLegacy = process.env.ALLOW_LEGACY_PUBLIC_AGENT_KEY_SLUGS === "true";
+  const isSafePublicSlug = !isLegacyKey && PUBLIC_SLUG_RE.test(agentId);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -39,9 +44,10 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
     created_at?: string;
   } | null = null;
 
-  if (url && key && /^ag_live_[0-9a-f]{32}$/.test(agentId)) {
+  if (url && key && (isSafePublicSlug || (isLegacyKey && allowLegacy))) {
     const sb = createSupabaseClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-    const res = await sb.rpc("get_public_trust_page", { p_agent_key: agentId });
+    const rpcArgs = isLegacyKey ? { p_agent_key: agentId } : { p_slug: agentId };
+    const res = await sb.rpc("get_public_trust_page", rpcArgs);
     if (!res.error && res.data) data = res.data;
   }
 
@@ -49,12 +55,18 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
     return (
       <div className="glass-card rounded-3xl p-10 text-center space-y-4">
         <OctagonAlert className="w-10 h-10 text-amber mx-auto" />
-        <h1 className="text-2xl font-black text-ink">Trust Page Private or Not Found</h1>
+        <h1 className="text-2xl font-black text-ink">
+          {isLegacyKey && !allowLegacy
+            ? "Secret Agent Keys Disabled on Public Trust Pages"
+            : "Trust Page Private or Not Found"}
+        </h1>
         <p className="text-sm text-ink-muted max-w-md mx-auto">
-          This AgentGate verification page is either private or does not exist. Owners can enable &ldquo;Public /trust Page&rdquo; in Agent Studio.
+          {isLegacyKey && !allowLegacy
+            ? "For security, raw ag_live_ credentials are no longer accepted in public /trust URLs. Use your agent's non-secret public_slug after applying migration 20261225000001_public_trust_slug.sql."
+            : `This ${SITE_NAME} verification page is either private or does not exist. Owners can enable "Public /trust Page" in Agent Studio.`}
         </p>
         <Link href="/" className="inline-flex items-center gap-2 rounded-xl btn-orange px-5 py-2.5 text-xs font-bold">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to AgentGate
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to {SITE_NAME}
         </Link>
       </div>
     );
@@ -64,7 +76,7 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
   const shields = [
     { icon: ShieldAlert, label: "Prompt Injection Shield", on: Boolean(data.shields?.prompt_injection_guard) },
     { icon: KeyRound, label: "Secret Leak Blocker", on: Boolean(data.shields?.secret_blocker) },
-    { icon: EyeOff, label: "Zero-Latency PII Redactor", on: Boolean(data.shields?.pii_redaction) },
+    { icon: EyeOff, label: "Inline PII Redactor", on: Boolean(data.shields?.pii_redaction) },
     { icon: DatabaseZap, label: "Exact Response Cache", on: Boolean(data.shields?.response_cache) },
     { icon: OctagonAlert, label: "Kill Switch Armed", on: Boolean(data.shields?.kill_switch_armed ?? true) },
     { icon: ShieldCheck, label: "Deny-by-Default Tools", on: Boolean(data.shields?.deny_by_default) },
@@ -76,7 +88,7 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-mono font-bold uppercase ${isFrozen ? "bg-crimson/20 border-crimson/50 text-crimson" : "bg-mint/15 border-mint/45 text-mint"}`}>
             {isFrozen ? <OctagonAlert className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-            {isFrozen ? "Kill Switch Active" : "Protected by AgentGate"}
+            {isFrozen ? "Kill Switch Active" : `Protected by ${SITE_NAME}`}
           </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/badge/${agentId}`} alt={`Protected badge for ${data.agent_name}`} height={24} />
@@ -84,7 +96,7 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
 
         <h1 className="text-3xl sm:text-4xl font-black text-ink">{data.agent_name}</h1>
         <p className="text-sm text-ink-muted max-w-2xl">
-          {data.description || `AI agent guarded in real time by AgentGate's zero-key-storage runtime firewall (${data.provider ?? "LLM"}).`}
+          {data.description || `AI agent guarded in real time by ${SITE_NAME}'s zero-key-storage runtime firewall (${data.provider ?? "LLM"}).`}
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">

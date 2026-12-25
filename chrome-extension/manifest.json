@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "AgentWall — Safe Context Vault & Prompt Pilot",
+  "name": "KillLatch — Safe Context Vault & Prompt Pilot",
   "version": "1.0.0",
   "description": "100% ToS-safe, zero-API-key Context Vault, PII scrubber & prompt enhancer for ChatGPT, Claude, Gemini, and Perplexity. Never auto-submits.",
   "permissions": ["storage", "clipboardWrite"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "AgentWall Context Pilot",
+    "default_title": "KillLatch Context Pilot",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

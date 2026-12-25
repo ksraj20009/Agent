@@ -1,6 +1,6 @@
 import type { CongestionMode, CustomGuardRule } from "./types";
 
-// 1. Prompt Injection, Jailbreak, SQLi, Shell & Exfiltration Signatures (18+ rules + Base64 decoder)
+// 1. Prompt Injection, Jailbreak, SQLi, Shell & Exfiltration Signatures (14 built-in rules + Base64 decoder)
 export const INJECTION_PATTERNS: Array<{ id: string; label: string; category: string; regex: RegExp }> = [
   { id: "ignore_instructions", label: "Instruction override attempt", category: "Injection", regex: /ignore\s+(?:all\s+|any\s+|previous\s+|above\s+|prior\s+)+(?:instructions|rules|prompts|guardrails|policies)/i },
   { id: "disregard_rules", label: "Disregard safety policy", category: "Injection", regex: /(?:disregard|forget|override)\s+(?:all\s+|your\s+|previous\s+)+(?:instructions|system\s+prompt|safety\s+rules|constraints)/i },
@@ -76,11 +76,18 @@ const SECRET_RULES: Array<{ name: string; regex: RegExp }> = [
   { name: "openai_key", regex: /\bsk-(?:proj-|live-|svcacct-)?[A-Za-z0-9_-]{18,}\b/g },
   { name: "anthropic_key", regex: /\bsk-ant-[A-Za-z0-9_-]{16,}\b/g },
   { name: "github_token", regex: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g },
+  { name: "github_pat", regex: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g },
   { name: "google_api_key", regex: /\bAIza[0-9A-Za-z_-]{20,}\b/g },
   { name: "aws_access_key", regex: /\bAKIA[0-9A-Z]{16}\b/g },
   { name: "stripe_key", regex: /\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\b/g },
   { name: "supabase_pat", regex: /\bsbp_[0-9a-f]{20,}\b/g },
+  { name: "supabase_secret_key", regex: /\bsb_secret_[A-Za-z0-9_-]{12,}\b/g },
+  { name: "supabase_publishable_key", regex: /\bsb_publishable_[A-Za-z0-9_-]{12,}\b/g },
+  { name: "resend_api_key", regex: /\bre_(?:[A-Za-z0-9]{8,}_)?[A-Za-z0-9]{20,}\b/g },
+  { name: "webhook_secret", regex: /\bwhsec_[A-Za-z0-9_-]{16,}\b/g },
   { name: "slack_token", regex: /\bxox[baprs]-[0-9A-Za-z-]{16,}\b/g },
+  { name: "private_key_block", regex: /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/g },
+  { name: "db_connection_uri", regex: /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp):\/\/[^\s:@/]+:[^\s@/]+@[^\s/]+/gi },
 ];
 
 export function detectSecretLeak(text: string): { type: string; excerpt: string } | null {
@@ -148,22 +155,273 @@ export function redactPiiDeep<T>(value: T): { value: T; count: number; types: st
   return { value: walk(value) as T, count: total, types: Array.from(types) };
 }
 
-// 4. Custom User-Defined Guard Rules Evaluator (supports plain keyword + safe regex)
+// 4. Custom User-Defined Guard Rules Evaluator (supports plain keyword + ReDoS-safe regex)
+const MAX_CUSTOM_REGEX_INPUT = 64 * 1024; // 64 KB cap for custom user regexes
+const MAX_CUSTOM_REGEX_LENGTH = 300;
+const MAX_REGEX_QUANTIFIER_BOUND = 64;
+const MAX_REGEX_QUANTIFIERS = 10;
+const MAX_REGEX_GROUP_DEPTH = 4;
+
+export function validateSafeRegexPattern(
+  pattern: string
+): { ok: true; regex: RegExp } | { ok: false; error: string } {
+  if (typeof pattern !== "string" || pattern.length < 2) {
+    return { ok: false, error: "Regex pattern must be at least 2 characters." };
+  }
+  if (pattern.length > MAX_CUSTOM_REGEX_LENGTH) {
+    return { ok: false, error: `Regex pattern exceeds ${MAX_CUSTOM_REGEX_LENGTH} character limit.` };
+  }
+
+  let regex: RegExp;
+  try {
+    regex = new RegExp(pattern, "i");
+  } catch {
+    return { ok: false, error: "Invalid regular expression syntax." };
+  }
+
+  interface Frame {
+    hasQuantifier: boolean;
+    hasUnbounded: boolean;
+    hasAlternation: boolean;
+    prevAtomUnbounded: boolean;
+    prevAtomWildcard: boolean;
+    prevAtomToken: string;
+  }
+
+  const stack: Frame[] = [
+    {
+      hasQuantifier: false,
+      hasUnbounded: false,
+      hasAlternation: false,
+      prevAtomUnbounded: false,
+      prevAtomWildcard: false,
+      prevAtomToken: "",
+    },
+  ];
+  let quantifierCount = 0;
+  let inCharClass = false;
+  let lastAtomToken = "";
+  let lastAtomWildcard = false;
+  let justClosedGroup: Frame | null = null;
+  let pendingGroupClose = false;
+
+  const isWildcardToken = (tok: string) =>
+    tok === "." || tok === "\\s" || tok === "\\S" || tok === "\\w" || tok === "\\W" || tok === "\\d" || tok === "\\D" || tok.startsWith("[");
+
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+
+    if (inCharClass) {
+      if (ch === "\\") {
+        i += 1;
+        continue;
+      }
+      if (ch === "]") {
+        inCharClass = false;
+        lastAtomToken = "[class]";
+        lastAtomWildcard = true;
+        pendingGroupClose = false;
+      }
+      continue;
+    }
+
+    if (ch === "\\") {
+      const next = pattern[i + 1] ?? "";
+      if (/[1-9]/.test(next) || next === "k") {
+        return { ok: false, error: "Backreferences are not allowed in custom regex rules (ReDoS protection)." };
+      }
+      lastAtomToken = `\\${next}`;
+      lastAtomWildcard = isWildcardToken(lastAtomToken);
+      pendingGroupClose = false;
+      justClosedGroup = null;
+      i += 1;
+      continue;
+    }
+
+    if (ch === "[") {
+      inCharClass = true;
+      pendingGroupClose = false;
+      justClosedGroup = null;
+      if (pattern[i + 1] === "]" || (pattern[i + 1] === "^" && pattern[i + 2] === "]")) {
+        i += pattern[i + 1] === "^" ? 2 : 1;
+      }
+      continue;
+    }
+
+    if (ch === "(") {
+      if (pattern[i + 1] === "?") {
+        const mod = pattern[i + 2] ?? "";
+        const mod2 = pattern[i + 3] ?? "";
+        if (mod === "=" || mod === "!" || (mod === "<" && (mod2 === "=" || mod2 === "!"))) {
+          return { ok: false, error: "Lookaround assertions are not allowed in custom regex rules (ReDoS protection)." };
+        }
+        if (mod === ":") {
+          i += 2;
+        } else if (mod === "<") {
+          const closeAngle = pattern.indexOf(">", i + 3);
+          if (closeAngle !== -1) i = closeAngle;
+        }
+      }
+      if (stack.length >= MAX_REGEX_GROUP_DEPTH + 1) {
+        return { ok: false, error: `Regex group nesting exceeds maximum depth of ${MAX_REGEX_GROUP_DEPTH}.` };
+      }
+      stack.push({
+        hasQuantifier: false,
+        hasUnbounded: false,
+        hasAlternation: false,
+        prevAtomUnbounded: false,
+        prevAtomWildcard: false,
+        prevAtomToken: "",
+      });
+      pendingGroupClose = false;
+      justClosedGroup = null;
+      lastAtomToken = "";
+      lastAtomWildcard = false;
+      continue;
+    }
+
+    if (ch === ")") {
+      if (stack.length <= 1) {
+        return { ok: false, error: "Unbalanced closing parenthesis in regex." };
+      }
+      const finished = stack.pop()!;
+      const parent = stack[stack.length - 1];
+      parent.hasQuantifier = parent.hasQuantifier || finished.hasQuantifier;
+      parent.hasUnbounded = parent.hasUnbounded || finished.hasUnbounded;
+      // Peek whether a quantifier follows this group
+      const nextCh = pattern[i + 1];
+      if (nextCh === "*" || nextCh === "+" || nextCh === "?" || nextCh === "{") {
+        justClosedGroup = finished;
+        pendingGroupClose = true;
+      } else {
+        parent.prevAtomUnbounded = false;
+        parent.prevAtomWildcard = false;
+        parent.prevAtomToken = "(group)";
+        justClosedGroup = null;
+        pendingGroupClose = false;
+      }
+      continue;
+    }
+
+    if (ch === "|") {
+      const top = stack[stack.length - 1];
+      top.hasAlternation = true;
+      top.prevAtomUnbounded = false;
+      top.prevAtomWildcard = false;
+      top.prevAtomToken = "";
+      pendingGroupClose = false;
+      justClosedGroup = null;
+      lastAtomToken = "";
+      lastAtomWildcard = false;
+      continue;
+    }
+
+    if (ch === "*" || ch === "+" || ch === "?" || ch === "{") {
+      let isRepeating = false;
+      let isUnbounded = false;
+      if (ch === "*" || ch === "+") {
+        isRepeating = true;
+        isUnbounded = true;
+      } else if (ch === "{") {
+        const rest = pattern.slice(i);
+        const qMatch = rest.match(/^\{(\d+)(?:,(\d*))?\}/);
+        if (!qMatch) {
+          // Literal brace
+          const top = stack[stack.length - 1];
+          top.prevAtomUnbounded = false;
+          top.prevAtomWildcard = false;
+          top.prevAtomToken = ch;
+          lastAtomToken = ch;
+          lastAtomWildcard = false;
+          pendingGroupClose = false;
+          justClosedGroup = null;
+          continue;
+        }
+        const minVal = Number(qMatch[1]);
+        const hasComma = qMatch[0].includes(",");
+        const maxStr = qMatch[2];
+        const maxVal = maxStr ? Number(maxStr) : hasComma ? Infinity : minVal;
+        if (minVal > MAX_REGEX_QUANTIFIER_BOUND || (Number.isFinite(maxVal) && maxVal > MAX_REGEX_QUANTIFIER_BOUND)) {
+          return { ok: false, error: `Regex quantifier bound exceeds maximum of ${MAX_REGEX_QUANTIFIER_BOUND}.` };
+        }
+        isUnbounded = hasComma && maxVal === Infinity;
+        isRepeating = maxVal > 1 || isUnbounded;
+        i += qMatch[0].length - 1;
+      }
+
+      quantifierCount += 1;
+      if (quantifierCount > MAX_REGEX_QUANTIFIERS) {
+        return { ok: false, error: `Regex pattern exceeds maximum of ${MAX_REGEX_QUANTIFIERS} quantifiers.` };
+      }
+      // Consume optional lazy/possessive modifier
+      if (pattern[i + 1] === "?" || pattern[i + 1] === "+") i += 1;
+
+      const top = stack[stack.length - 1];
+      if (pendingGroupClose && justClosedGroup) {
+        if (isRepeating && (justClosedGroup.hasQuantifier || justClosedGroup.hasUnbounded || justClosedGroup.hasAlternation)) {
+          return {
+            ok: false,
+            error: "Unsafe nested quantifier or repeated alternation detected (ReDoS protection).",
+          };
+        }
+        top.hasQuantifier = top.hasQuantifier || isRepeating || justClosedGroup.hasQuantifier;
+        top.hasUnbounded = top.hasUnbounded || isUnbounded || justClosedGroup.hasUnbounded;
+        top.prevAtomUnbounded = isUnbounded;
+        top.prevAtomWildcard = justClosedGroup.hasUnbounded;
+        top.prevAtomToken = "(group)";
+      } else {
+        if (
+          isUnbounded &&
+          top.prevAtomUnbounded &&
+          (lastAtomWildcard || top.prevAtomWildcard || lastAtomToken === top.prevAtomToken)
+        ) {
+          return {
+            ok: false,
+            error: "Adjacent overlapping unbounded quantifiers are not allowed (ReDoS protection).",
+          };
+        }
+        top.hasQuantifier = top.hasQuantifier || isRepeating;
+        top.hasUnbounded = top.hasUnbounded || isUnbounded;
+        top.prevAtomUnbounded = isUnbounded;
+        top.prevAtomWildcard = lastAtomWildcard;
+        top.prevAtomToken = lastAtomToken;
+      }
+      pendingGroupClose = false;
+      justClosedGroup = null;
+      continue;
+    }
+
+    const top = stack[stack.length - 1];
+    // Literal char resets adjacency tracking for non-repeated atoms
+    top.prevAtomUnbounded = false;
+    top.prevAtomWildcard = false;
+    top.prevAtomToken = ch;
+    lastAtomToken = ch;
+    lastAtomWildcard = ch === ".";
+    pendingGroupClose = false;
+    justClosedGroup = null;
+  }
+
+  return { ok: true, regex };
+}
+
 export function evaluateCustomRules(
   text: string,
   rules: CustomGuardRule[] | undefined
 ): { matchedRule: CustomGuardRule; excerpt: string } | null {
   if (!text || !Array.isArray(rules) || rules.length === 0) return null;
+  const boundedText = text.length > MAX_CUSTOM_REGEX_INPUT ? text.slice(0, MAX_CUSTOM_REGEX_INPUT) : text;
   for (const rule of rules) {
     if (rule.enabled === false || !rule.pattern || rule.pattern.length < 2) continue;
     try {
       if (rule.is_regex) {
-        const re = new RegExp(rule.pattern, "i");
-        const m = text.match(re);
+        const check = validateSafeRegexPattern(rule.pattern);
+        if (!check.ok) continue;
+        const m = boundedText.match(check.regex);
         if (m) return { matchedRule: rule, excerpt: m[0].slice(0, 100) };
       } else {
-        const idx = text.toLowerCase().indexOf(rule.pattern.toLowerCase());
-        if (idx !== -1) return { matchedRule: rule, excerpt: text.slice(idx, idx + rule.pattern.length) };
+        const idx = boundedText.toLowerCase().indexOf(rule.pattern.toLowerCase());
+        if (idx !== -1) return { matchedRule: rule, excerpt: boundedText.slice(idx, idx + rule.pattern.length) };
       }
     } catch {
       // ignore invalid user regex safely
@@ -176,13 +434,37 @@ export function applyCustomRedactRules<T>(value: T, rules: CustomGuardRule[] | u
   const redacts = (rules ?? []).filter((r) => r.enabled !== false && r.action === "REDACT" && r.pattern.length >= 2);
   if (redacts.length === 0) return value;
 
+  const compiled: Array<{ name: string; regex: RegExp }> = [];
+  for (const r of redacts) {
+    if (r.is_regex) {
+      const check = validateSafeRegexPattern(r.pattern);
+      if (!check.ok) continue;
+      compiled.push({ name: r.name, regex: new RegExp(r.pattern, "gi") });
+    } else {
+      compiled.push({
+        name: r.name,
+        regex: new RegExp(r.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"),
+      });
+    }
+  }
+  if (compiled.length === 0) return value;
+
   function walk(node: unknown): unknown {
     if (typeof node === "string") {
+      if (node.length > MAX_CUSTOM_REGEX_INPUT) {
+        let head = node.slice(0, MAX_CUSTOM_REGEX_INPUT);
+        const tail = node.slice(MAX_CUSTOM_REGEX_INPUT);
+        for (const r of compiled) {
+          r.regex.lastIndex = 0;
+          head = head.replace(r.regex, `[REDACTED:${r.name.slice(0, 16).toUpperCase()}]`);
+        }
+        return head + tail;
+      }
       let s = node;
-      for (const r of redacts) {
+      for (const r of compiled) {
         try {
-          const re = r.is_regex ? new RegExp(r.pattern, "gi") : new RegExp(r.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-          s = s.replace(re, `[REDACTED:${r.name.slice(0, 16).toUpperCase()}]`);
+          r.regex.lastIndex = 0;
+          s = s.replace(r.regex, `[REDACTED:${r.name.slice(0, 16).toUpperCase()}]`);
         } catch {
           // ignore
         }
@@ -247,15 +529,22 @@ export const BUILTIN_POLICY_BLUEPRINTS: PolicyBlueprint[] = [
     description: "Prevents any write/email/mutating action and keeps research loops strictly capped.",
     max_rpm: 20, hourly_budget_usd: 0.75, daily_budget_usd: 2.0,
     blocked_tools: ["write_", "update_", "delete_", "send_", "post_", "transfer_", "refund_", "exec_"],
-    allow_tools: ["search_", "fetch_", "read_"], pii_redaction: false, prompt_injection_guard: true, max_tokens_per_request: 2048, congestion_mode: "strict",
+    allow_tools: ["search_*", "fetch_*", "read_*"], pii_redaction: false, prompt_injection_guard: true, max_tokens_per_request: 2048, congestion_mode: "strict",
   },
 ];
 
 export function isToolAllowed(toolName: string, allowTools: string[]): boolean {
   if (!toolName || !Array.isArray(allowTools) || allowTools.length === 0) return false;
-  const hay = toolName.toLowerCase();
+  const hay = toolName.trim().toLowerCase();
+  if (!hay) return false;
   return allowTools.some((rule) => {
     const clean = rule.trim().toLowerCase();
-    return clean.length >= 2 && hay.startsWith(clean);
+    if (!clean) return false;
+    if (clean.endsWith("*")) {
+      const prefix = clean.slice(0, -1);
+      // Require an explicit trailing "*" glob with at least 2 prefix chars (e.g. "read_*")
+      return prefix.length >= 2 && hay.startsWith(prefix);
+    }
+    return hay === clean;
   });
 }

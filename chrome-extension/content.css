@@ -1,4 +1,4 @@
-#agentwall-pill {
+#killlatch-pill {
   position: fixed;
   right: 18px;
   bottom: 84px;
@@ -15,13 +15,13 @@
   box-shadow: 0 12px 28px -6px rgba(255, 85, 0, 0.58);
   cursor: pointer;
 }
-#agentwall-pill:hover { filter: brightness(1.06); transform: translateY(-1px); }
-#agentwall-pill .aw-dot {
+#killlatch-pill:hover { filter: brightness(1.06); transform: translateY(-1px); }
+#killlatch-pill .aw-dot {
   width: 8px; height: 8px; border-radius: 50%;
   background: #FFFFFF;
   box-shadow: 0 0 8px rgba(255,255,255,0.85);
 }
-#agentwall-drawer {
+#killlatch-drawer {
   position: fixed;
   right: 18px;
   bottom: 136px;
@@ -36,12 +36,12 @@
   box-shadow: 0 22px 54px -16px rgba(15, 23, 42, 0.35);
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
-#agentwall-drawer h4 { margin: 0 0 4px; font-size: 13px; font-weight: 900; color: #0F172A; }
-#agentwall-drawer p { margin: 0 0 10px; font-size: 11px; color: #475569; }
-#agentwall-drawer .aw-btn {
+#killlatch-drawer h4 { margin: 0 0 4px; font-size: 13px; font-weight: 900; color: #0F172A; }
+#killlatch-drawer p { margin: 0 0 10px; font-size: 11px; color: #475569; }
+#killlatch-drawer .aw-btn {
   display: block; width: 100%; margin-top: 6px; padding: 9px 12px;
   border-radius: 10px; border: 0; font-weight: 800; font-size: 12px; cursor: pointer;
 }
-#agentwall-drawer .aw-primary { background: linear-gradient(135deg, #FF4500, #FF8A00); color: #FFFFFF; }
-#agentwall-drawer .aw-ghost { background: #FFF2E8; color: #C2410C; border: 1px solid #FFBA8C; }
-#agentwall-drawer .aw-msg { margin-top: 8px; font-size: 11px; color: #059669; font-weight: 700; min-height: 14px; }
+#killlatch-drawer .aw-primary { background: linear-gradient(135deg, #FF4500, #FF8A00); color: #FFFFFF; }
+#killlatch-drawer .aw-ghost { background: #FFF2E8; color: #C2410C; border: 1px solid #FFBA8C; }
+#killlatch-drawer .aw-msg { margin-top: 8px; font-size: 11px; color: #059669; font-weight: 700; min-height: 14px; }

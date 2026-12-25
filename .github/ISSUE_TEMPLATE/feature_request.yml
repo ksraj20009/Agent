@@ -1,0 +1,45 @@
+name: Feature or Integration Request
+description: Propose a provider preset, shield rule, free tool, MCP improvement, or /protect guide.
+title: "[Request]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        KillLatch is strictly **$0 / BYOK-first**. Proposals should work without paid APIs, mandatory SaaS subscriptions, or storing upstream provider keys.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Request Type
+      options:
+        - New LLM Provider Preset
+        - New /protect/[slug] Integration Guide
+        - Prompt Injection / Secret / PII Detection Rule
+        - Free Browser Tool (/tools)
+        - MCP Tool / CLI / Chrome Extension Enhancement
+        - Docs / Self-Hosting / DX Improvement
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to Solve
+      description: What runaway cost, leak, or workflow pain does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution (Zero-Cost Compatible)
+      description: Include official API docs links, endpoint shape, or synthetic example payloads.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Project Constraints Check
+      options:
+        - label: Works at $0 software/API cost (BYOK or open-source/free tier).
+          required: true
+        - label: Does not require storing users' upstream LLM API keys.
+          required: true

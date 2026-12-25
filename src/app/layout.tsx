@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { REPO_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -14,31 +15,30 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agentwall.vercel.app";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: "AgentGate — 100% Free Runtime Firewall & Kill-Switch for AI Agents",
-  description:
-    "Put a hard orange-and-obsidian firewall between every AI agent and your wallet. 403 Kill Switch, 429 Loop Guard, PII Redactor, Secret Leak Blocker, Exact Cache, Fallback Routing & zero-API-key tools.",
-  applicationName: "AgentGate",
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
+  title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   openGraph: {
-    title: "AgentGate — The 100% Free Runtime Firewall & Kill-Switch for AI Agents",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
     description:
-      "Stop runaway loops, prompt injections, secret leaks, and rogue tool calls in 1 line. Zero keys stored. Free forever.",
+      "Stop runaway loops, prompt injections, secret leaks, and rogue tool calls in 1 line. Zero keys stored. $0 core stack.",
     type: "website",
-    siteName: "AgentGate",
+    siteName: SITE_NAME,
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
-    title: "AgentGate — Free AI Agent Firewall & Kill-Switch",
+    title: `${SITE_NAME} — AI Agent Firewall & Kill-Switch`,
     description:
-      "403 Kill Switch, 429 Loop Guard, PII Redactor, Secret Blocker, Caching & Trust Pages. $0 forever.",
+      "403 Kill Switch, 429 Loop Guard, Inline PII Redactor, Secret Blocker, Caching & Trust Pages. $0 BYOK stack.",
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "AgentGate",
+    title: SITE_NAME,
   },
 };
 
@@ -48,6 +48,33 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: "#FF5A1F",
   colorScheme: "dark light",
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any",
+      url: SITE_URL,
+      codeRepository: REPO_URL,
+      license: "https://opensource.org/licenses/MIT",
+      description: SITE_DESCRIPTION,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    },
+  ],
 };
 
 const themeInitScript = `try{if(localStorage.getItem('ag_theme')==='light'){document.documentElement.dataset.theme='light';}}catch(e){}`;
@@ -65,6 +92,10 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body className="min-h-full flex flex-col bg-canvas text-ink selection:bg-brand/30 selection:text-ink">
         {children}

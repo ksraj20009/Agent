@@ -1,5 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 
+const LEGACY_AGENT_KEY_RE = /^ag_live_[0-9a-f]{32}$/i;
+const PUBLIC_SLUG_RE = /^[a-z0-9][a-z0-9_-]{7,63}$/i;
+
 function escXml(s: string): string {
   return s.replace(/[<>&'"]/g, (c) =>
     c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c === "'" ? "&apos;" : "&quot;"
@@ -11,25 +14,36 @@ export async function GET(
   context: { params: Promise<{ agent_id: string }> }
 ) {
   const { agent_id } = await context.params;
-  let statusText = "PROTECTED";
+  let statusText = "PRIVATE";
   let isDanger = false;
-  let label = "Protected by AgentGate";
+  let label = "Protected by KillLatch";
+  let isPublicCacheable = false;
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (url && key && /^ag_live_[0-9a-f]{32}$/.test(agent_id)) {
-    try {
-      const sb = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-      const { data } = await sb.rpc("get_public_trust_page", { p_agent_key: agent_id });
-      if (data && data.found) {
-        label = String(data.agent_name).slice(0, 22);
-        statusText = data.status === "FROZEN" ? "FROZEN" : "ACTIVE";
-        isDanger = data.status === "FROZEN";
-      } else {
-        statusText = "PRIVATE";
+  const isLegacyKey = LEGACY_AGENT_KEY_RE.test(agent_id);
+  const allowLegacy = process.env.ALLOW_LEGACY_PUBLIC_AGENT_KEY_SLUGS === "true";
+  const isSafePublicSlug = !isLegacyKey && PUBLIC_SLUG_RE.test(agent_id);
+
+  if (isLegacyKey && !allowLegacy) {
+    statusText = "DISABLED";
+  } else {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (url && key && (isSafePublicSlug || (isLegacyKey && allowLegacy))) {
+      try {
+        const sb = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+        const rpcArgs = isLegacyKey ? { p_agent_key: agent_id } : { p_slug: agent_id };
+        const { data, error } = await sb.rpc("get_public_trust_page", rpcArgs);
+        if (!error && data && data.found) {
+          label = String(data.agent_name).slice(0, 22);
+          statusText = data.status === "FROZEN" ? "FROZEN" : "ACTIVE";
+          isDanger = data.status === "FROZEN";
+          isPublicCacheable = true;
+        } else {
+          statusText = "PRIVATE";
+        }
+      } catch {
+        statusText = "UNAVAILABLE";
       }
-    } catch {
-      statusText = "ACTIVE";
     }
   }
 
@@ -54,8 +68,9 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=120",
-      "X-Protected-By": "AgentGate-Firewall",
+      "Cache-Control": isPublicCacheable ? "public, max-age=120" : "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Protected-By": "KillLatch-Firewall",
     },
   });
 }

@@ -78,7 +78,7 @@ export function LiveMiniSandbox() {
             100% Client-Side · Zero Signup · Nothing Leaves Your Browser
           </span>
           <h2 className="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">
-            Try AgentWall Live Right Now
+            Try KillLatch Live Right Now
           </h2>
         </div>
 
@@ -130,7 +130,7 @@ export function LiveMiniSandbox() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-crimson">
                     <XCircle className="w-4 h-4 shrink-0" />
-                    Without AgentWall
+                    Without KillLatch
                   </span>
                   <span className="text-[11px] font-mono font-semibold text-red-600">
                     {enhanced.piiRedactedCount} leak(s) exposed
@@ -149,7 +149,7 @@ export function LiveMiniSandbox() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-mint">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    With AgentWall Shield
+                    With KillLatch Shield
                   </span>
                   <span className="rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[10px] font-mono font-bold">
                     Score {enhanced.qualityScore}/100 · {enhanced.piiRedactedCount} scrubbed
@@ -222,7 +222,7 @@ export function LiveMiniSandbox() {
                         f.severity === "CRITICAL"
                           ? "bg-crimson/20 text-crimson"
                           : f.severity === "HIGH"
-                          ? "bg-orange-100 text-orange-700"
+                          ? "bg-brand/15 text-brand"
                           : "bg-slate-200 text-ink-muted"
                       }`}
                     >

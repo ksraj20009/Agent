@@ -8,7 +8,7 @@ export const maxDuration = 60;
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentGate-Firewall" },
+    headers: { ...CORS_HEADERS, "X-Protected-By": "KillLatch-Firewall" },
   });
 }
 

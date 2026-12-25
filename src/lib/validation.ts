@@ -55,7 +55,7 @@ const baseAgentFields = {
   system_prompt_prefix: z.string().trim().max(1500).optional().default(""),
   system_prompt_suffix: z.string().trim().max(1500).optional().default(""),
   downgrade_model: nullableString(120),
-  is_public_trust: z.boolean().optional().default(true),
+  is_public_trust: z.boolean().optional().default(false),
   trust_description: z.string().trim().max(400).optional().default(""),
   max_tokens_per_request: nullableMaxTokens,
   congestion_mode: congestionModeSchema.optional().default("strict"),

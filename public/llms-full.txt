@@ -1,0 +1,80 @@
+# KillLatch — Full Technical Context for AI Agents & Crawlers
+
+> KillLatch (`https://killlatch.vercel.app`) is an independent, MIT-licensed runtime firewall, kill-switch, budget cap, inline PII redactor, secret leak blocker, exact response cache, and Streamable HTTP MCP server for AI agents. Designed for a $0 core stack on Next.js 16 + Supabase Free + Vercel Hobby with memory-only BYOK pass-through (zero upstream LLM API keys stored).
+
+## Quick Integration
+
+Swap your OpenAI-compatible `baseURL` and pass your agent firewall key in the `x-agentgate-id` header (kept wire-compatible with existing `ag_live_...` keys and SDKs):
+
+```ts
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY, // Passed through in memory only; never stored
+  baseURL: "https://killlatch.vercel.app/api/v1",
+  defaultHeaders: {
+    "x-agentgate-id": process.env.KILLLATCH_AGENT_ID, // ag_live_...
+  },
+});
+```
+
+## Supported Protocols & Endpoints
+
+- `POST /api/v1/chat/completions` — OpenAI Chat Completions compatible proxy (OpenAI, Groq, OpenRouter, DeepSeek, compatible providers).
+- `POST /api/v1/responses` — OpenAI Responses API compatible proxy.
+- `POST /api/v1/messages` — Anthropic Messages API compatible proxy.
+- `POST /api/v1beta/models/[...slug]` — Google Gemini generateContent compatible proxy.
+- `POST /api/v1/guard` — Standalone stateless policy/injection/secret/PII inspection endpoint.
+- `POST /api/v1/mcp` — Streamable HTTP MCP Server (`2025-03-26`) exposing 5 tools:
+  - `agentgate_check_action`
+  - `agentgate_check_budget` (strictly allowlisted non-secret response fields)
+  - `agentgate_redact_pii`
+  - `agentgate_verify_prompt`
+  - `agentgate_scan_secret`
+- `GET /api/health` — Live service health check and metadata.
+- `GET /api/badge/[agent_id]` — Dynamic SVG protection badge for opted-in public slugs only (`ag_live_*` rejected by default).
+
+## Security & Architecture Guarantees
+
+1. **Zero LLM key storage:** Provider API keys live strictly in request memory and are never written to Postgres, logs, or webhooks.
+2. **Cross-provider credential isolation:** Fallback routing never forwards primary provider BYOK credentials to a different provider or custom base URL.
+3. **SSRF protection:** Server-side host & DNS validation blocks loopback, RFC1918 private subnets, link-local metadata endpoints (`169.254.169.254`), IPv4-mapped IPv6 (`[::ffff:...]`), `[::]`, and wildcard loopback domains (`localtest.me`, `*.nip.io`).
+4. **Public trust slug separation:** Public `/trust/[slug]` and `/api/badge/[slug]` pages default to private (`is_public_trust = false`) and refuse raw `ag_live_*` keys unless explicitly overridden.
+5. **Deterministic checks:** Secret scanning, PII redaction, custom regex rules (with ReDoS length guards), and prompt-injection checks (including Base64 payload decoding) run with sub-millisecond deterministic rules inside the request pipeline — not opaque black-box LLM judges.
+6. **Human-in-the-loop approvals:** High-risk mutating tools (`delete_`, `refund_`, `transfer_`, `drop_table`) or deny-by-default violations pause in Pending Approvals instead of firing silently.
+
+## Client-Side No-Login Tools (`/tools`)
+
+All 9 utilities run 100% client-side in the browser (no signup required):
+1. Loop Cost Calculator
+2. Prompt Hardener
+3. PII & Secret Scrubber
+4. MCP Schema Auditor
+5. Prompt Injection & Base64 Tester
+6. Custom Regex Guard Tester
+7. LLM Token Pricing Matrix
+8. Agent Risk Score Quiz
+9. Code & `.env` Security Scanner
+
+## Honest Limits & Disclosures
+
+- Core software is MIT-licensed and `$0` to self-host or run within **Vercel Hobby** and **Supabase Free** quotas.
+- Homepage playground `loop` preset is **simulated** client-side.
+- The zero-dependency CLI (`node cli/agentgate.mjs`) and unpacked MV3 Chrome extension (`chrome-extension/`) live in the repository and are not yet published to npm or the Chrome Web Store.
+- Security checks are deterministic regex/pattern guards (sub-millisecond on typical payloads), not infallible ML classifiers — always combine with least-privilege API keys and provider-side spend limits.
+
+## Canonical Routes
+
+- Home: `https://killlatch.vercel.app/`
+- Tools: `https://killlatch.vercel.app/tools`
+- Docs: `https://killlatch.vercel.app/docs`
+- Security: `https://killlatch.vercel.app/security`
+- Free Stack: `https://killlatch.vercel.app/free`
+- Pricing: `https://killlatch.vercel.app/pricing`
+- Compare vs Enterprise: `https://killlatch.vercel.app/compare/killlatch-vs-enterprise`
+- Guide: `https://killlatch.vercel.app/guide`
+- Changelog: `https://killlatch.vercel.app/changelog`
+- Status: `https://killlatch.vercel.app/status`
+- Privacy: `https://killlatch.vercel.app/privacy`
+- Terms: `https://killlatch.vercel.app/terms`
+- Integration Guides: `/protect/openai`, `/protect/groq`, `/protect/openrouter`, `/protect/deepseek`, `/protect/langchain`, `/protect/crewai`, `/protect/autogen`, `/protect/vercel-ai-sdk`, `/protect/mcp`

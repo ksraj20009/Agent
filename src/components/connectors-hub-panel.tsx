@@ -39,11 +39,11 @@ export function ConnectorsHubPanel({
 
   const agent = agents.find((a) => a.id === selectedAgentId) ?? agents[0] ?? null;
   const spec = CONNECTOR_SPECS.find((c) => c.id === connectorId) ?? CONNECTOR_SPECS[0];
-  const baseUrl = origin || "https://your-agentwall-app.vercel.app";
+  const baseUrl = origin || "https://killlatch.vercel.app";
   const agentKey = agent?.agent_key ?? "ag_live_YOUR_AGENT_ID";
   const code = spec.buildCode(baseUrl, agentKey, agent?.default_model ?? "gpt-4o-mini");
 
-  const badgeMarkdown = `[![Protected by AgentWall](${baseUrl}/api/badge?label=AgentWall&status=PROTECTED)](${baseUrl}/security)`;
+  const badgeMarkdown = `[![Protected by KillLatch](${baseUrl}/api/badge?label=KillLatch&status=PROTECTED)](${baseUrl}/security)`;
   const [importing, setImporting] = useState(false);
 
   async function copy(text: string, key: string) {
@@ -86,8 +86,8 @@ export function ConnectorsHubPanel({
         ok: res.ok && toolsCount > 0,
         latencyMs: Math.round(performance.now() - t0),
         toolsCount,
-        shieldHeader: res.headers.get("x-agentwall-shield") ?? "ACTIVE",
-        safeModeHeader: res.headers.get("x-agentwall-safe-mode") ?? "HUMAN-IN-LOOP-BYOK",
+        shieldHeader: res.headers.get("x-killlatch-shield") ?? "ACTIVE",
+        safeModeHeader: res.headers.get("x-killlatch-safe-mode") ?? "HUMAN-IN-LOOP-BYOK",
       });
       onNotify("mint", `MCP Server live! ${toolsCount} firewall tools responding.`);
     } catch {
@@ -120,7 +120,7 @@ export function ConnectorsHubPanel({
       congestion_mode: a.congestion_mode,
     }));
     downloadFile(
-      "agentwall-policies-backup.json",
+      "killlatch-policies-backup.json",
       JSON.stringify({ exported_at: new Date().toISOString(), agents: safeExport }, null, 2)
     );
   }
@@ -281,8 +281,8 @@ export function ConnectorsHubPanel({
             </h3>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/api/badge?label=AgentWall&status=PROTECTED"
-              alt="AgentWall Protected badge"
+              src="/api/badge?label=KillLatch&status=PROTECTED"
+              alt="KillLatch Protected badge"
               width={160}
               height={24}
             />
@@ -293,7 +293,7 @@ export function ConnectorsHubPanel({
           <button
             type="button"
             onClick={() => copy(badgeMarkdown, "badge")}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-brand/45 bg-brand/12 hover:bg-orange-100 px-3.5 py-2 text-xs font-bold text-brand cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand/35 bg-brand/10 hover:bg-brand/20 px-3.5 py-2 text-xs font-medium text-brand cursor-pointer"
           >
             {copiedKey === "badge" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             Copy Badge Markdown

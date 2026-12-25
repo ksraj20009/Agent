@@ -30,6 +30,7 @@ import {
   redactPiiDeep,
 } from "./security-shields";
 import { dispatchAlertWebhooks } from "./webhooks";
+import { assertSafeResolvedUrl } from "./ssrf-server";
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB
 
@@ -183,7 +184,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 401,
       code: "AGENTGATE_MISSING_AGENT_ID",
       protocol,
-      message: "Missing required x-agentgate-id header. Copy your integration snippet from AgentGate.",
+      message: "Missing required x-agentgate-id header. Copy your integration snippet from KillLatch.",
       spendUsd: 0,
       latencyMs: Date.now() - startedAt,
       requestId,
@@ -196,7 +197,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 413,
       code: "AGENTGATE_PAYLOAD_TOO_LARGE",
       protocol,
-      message: "Request body exceeds AgentGate's 2 MB limit.",
+      message: "Request body exceeds KillLatch's 2 MB limit.",
       spendUsd: 0,
       latencyMs: Date.now() - startedAt,
       requestId,
@@ -223,7 +224,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 413,
       code: "AGENTGATE_PAYLOAD_TOO_LARGE",
       protocol,
-      message: "Request body exceeds AgentGate's 2 MB limit.",
+      message: "Request body exceeds KillLatch's 2 MB limit.",
       spendUsd: 0,
       latencyMs: Date.now() - startedAt,
       requestId,
@@ -304,7 +305,7 @@ export async function handleUniversalLlmProxy(params: {
 
   if (!preflight.allowed) {
     const code = preflight.code ?? "AGENTGATE_BLOCKED";
-    const msg = preflight.message ?? "Request blocked by AgentGate Firewall.";
+    const msg = preflight.message ?? "Request blocked by KillLatch Firewall.";
 
     void dispatchAlertWebhooks(preflight.webhooks, {
       event: code,
@@ -367,7 +368,7 @@ export async function handleUniversalLlmProxy(params: {
           httpStatus: 403,
           latencyMs: Date.now() - startedAt,
           requestSummary: { ...redactedReqSummary, secret_type: secretHit.type, excerpt: secretHit.excerpt },
-          responseSummary: { blocked_by: "AgentGate-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED", secret_type: secretHit.type },
+          responseSummary: { blocked_by: "KillLatch-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED", secret_type: secretHit.type },
         }).catch(() => {});
 
         void dispatchAlertWebhooks(preflight.webhooks, {
@@ -422,7 +423,7 @@ export async function handleUniversalLlmProxy(params: {
           latencyMs: Date.now() - startedAt,
           requestSummary: summary,
           responseSummary: {
-            blocked_by: "AgentGate-Firewall",
+            blocked_by: "KillLatch-Firewall",
             rule: "AGENTGATE_INJECTION_DETECTED",
             pattern: injection.patternId,
             label: injection.label,
@@ -477,7 +478,7 @@ export async function handleUniversalLlmProxy(params: {
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
         requestSummary: { ...redactedReqSummary, custom_rule: r.name, excerpt: truncateSafe(customRuleHit.excerpt, 100) },
-        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: "HOLD" },
+        responseSummary: { blocked_by: "KillLatch-Firewall", rule: r.name, action: "HOLD" },
         holdMatchedRule: r.name,
         holdDirection: "incoming",
         holdToolName: null,
@@ -508,7 +509,7 @@ export async function handleUniversalLlmProxy(params: {
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
         requestSummary: { ...redactedReqSummary, custom_rule: r.name, excerpt: truncateSafe(customRuleHit.excerpt, 100) },
-        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: "BLOCK" },
+        responseSummary: { blocked_by: "KillLatch-Firewall", rule: r.name, action: "BLOCK" },
       }).catch(() => {});
 
       return buildBlockedResponse({
@@ -546,7 +547,7 @@ export async function handleUniversalLlmProxy(params: {
         latencyMs: Date.now() - startedAt,
         requestSummary: heldSummary,
         responseSummary: {
-          blocked_by: "AgentGate-Firewall",
+          blocked_by: "KillLatch-Firewall",
           rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
           matched_rule: incomingMatch.matchedRule,
           direction: "incoming",
@@ -599,7 +600,7 @@ export async function handleUniversalLlmProxy(params: {
       code: "AGENTGATE_MISSING_UPSTREAM_KEY",
       protocol,
       message:
-        "Missing upstream LLM API key header. AgentGate is BYOK and never stores your API key.",
+        "Missing upstream LLM API key header. KillLatch is BYOK and never stores your API key.",
       spendUsd: currentSpend,
       savedUsd,
       hourlySpendUsd: hourlySpend,
@@ -710,7 +711,18 @@ export async function handleUniversalLlmProxy(params: {
     ...upstreamAuth.headers,
   };
   if (provider === "openrouter") {
-    forwardHeaders["X-Title"] = "AgentGate Firewall Proxy";
+    forwardHeaders["X-Title"] = "KillLatch Firewall Proxy";
+  }
+
+  const targetCheck = await assertSafeResolvedUrl(targetUrl);
+  if (!targetCheck.ok) {
+    return buildBlockedResponse({
+      httpStatus: 400,
+      code: "AGENTGATE_SSRF_BLOCKED",
+      protocol,
+      message: targetCheck.error,
+      spendUsd: currentSpend,
+    });
   }
 
   let upstreamRes: Response | null = null;
@@ -729,9 +741,15 @@ export async function handleUniversalLlmProxy(params: {
     lastFetchError = err instanceof Error ? truncateSafe(err.message, 200) : "Upstream fetch failed";
   }
 
-  // Step f: Automatic Fallback Provider Routing on network error, 429, or 5xx
+  // Step f: Automatic Fallback Routing on network error, 429, or 5xx.
+  // Security (H3): Never forward primary provider BYOK API keys to a different
+  // third-party provider or custom fallback host.
+  const sameProviderFallback =
+    preflight.fallback_provider === provider &&
+    (!preflight.fallback_base_url || preflight.fallback_base_url === preflight.upstream_base_url);
   const shouldFallback =
     Boolean(preflight.fallback_provider) &&
+    sameProviderFallback &&
     (!upstreamRes || upstreamRes.status === 429 || upstreamRes.status >= 500);
 
   if (shouldFallback && preflight.fallback_provider) {
@@ -748,23 +766,26 @@ export async function handleUniversalLlmProxy(params: {
       const fbUrl = upstreamAuth.queryAppend
         ? `${fbResolved.endpoint}${fbResolved.endpoint.includes("?") ? "&" : "?"}${upstreamAuth.queryAppend}`
         : fbResolved.endpoint;
-      try {
-        const fbRes = await fetch(fbUrl, {
-          method: "POST",
-          headers: forwardHeaders,
-          body: JSON.stringify(fbPayload),
-          redirect: "manual",
-          signal: AbortSignal.timeout(45_000),
-        });
-        if (fbRes.ok || !upstreamRes) {
-          upstreamRes = fbRes;
-          activeModel = fbModel;
-          fallbackUsed = true;
-          lastFetchError = null;
-        }
-      } catch (fbErr) {
-        if (!upstreamRes) {
-          lastFetchError = fbErr instanceof Error ? truncateSafe(fbErr.message, 200) : "Fallback fetch failed";
+      const fbCheck = await assertSafeResolvedUrl(fbUrl);
+      if (fbCheck.ok) {
+        try {
+          const fbRes = await fetch(fbUrl, {
+            method: "POST",
+            headers: forwardHeaders,
+            body: JSON.stringify(fbPayload),
+            redirect: "manual",
+            signal: AbortSignal.timeout(45_000),
+          });
+          if (fbRes.ok || !upstreamRes) {
+            upstreamRes = fbRes;
+            activeModel = fbModel;
+            fallbackUsed = true;
+            lastFetchError = null;
+          }
+        } catch (fbErr) {
+          if (!upstreamRes) {
+            lastFetchError = fbErr instanceof Error ? truncateSafe(fbErr.message, 200) : "Fallback fetch failed";
+          }
         }
       }
     }
@@ -820,7 +841,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 502,
       code: "AGENTGATE_UPSTREAM_REDIRECT_BLOCKED",
       protocol,
-      message: "Upstream returned a redirect, which AgentGate blocks for security.",
+      message: "Upstream returned a redirect, which KillLatch blocks for security.",
       spendUsd: currentSpend,
       savedUsd,
       hourlySpendUsd: hourlySpend,
@@ -992,7 +1013,7 @@ export async function handleUniversalLlmProxy(params: {
                 matched_tool: hit.toolName,
               },
               responseSummary: {
-                blocked_by: "AgentGate-Firewall",
+                blocked_by: "KillLatch-Firewall",
                 rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
                 stream_aborted: true,
               },
@@ -1003,10 +1024,10 @@ export async function handleUniversalLlmProxy(params: {
 
             const sseError = JSON.stringify({
               error: {
-                message: `Stream halted by AgentGate: outgoing output matched blocked rule "${hit.rule}".`,
+                message: `Stream halted by KillLatch: outgoing output matched blocked rule "${hit.rule}".`,
                 type: "agentgate_firewall_error",
                 code: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-                protected_by: "AgentGate-Firewall",
+                protected_by: "KillLatch-Firewall",
                 status: "BLOCKED",
                 approval_id: recorded.approval_id ?? null,
               },
@@ -1116,7 +1137,7 @@ export async function handleUniversalLlmProxy(params: {
         },
         responseSummary: {
           ...buildResponseSummary(responseJson),
-          blocked_by: "AgentGate-Firewall",
+          blocked_by: "KillLatch-Firewall",
           rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
         },
         holdMatchedRule: outgoingMatch.matchedRule,

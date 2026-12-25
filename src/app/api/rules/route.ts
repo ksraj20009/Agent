@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createRuleSchema } from "@/lib/validation";
 import { logAuditEvent } from "@/lib/audit";
+import { validateSafeRegexPattern } from "@/lib/security-shields";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,7 +17,10 @@ export async function GET() {
     .order("created_at", { ascending: false })
     .limit(100);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("[KillLatch] rules GET error:", error.message);
+    return NextResponse.json({ error: "Unable to load rules." }, { status: 500 });
+  }
   return NextResponse.json({ rules: data ?? [] });
 }
 
@@ -33,10 +37,9 @@ export async function POST(request: Request) {
 
   const d = parsed.data;
   if (d.is_regex) {
-    try {
-      new RegExp(d.pattern, "i");
-    } catch {
-      return NextResponse.json({ error: "Invalid regular expression syntax." }, { status: 400 });
+    const regexCheck = validateSafeRegexPattern(d.pattern);
+    if (!regexCheck.ok) {
+      return NextResponse.json({ error: regexCheck.error }, { status: 400 });
     }
   }
 
@@ -54,7 +57,10 @@ export async function POST(request: Request) {
     .select("*")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("[KillLatch] rules POST error:", error.message);
+    return NextResponse.json({ error: "Unable to create rule." }, { status: 500 });
+  }
 
   await logAuditEvent(supabase, {
     userId: user.id,
@@ -86,7 +92,10 @@ export async function PATCH(request: Request) {
     .select("*")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 404 });
+  if (error) {
+    console.error("[KillLatch] rules PATCH error:", error.message);
+    return NextResponse.json({ error: "Rule not found." }, { status: 404 });
+  }
   return NextResponse.json({ rule: data });
 }
 

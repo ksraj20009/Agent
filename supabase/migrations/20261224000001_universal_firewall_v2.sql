@@ -1,5 +1,5 @@
 -- Mirror of applied Supabase migration: universal_firewall_v2
--- Project: agentgate (olnfjpghncsvkcmgkbsm)
+-- Project: agentgate (<YOUR_SUPABASE_PROJECT_REF>)
 -- Features: 14 LLM providers, hourly burn-rate congestion caps, custom pricing overrides,
 --           allowlist tools, PII redaction, prompt injection guard, alert_webhooks,
 --           policy_templates, immutable audit_events, protocol tracking, RLS on all 10 tables.

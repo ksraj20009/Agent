@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       // non-blocking
     }
     return applyAuthFirewallHeaders(
-      NextResponse.json({ ok: true, protected_by: "AgentGate-Firewall" }),
+      NextResponse.json({ ok: true, protected_by: "KillLatch-Firewall" }),
       "ALLOWED",
       "AUTH_LOGIN_SUCCESS"
     );
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       code: verdict.code,
       message: verdict.message,
       remaining: verdict.remaining,
-      protected_by: "AgentGate-Firewall",
+      protected_by: "KillLatch-Firewall",
     },
     { status: verdict.httpStatus }
   );

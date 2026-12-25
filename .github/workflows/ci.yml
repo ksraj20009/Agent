@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Security Tests & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SITE_URL: https://killlatch.vercel.app
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder-ci.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key-ci-only
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Run standalone security regression tests
+        run: |
+          if [ -f scripts/test-security-hardening.mjs ]; then
+            npm run test:security
+          else
+            echo "::notice::scripts/test-security-hardening.mjs not present on this ref yet — skipping."
+          fi
+
+      - name: Production build check
+        run: npm run build
+
+  hygiene:
+    name: Repo Hygiene & Secret Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Ensure .agents metadata is not tracked
+        run: |
+          if git ls-files .agents | grep -q .; then
+            echo "::error::Internal .agents/ metadata must NEVER be tracked in git!"
+            exit 1
+          fi
+          echo "OK: .agents/ is not tracked."
+
+      - name: Validate JSON manifests
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const file of ["package.json", "server.json", "vercel.json", "railway.json"]) {
+              if (!fs.existsSync(file)) continue;
+              JSON.parse(fs.readFileSync(file, "utf8"));
+              console.log("OK JSON:", file);
+            }
+          '
+
+      - name: Scan tracked text files for real secret prefixes
+        run: |
+          node -e '
+            const cp = require("child_process");
+            const fs = require("fs");
+            const files = cp.execSync("git ls-files", { encoding: "utf8" })
+              .trim()
+              .split("\n")
+              .filter((f) => f && !/\.(png|jpg|jpeg|webp|zip|webm|ico|lock)$/i.test(f) && f !== "package-lock.json" && f !== ".github/workflows/ci.yml");
+            const secretChecks = [
+              { name: "Supabase secret key", re: /\bsb_secret_[A-Za-z0-9_-]{12,}\b/ },
+              { name: "Supabase publishable key", re: /\bsb_publishable_[A-Za-z0-9_-]{12,}\b/ },
+              { name: "Service role JWT assignment", re: /SUPABASE_SERVICE_ROLE_KEY\s*=\s*eyJ[A-Za-z0-9._-]{20,}/ },
+              { name: "Private key block", re: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/ }
+            ];
+            const runtimeLegacyUrl = /https:\/\/agentwall\.vercel\.app/;
+            let failed = false;
+            for (const f of files) {
+              if (!fs.existsSync(f)) continue;
+              const stat = fs.statSync(f);
+              if (!stat.isFile() || stat.size > 2_000_000) continue;
+              const content = fs.readFileSync(f, "utf8");
+              for (const c of secretChecks) {
+                if (c.re.test(content)) {
+                  console.error(`::error file=${f}::Matched forbidden pattern: ${c.name}`);
+                  failed = true;
+                }
+              }
+              if (!f.startsWith("docs/launch-kit/") && runtimeLegacyUrl.test(content)) {
+                console.error(`::error file=${f}::Contains retired agentwall.vercel.app URL (redirects to competitor)`);
+                failed = true;
+              }
+            }
+            if (failed) process.exit(1);
+            console.log(`OK: Scanned ${files.length} tracked files with zero forbidden patterns.`);
+          '
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high

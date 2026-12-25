@@ -1,0 +1,39 @@
+# KillLatch
+
+> Lightweight runtime firewall, kill-switch, budget cap, inline PII redactor, secret leak blocker, exact response cache, and Streamable HTTP MCP server for AI agents. $0 core stack with memory-only BYOK pass-through (zero LLM API keys stored).
+
+Live deployment: https://killlatch.vercel.app
+(Configure `NEXT_PUBLIC_SITE_URL` when deploying under your custom or new Vercel domain.)
+
+## Core Capabilities
+
+- **Kill Switch (HTTP 403):** Freeze individual agents or the entire fleet before upstream LLM tokens are billed.
+- **Runaway Loop & Spend Caps (HTTP 429):** Enforce per-minute RPM, hourly velocity, and hard daily USD caps.
+- **Secret Leak Blocker (HTTP 403):** Deterministic regex scanning blocks exposed OpenAI, Anthropic, GitHub, AWS, Google, Stripe, Slack, and Supabase keys in transit.
+- **Inline PII Redactor:** Masks emails, phone numbers, credit cards, SSNs, Aadhaar, and PAN before reaching external providers.
+- **Exact Response Cache:** SHA-256 deterministic prompt caching with $0 upstream token cost on cache hits.
+- **Human-in-the-Loop Approvals:** Freezes high-risk mutating tool calls (`delete_`, `refund_`, `transfer_`, `drop_table`) pending operator review.
+- **Streamable HTTP MCP Server:** Endpoint `/api/v1/mcp` exposing firewall guard, budget, redaction, prompt verification, and secret scanning tools (wire-compatible `agentgate_*` tool names and `x-agentgate-id` header).
+
+## Key Pages
+
+- [Home & Live Firewall Playground](/): Interactive no-login payload inspector and overview (`loop` preset is simulated client-side).
+- [Free AI Security Tools Hub](/tools): 9 client-side browser tools (Loop Cost Calculator, Prompt Hardener, PII & Secret Scrubber, MCP Schema Auditor, Injection & Base64 Tester, Regex Tester, LLM Pricing, Risk Score Quiz, Code & Env Scan).
+- [1-Line Integration Docs](/docs): Setup guides for OpenAI SDK, Python, cURL, LangChain, CrewAI, AutoGen, Vercel AI SDK, Groq, OpenRouter, DeepSeek, and MCP.
+- [Security & Trust Center](/security): Inline guardrail toggles, custom regex rule builder, branded headers, and architecture guarantees.
+- [Free Architecture](/free): Why BYOK pass-through runs at $0 software cost (bounded by your Vercel/Supabase Hobby quotas).
+- [Compare vs Enterprise](/compare/killlatch-vs-enterprise): Feature and cost breakdown.
+- [System Status](/status): Live health and protocol metadata.
+- [Full AI Context](/llms-full.txt): Complete technical summary for LLM and coding-agent discovery.
+
+## Integration Guides
+
+- [OpenAI](/protect/openai)
+- [Groq](/protect/groq)
+- [OpenRouter](/protect/openrouter)
+- [DeepSeek](/protect/deepseek)
+- [LangChain](/protect/langchain)
+- [CrewAI](/protect/crewai)
+- [AutoGen](/protect/autogen)
+- [Vercel AI SDK](/protect/vercel-ai-sdk)
+- [MCP](/protect/mcp)

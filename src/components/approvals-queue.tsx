@@ -61,7 +61,7 @@ export function ApprovalsQueue({
           <h2 className="text-lg font-bold text-ink flex items-center gap-2">
             High-Risk Tool Approval Queue
             {pendingCount > 0 && (
-              <span className="inline-flex items-center rounded-full bg-amber-100 border border-amber/45 px-2.5 py-0.5 text-xs font-mono font-bold text-amber">
+              <span className="inline-flex items-center rounded-full bg-amber/15 border border-amber/35 px-2.5 py-0.5 text-xs font-mono font-semibold text-amber">
                 {pendingCount} held
               </span>
             )}
@@ -74,14 +74,16 @@ export function ApprovalsQueue({
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-subtle p-1 border border-line self-start">
+        <div className="inline-flex rounded-lg bg-subtle p-1 border border-line self-start">
           {(["PENDING", "ALL"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
               onClick={() => setFilter(mode)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                filter === mode ? "bg-violet text-white" : "text-ink-muted hover:text-white"
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+                filter === mode
+                  ? "bg-surface text-ink border border-line"
+                  : "text-ink-muted hover:text-ink border border-transparent"
               }`}
             >
               {mode === "PENDING" ? `Pending (${pendingCount})` : `History (${approvals.length})`}
@@ -103,7 +105,7 @@ export function ApprovalsQueue({
             {filter === "PENDING" ? "Zero held actions right now" : "No approval events yet"}
           </p>
           <p className="text-xs text-ink-muted max-w-md mx-auto">
-            Try the “Simulate Unauthorized Refund Tool Call” button in the Test Firewall tab to watch AgentGate intercept and queue a live call here.
+            Try the “Simulate Unauthorized Refund Tool Call” button in the Test Firewall tab to watch KillLatch intercept and queue a live call here.
           </p>
         </div>
       ) : (
@@ -135,12 +137,12 @@ export function ApprovalsQueue({
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider border ${
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider border ${
                           item.status === "PENDING"
-                            ? "bg-amber-100 border-amber/45 text-amber"
+                            ? "bg-amber/15 border-amber/35 text-amber"
                             : item.status === "APPROVED"
-                            ? "bg-mint/12 border-mint/45 text-mint"
-                            : "bg-crimson/12 border-crimson/50 text-crimson"
+                            ? "bg-mint/12 border-mint/35 text-mint"
+                            : "bg-crimson/12 border-crimson/40 text-crimson"
                         }`}
                       >
                         {item.status === "PENDING" ? "HELD_FOR_APPROVAL" : item.status}
@@ -160,7 +162,7 @@ export function ApprovalsQueue({
                     </div>
 
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <h3 className="text-sm sm:text-base font-bold text-ink">
+                      <h3 className="text-sm sm:text-base font-semibold text-ink">
                         {item.agent_name}
                       </h3>
                       <code className="text-xs font-mono text-amber">
@@ -189,7 +191,7 @@ export function ApprovalsQueue({
                         type="button"
                         disabled={isBusy}
                         onClick={() => decide(item.id, "REJECTED")}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-crimson/50 bg-crimson/12 hover:bg-crimson/25 disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-[#ffbac6] transition cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-crimson/40 bg-crimson/10 hover:bg-crimson/20 disabled:opacity-50 px-3 py-1.5 text-xs font-medium text-crimson transition cursor-pointer"
                       >
                         {isBusy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -202,7 +204,7 @@ export function ApprovalsQueue({
                         type="button"
                         disabled={isBusy}
                         onClick={() => decide(item.id, "APPROVED")}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-3 py-1.5 text-xs font-medium text-white transition cursor-pointer"
                       >
                         {isBusy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

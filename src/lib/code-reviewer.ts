@@ -254,7 +254,7 @@ export function runCodeReview(
       : `Score ${score}/100 (Grade ${grade}): ${findings.length} finding(s) — ${criticalCount} critical, ${highCount} high, ${mediumCount} medium, ${lowCount} low.`;
 
   const markdownReport = [
-    `## AgentWall Code Review — ${title}`,
+    `## KillLatch Code Review — ${title}`,
     `**Score:** ${score}/100 (Grade **${grade}**) · **Language:** \`${language}\``,
     "",
     findings.length === 0
@@ -271,7 +271,7 @@ export function runCodeReview(
     findings.length === 0
       ? `Review this ${language} code ("${title}") for subtle logic bugs, race conditions, and edge cases.`
       : [
-          `Fix ALL AgentWall Code Review findings below in "${title}" (${language}) with minimal, clean edits and zero placeholders:`,
+          `Fix ALL KillLatch Code Review findings below in "${title}" (${language}) with minimal, clean edits and zero placeholders:`,
           ...findings
             .slice(0, 12)
             .map((f) => `- [${f.severity}] Line ${f.line}: ${f.title} — ${f.fix}`),

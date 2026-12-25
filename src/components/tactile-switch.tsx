@@ -18,7 +18,7 @@ export function TactileSwitch({
   return (
     <label
       htmlFor={id}
-      className="inline-flex items-center justify-center min-w-[48px] min-h-[44px] cursor-pointer select-none"
+      className="inline-flex items-center justify-center min-w-[42px] min-h-[36px] cursor-pointer select-none shrink-0"
     >
       <input
         id={id}

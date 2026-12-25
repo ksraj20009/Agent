@@ -1,7 +1,7 @@
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata = {
-  title: "Privacy Policy — AgentWall",
+  title: "Privacy Policy — KillLatch",
   description: "Plain-English privacy policy covering zero API key storage, Supabase RLS, PII scrubbing, and Chrome Extension MV3 local-only storage.",
 };
 
@@ -11,9 +11,9 @@ export default function PrivacyPage() {
       <SiteHeader />
       <main className="flex-1 mx-auto w-full max-w-4xl safe-x py-10 space-y-6 safe-bottom">
         <div className="space-y-2">
-          <div className="text-[11px] font-mono font-bold uppercase text-brand">Effective Date: December 24, 2026</div>
+          <div className="text-[11px] font-mono font-bold uppercase text-brand">Effective Date: December 25, 2026</div>
           <h1 className="text-3xl sm:text-4xl font-black text-ink">Privacy Policy</h1>
-          <p className="text-sm text-ink-muted">Plain-English explanation of what AgentWall collects, what it never touches, and how you control your data.</p>
+          <p className="text-sm text-ink-muted">Plain-English explanation of what KillLatch collects, what it never touches, and how you control your data.</p>
         </div>
 
         <article className="glass-card rounded-3xl p-6 sm:p-8 space-y-5 text-sm text-ink-muted leading-relaxed">
@@ -33,18 +33,18 @@ export default function PrivacyPage() {
               <li>Your email address (Supabase Auth session cookies).</li>
               <li>Agent profiles, rate limits, USD budgets, blocked-tool rules, webhook URLs, and policy templates.</li>
               <li>Request telemetry (status, model, token counts, estimated USD cost, latency, and redacted summaries).</li>
-              <li>Optional Context Vault notes, prompt history, goal queues, and redacted CodeWall review reports.</li>
+              <li>Optional Context Vault notes, prompt history, goal queues, and redacted code review reports.</li>
             </ul>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-extrabold text-ink">3. Data Deletion &amp; Portability</h2>
-            <p>You can delete any agent, prompt, goal, or code review directly in the dashboard at any time. Deleting your account in Supabase cascades and permanently removes all rows across all 14 tables. You can export your ledger (CSV/JSON) and agent policies (JSON) anytime.</p>
+            <p>You can delete any agent, prompt, goal, or code review directly in the dashboard at any time. Deleting your account in Supabase cascades and permanently removes all rows across all workspace tables. You can export your ledger (CSV/JSON) and agent policies (JSON) anytime.</p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-extrabold text-ink">4. Self-Hosting</h2>
-            <p>When you deploy your own copy of AgentWall on Vercel + Supabase, you are the sole data controller and no telemetry is sent back to AgentWall&apos;s author.</p>
+            <p>When you deploy your own copy of KillLatch on Vercel + Supabase, you are the sole data controller and no telemetry is sent back to KillLatch&apos;s author.</p>
           </section>
         </article>
       </main>

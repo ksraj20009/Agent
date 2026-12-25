@@ -147,7 +147,7 @@ export function CompareLabPanel({
         setResult({
           source: `LIVE POST /api/v1/guard (${activeAgent.name})`,
           httpStatus: `HTTP ${res.status} · ${data.allowed ? "ALLOWED" : "BLOCKED / HELD"}`,
-          headers: `X-Protected-By: ${res.headers.get("x-protected-by") ?? "AgentGate-Firewall"} | X-AgentWall-Shield: ${res.headers.get("x-agentwall-shield") ?? "BLOCKED"}`,
+          headers: `X-Protected-By: ${res.headers.get("x-protected-by") ?? "KillLatch-Firewall"} | X-KillLatch-Shield: ${res.headers.get("x-killlatch-shield") ?? "BLOCKED"}`,
           output: JSON.stringify(data, null, 2),
           savedUsd: scenario.withoutCostUsd,
         });
@@ -156,7 +156,7 @@ export function CompareLabPanel({
         setResult({
           source: "SIMULATED GUARD (Create an agent for live DB hold)",
           httpStatus: "HTTP 403 · AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-          headers: "X-Protected-By: AgentGate-Firewall | X-AgentWall-Shield: BLOCKED",
+          headers: "X-Protected-By: KillLatch-Firewall | X-KillLatch-Shield: BLOCKED",
           output: JSON.stringify(
             {
               allowed: false,
@@ -176,7 +176,7 @@ export function CompareLabPanel({
         setResult({
           source: "LIVE CodeWall Static Engine (0 API keys)",
           httpStatus: `BLOCKED · Grade ${rv.grade} (${rv.score}/100)`,
-          headers: "X-AgentWall-Safe-Mode: HUMAN-IN-LOOP-BYOK | Local Scan",
+          headers: "X-KillLatch-Safe-Mode: HUMAN-IN-LOOP-BYOK | Local Scan",
           output: `${rv.summary}\n\n${rv.findings.map((f) => `[${f.severity}] L${f.line}: ${f.title}`).join("\n")}\n\nRedacted preview:\n${rv.redactedPreview}`,
           savedUsd: scenario.withoutCostUsd,
         });
@@ -198,7 +198,7 @@ export function CompareLabPanel({
         setResult({
           source: "LIVE Context Engine (0 API keys · ToS-Safe)",
           httpStatus: `ENHANCED · Score ${enh.qualityScore}/100 · ${enh.piiRedactedCount} scrubbed`,
-          headers: "X-AgentWall-Safe-Mode: HUMAN-IN-LOOP-BYOK | Never Auto-Submits",
+          headers: "X-KillLatch-Safe-Mode: HUMAN-IN-LOOP-BYOK | Never Auto-Submits",
           output: enh.enhancedPrompt,
           savedUsd: scenario.withoutCostUsd,
         });
@@ -213,7 +213,7 @@ export function CompareLabPanel({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold text-ink">
-            Without vs. With AgentWall Connector
+            Without vs. With KillLatch Connector
           </h1>
           <p className="text-xs sm:text-sm text-ink-muted">
             See exactly how Antigravity, Claude Code, OpenCode, ChatGPT, Gemini &amp; Perplexity behave with and without the shield.
@@ -288,7 +288,7 @@ export function CompareLabPanel({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-mono font-black uppercase text-mint">
               <CheckCircle2 className="w-4 h-4" />
-              With AgentWall
+              With KillLatch
             </span>
             <span className="rounded-full bg-emerald-600 text-white px-2.5 py-0.5 text-[10px] font-mono font-bold">
               {result ? result.httpStatus : "READY"}
@@ -315,7 +315,7 @@ export function CompareLabPanel({
               <ShieldCheck className="w-8 h-8 text-emerald-600 mx-auto" />
               <div className="text-sm font-bold text-ink">{scenario.withActionLabel}</div>
               <p className="text-xs text-ink-subtle">
-                Tap <strong>Run Live Comparison</strong> to execute this flow against AgentWall now.
+                Tap <strong>Run Live Comparison</strong> to execute this flow against KillLatch now.
               </p>
               <span className="inline-flex items-center gap-1 text-xs font-bold text-brand">
                 {activeAgent ? `Uses live agent: ${activeAgent.name}` : "Runs local + simulated guard"}

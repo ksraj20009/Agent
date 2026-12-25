@@ -322,7 +322,7 @@ export function enhancePromptWithContext(
       }`,
     ];
     if (contextLines.length > 0) {
-      sections.push(`### Persistent Context (AgentWall Vault)\n${contextLines.join("\n")}`);
+      sections.push(`### Persistent Context (KillLatch Vault)\n${contextLines.join("\n")}`);
     }
     if (recentMemory.length > 0) {
       sections.push(
