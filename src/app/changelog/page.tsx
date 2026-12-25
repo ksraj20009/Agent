@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "Changelog — AgentGate",
-  description: "Public changelog of shipped AgentGate shields, pages, and free AI security tools.",
+  title: "Changelog — AgentWall",
+  description: "Public changelog of shipped AgentWall shields, pages, and free AI security tools.",
 };
 
 const RELEASES = [

@@ -10,7 +10,7 @@ import {
 
 const bodySchema = z.object({
   email: z.string().max(300),
-  action: z.enum(["signin", "signup", "magic"]).default("signin"),
+  action: z.enum(["signin", "signup", "magic", "otp", "reset", "resend"]).default("signin"),
   event: z.enum(["preflight", "login_success"]).optional().default("preflight"),
 });
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       // non-blocking
     }
     return applyAuthFirewallHeaders(
-      NextResponse.json({ ok: true, protected_by: "AgentGate-Firewall" }),
+      NextResponse.json({ ok: true, brand: "AgentWall", protected_by: "AgentWall-Firewall" }),
       "ALLOWED",
       "AUTH_LOGIN_SUCCESS"
     );
@@ -65,7 +65,8 @@ export async function POST(request: Request) {
       code: verdict.code,
       message: verdict.message,
       remaining: verdict.remaining,
-      protected_by: "AgentGate-Firewall",
+      brand: "AgentWall",
+      protected_by: "AgentWall-Firewall",
     },
     { status: verdict.httpStatus }
   );

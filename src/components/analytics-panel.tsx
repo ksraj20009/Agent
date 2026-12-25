@@ -144,7 +144,7 @@ export function AnalyticsPanel({
             />
           </div>
           <p className="text-[11px] text-ink-subtle">
-            $0 AgentGate LLM markup — pure BYOK cost tracking.
+            $0 AgentWall LLM markup — pure BYOK cost tracking.
           </p>
         </div>
 

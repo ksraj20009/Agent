@@ -9,7 +9,7 @@ import { dispatchAlertWebhooks } from "@/lib/webhooks";
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentGate-Firewall" },
+    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentWall-Firewall" },
   });
 }
 
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       httpStatus: preflight.http_status ?? 403,
       code,
       protocol: "rest_guard",
-      message: preflight.message ?? "Action blocked by AgentGate.",
+      message: preflight.message ?? "Action blocked by AgentWall.",
       spendUsd: spend,
       hourlySpendUsd: hourlySpend,
       agentName: preflight.agent_name,
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
         requestSummary: { tool_name: toolName, injection_label: inj.label },
-        responseSummary: { blocked_by: "AgentGate-Firewall", pattern: inj.patternId },
+        responseSummary: { blocked_by: "AgentWall-Firewall", pattern: inj.patternId },
       }).catch(() => {});
 
       void dispatchAlertWebhooks(preflight.webhooks, {
@@ -165,7 +165,7 @@ export async function POST(request: Request) {
         reason: match.reason,
         arguments_preview: truncateSafe(argsText, 200),
       },
-      responseSummary: { blocked_by: "AgentGate-Firewall", rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL" },
+      responseSummary: { blocked_by: "AgentWall-Firewall", rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL" },
       holdMatchedRule: match.matchedRule,
       holdDirection: "incoming",
       holdToolName: match.toolName,
@@ -221,7 +221,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       allowed: true,
-      protected_by: "AgentGate-Firewall",
+      protected_by: "AgentWall-Firewall",
       protocol: "rest_guard",
       agent_name: preflight.agent_name,
       tool_name: toolName,

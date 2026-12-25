@@ -31,7 +31,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
-  const protectedPrefixes = ["/dashboard", "/agents", "/approvals", "/ledger"];
+  const protectedPrefixes = ["/dashboard", "/agents", "/workflows", "/approvals", "/ledger"];
   const isProtected = protectedPrefixes.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
@@ -41,7 +41,8 @@ export async function proxy(request: NextRequest) {
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
     const redirectRes = NextResponse.redirect(loginUrl);
-    redirectRes.headers.set("X-Protected-By", "AgentGate-Firewall");
+    redirectRes.headers.set("X-Protected-By", "AgentWall-Firewall");
+    redirectRes.headers.set("X-AgentWall-Auth-Firewall", "REDIRECT_UNAUTH");
     redirectRes.headers.set("X-AgentGate-Auth-Firewall", "REDIRECT_UNAUTH");
     return redirectRes;
   }
@@ -53,7 +54,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(dashUrl);
   }
 
-  supabaseResponse.headers.set("X-Protected-By", "AgentGate-Firewall");
+  supabaseResponse.headers.set("X-Protected-By", "AgentWall-Firewall");
+  supabaseResponse.headers.set("X-AgentWall-Auth-Firewall", "ACTIVE");
   supabaseResponse.headers.set("X-AgentGate-Auth-Firewall", "ACTIVE");
   return supabaseResponse;
 }

@@ -6,6 +6,8 @@ const attempts = new Map<string, number[]>();
 const WINDOW_MS = 5 * 60 * 1000; // 5 minutes
 const MAX_ATTEMPTS = 10;
 
+export type AuthFirewallAction = "signin" | "signup" | "magic" | "otp" | "reset" | "resend";
+
 const AUTH_INJECTION_PATTERNS: RegExp[] = [
   /('|"|;|\-\-)\s*(?:or|and|union|drop|select|delete|insert)\b/i,
   /<script\b|javascript:|onerror\s*=|onload\s*=/i,
@@ -21,7 +23,7 @@ export function extractClientIp(request: Request): string {
 export function checkAuthFirewall(params: {
   ip: string;
   email: string;
-  action: "signin" | "signup" | "magic";
+  action: AuthFirewallAction;
 }): {
   allowed: boolean;
   httpStatus: number;
@@ -68,7 +70,7 @@ export function checkAuthFirewall(params: {
       allowed: false,
       httpStatus: 429,
       code: "AGENTGATE_AUTH_RATE_LIMITED",
-      message: `Too many ${params.action} attempts. Firewall paused this address for ${retryAfter}s.`,
+      message: `Too many ${params.action} attempts. AgentWall Auth Firewall paused this address for ${retryAfter}s.`,
       remaining: 0,
       retryAfterSeconds: retryAfter,
     };
@@ -90,17 +92,26 @@ export function checkAuthFirewall(params: {
     allowed: true,
     httpStatus: 200,
     code: "AGENTGATE_AUTH_ALLOWED",
-    message: "Auth request cleared by AgentGate Auth Firewall.",
+    message: "Auth request cleared by AgentWall Auth Firewall.",
     remaining: Math.max(0, MAX_ATTEMPTS - recent.length),
   };
 }
 
-export function applyAuthFirewallHeaders(response: NextResponse, status: "ALLOWED" | "BLOCKED", rule?: string, retryAfter?: number) {
-  response.headers.set("X-Protected-By", "AgentGate-Firewall");
+export function applyAuthFirewallHeaders(
+  response: NextResponse,
+  status: "ALLOWED" | "BLOCKED",
+  rule?: string,
+  retryAfter?: number
+) {
+  response.headers.set("X-Protected-By", "AgentWall-Firewall");
+  response.headers.set("X-AgentWall-Auth-Firewall", status);
   response.headers.set("X-AgentGate-Auth-Firewall", status);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  if (rule) response.headers.set("X-AgentGate-Rule", rule);
+  if (rule) {
+    response.headers.set("X-AgentWall-Rule", rule);
+    response.headers.set("X-AgentGate-Rule", rule);
+  }
   if (retryAfter && retryAfter > 0) response.headers.set("Retry-After", String(retryAfter));
   return response;
 }

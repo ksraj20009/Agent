@@ -103,7 +103,7 @@ export function ApprovalsQueue({
             {filter === "PENDING" ? "Zero held actions right now" : "No approval events yet"}
           </p>
           <p className="text-xs text-ink-muted max-w-md mx-auto">
-            Try the “Simulate Unauthorized Refund Tool Call” button in the Test Firewall tab to watch AgentGate intercept and queue a live call here.
+            Try the “Simulate Unauthorized Refund Tool Call” button in the Test Firewall tab to watch AgentWall intercept and queue a live call here.
           </p>
         </div>
       ) : (

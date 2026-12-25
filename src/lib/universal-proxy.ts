@@ -177,13 +177,16 @@ export async function handleUniversalLlmProxy(params: {
   const startedAt = Date.now();
   const requestId = `ag_req_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
 
-  const agentKey = request.headers.get("x-agentgate-id")?.trim() ?? "";
+  const agentKey =
+    request.headers.get("x-agentwall-id")?.trim() ||
+    request.headers.get("x-agentgate-id")?.trim() ||
+    "";
   if (!agentKey) {
     return buildBlockedResponse({
       httpStatus: 401,
       code: "AGENTGATE_MISSING_AGENT_ID",
       protocol,
-      message: "Missing required x-agentgate-id header. Copy your integration snippet from AgentGate.",
+      message: "Missing required x-agentwall-id (or x-agentgate-id) header. Copy your integration snippet from AgentWall.",
       spendUsd: 0,
       latencyMs: Date.now() - startedAt,
       requestId,
@@ -196,7 +199,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 413,
       code: "AGENTGATE_PAYLOAD_TOO_LARGE",
       protocol,
-      message: "Request body exceeds AgentGate's 2 MB limit.",
+      message: "Request body exceeds AgentWall's 2 MB limit.",
       spendUsd: 0,
       latencyMs: Date.now() - startedAt,
       requestId,
@@ -223,7 +226,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 413,
       code: "AGENTGATE_PAYLOAD_TOO_LARGE",
       protocol,
-      message: "Request body exceeds AgentGate's 2 MB limit.",
+      message: "Request body exceeds AgentWall's 2 MB limit.",
       spendUsd: 0,
       latencyMs: Date.now() - startedAt,
       requestId,
@@ -304,7 +307,7 @@ export async function handleUniversalLlmProxy(params: {
 
   if (!preflight.allowed) {
     const code = preflight.code ?? "AGENTGATE_BLOCKED";
-    const msg = preflight.message ?? "Request blocked by AgentGate Firewall.";
+    const msg = preflight.message ?? "Request blocked by AgentWall Firewall.";
 
     void dispatchAlertWebhooks(preflight.webhooks, {
       event: code,
@@ -367,7 +370,7 @@ export async function handleUniversalLlmProxy(params: {
           httpStatus: 403,
           latencyMs: Date.now() - startedAt,
           requestSummary: { ...redactedReqSummary, secret_type: secretHit.type, excerpt: secretHit.excerpt },
-          responseSummary: { blocked_by: "AgentGate-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED", secret_type: secretHit.type },
+          responseSummary: { blocked_by: "AgentWall-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED", secret_type: secretHit.type },
         }).catch(() => {});
 
         void dispatchAlertWebhooks(preflight.webhooks, {
@@ -422,7 +425,7 @@ export async function handleUniversalLlmProxy(params: {
           latencyMs: Date.now() - startedAt,
           requestSummary: summary,
           responseSummary: {
-            blocked_by: "AgentGate-Firewall",
+            blocked_by: "AgentWall-Firewall",
             rule: "AGENTGATE_INJECTION_DETECTED",
             pattern: injection.patternId,
             label: injection.label,
@@ -477,7 +480,7 @@ export async function handleUniversalLlmProxy(params: {
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
         requestSummary: { ...redactedReqSummary, custom_rule: r.name, excerpt: truncateSafe(customRuleHit.excerpt, 100) },
-        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: "HOLD" },
+        responseSummary: { blocked_by: "AgentWall-Firewall", rule: r.name, action: "HOLD" },
         holdMatchedRule: r.name,
         holdDirection: "incoming",
         holdToolName: null,
@@ -508,7 +511,7 @@ export async function handleUniversalLlmProxy(params: {
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
         requestSummary: { ...redactedReqSummary, custom_rule: r.name, excerpt: truncateSafe(customRuleHit.excerpt, 100) },
-        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: "BLOCK" },
+        responseSummary: { blocked_by: "AgentWall-Firewall", rule: r.name, action: "BLOCK" },
       }).catch(() => {});
 
       return buildBlockedResponse({
@@ -546,7 +549,7 @@ export async function handleUniversalLlmProxy(params: {
         latencyMs: Date.now() - startedAt,
         requestSummary: heldSummary,
         responseSummary: {
-          blocked_by: "AgentGate-Firewall",
+          blocked_by: "AgentWall-Firewall",
           rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
           matched_rule: incomingMatch.matchedRule,
           direction: "incoming",
@@ -599,7 +602,7 @@ export async function handleUniversalLlmProxy(params: {
       code: "AGENTGATE_MISSING_UPSTREAM_KEY",
       protocol,
       message:
-        "Missing upstream LLM API key header. AgentGate is BYOK and never stores your API key.",
+        "Missing upstream LLM API key header. AgentWall is BYOK and never stores your API key.",
       spendUsd: currentSpend,
       savedUsd,
       hourlySpendUsd: hourlySpend,
@@ -710,7 +713,7 @@ export async function handleUniversalLlmProxy(params: {
     ...upstreamAuth.headers,
   };
   if (provider === "openrouter") {
-    forwardHeaders["X-Title"] = "AgentGate Firewall Proxy";
+    forwardHeaders["X-Title"] = "AgentWall Firewall Proxy";
   }
 
   let upstreamRes: Response | null = null;
@@ -820,7 +823,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 502,
       code: "AGENTGATE_UPSTREAM_REDIRECT_BLOCKED",
       protocol,
-      message: "Upstream returned a redirect, which AgentGate blocks for security.",
+      message: "Upstream returned a redirect, which AgentWall blocks for security.",
       spendUsd: currentSpend,
       savedUsd,
       hourlySpendUsd: hourlySpend,
@@ -992,7 +995,7 @@ export async function handleUniversalLlmProxy(params: {
                 matched_tool: hit.toolName,
               },
               responseSummary: {
-                blocked_by: "AgentGate-Firewall",
+                blocked_by: "AgentWall-Firewall",
                 rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
                 stream_aborted: true,
               },
@@ -1003,10 +1006,10 @@ export async function handleUniversalLlmProxy(params: {
 
             const sseError = JSON.stringify({
               error: {
-                message: `Stream halted by AgentGate: outgoing output matched blocked rule "${hit.rule}".`,
+                message: `Stream halted by AgentWall: outgoing output matched blocked rule "${hit.rule}".`,
                 type: "agentgate_firewall_error",
                 code: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-                protected_by: "AgentGate-Firewall",
+                protected_by: "AgentWall-Firewall",
                 status: "BLOCKED",
                 approval_id: recorded.approval_id ?? null,
               },
@@ -1116,7 +1119,7 @@ export async function handleUniversalLlmProxy(params: {
         },
         responseSummary: {
           ...buildResponseSummary(responseJson),
-          blocked_by: "AgentGate-Firewall",
+          blocked_by: "AgentWall-Firewall",
           rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
         },
         holdMatchedRule: outgoingMatch.matchedRule,

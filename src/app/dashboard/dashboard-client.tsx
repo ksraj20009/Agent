@@ -473,7 +473,7 @@ export function DashboardClient({
                     <span className={`beacon-ring absolute inline-flex h-full w-full rounded-full ${masterKill ? "bg-crimson" : "bg-brand"}`} />
                     <span className={`relative inline-flex h-2 w-2 rounded-full ${masterKill ? "bg-crimson" : "bg-brand"}`} />
                   </span>
-                  {masterKill ? "Kill Active" : "AgentGate Active"}
+                  {masterKill ? "Kill Active" : "AgentWall Active"}
                 </span>
               </div>
               <p className="text-[11px] font-mono text-ink-subtle truncate max-w-[160px] sm:max-w-xs">
@@ -653,7 +653,7 @@ export function DashboardClient({
         />
 
         {/* Scrollable Single-Row 10-Tab Bar */}
-        <div role="tablist" aria-label="AgentGate dashboard sections" className="flex items-center gap-0.5 sm:gap-1 border-b border-line overflow-x-auto ag-tablist">
+        <div role="tablist" aria-label="AgentWall dashboard sections" className="flex items-center gap-0.5 sm:gap-1 border-b border-line overflow-x-auto ag-tablist">
           {(
             [
               { id: "agents", shortLabel: `Agents (${agents.length})`, label: `Agents (${agents.length})`, icon: Cpu },

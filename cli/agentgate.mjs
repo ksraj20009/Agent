@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AgentGate CLI (Zero Dependencies · Node 18+)
+ * AgentWall CLI (Zero Dependencies · Node 18+)
  * Commands:
  *   agentgate status [--url <url>] [--id <agent_key>]
  *   agentgate scan <file-or-text>
@@ -74,7 +74,7 @@ function scanLocal(text) {
 
 async function main() {
   if (cmd === "help" || cmd === "--help" || cmd === "-h") {
-    console.log(`AgentGate CLI v6.0 — Zero-Dependency AI Agent Firewall CLI
+    console.log(`AgentWall CLI v6.0 — Zero-Dependency AI Agent Firewall CLI
 
 Usage:
   agentgate status [--url <url>] [--id <ag_live_...>]
@@ -186,6 +186,6 @@ Defaults:
 }
 
 main().catch((err) => {
-  console.error("AgentGate CLI error:", err.message || err);
+  console.error("AgentWall CLI error:", err.message || err);
   process.exit(1);
 });

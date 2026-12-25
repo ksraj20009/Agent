@@ -51,13 +51,13 @@ export function SnippetModal({
   const snippets: Record<SnippetLang, { title: string; code: string; note: string }> = {
     mcp: {
       title: "Antigravity / Cursor / Claude Desktop (MCP Firewall)",
-      note: "Add this inside mcp_config.json. Any AI agent calls agentgate_check_action BEFORE executing shell commands, refunds, DB drops, or external writes.",
+      note: "Add this inside mcp_config.json. Any AI agent calls agentgate_check_action BEFORE executing shell commands, refunds, DB drops, or external writes. (Legacy x-agentgate-id also accepted.)",
       code: `{
   "mcpServers": {
-    "agentgate-firewall": {
+    "agentwall-firewall": {
       "url": "${baseUrl}/mcp",
       "headers": {
-        "x-agentgate-id": "${agent.agent_key}"
+        "x-agentwall-id": "${agent.agent_key}"
       }
     }
   }
@@ -71,7 +71,7 @@ export function SnippetModal({
 const client = new OpenAI({
   apiKey: process.env.LLM_API_KEY, // ${keyPlaceholder} (never stored)
   baseURL: "${baseUrl}",
-  defaultHeaders: { "x-agentgate-id": "${agent.agent_key}" },
+  defaultHeaders: { "x-agentwall-id": "${agent.agent_key}" },
 });
 
 const res = await client.chat.completions.create({
@@ -81,7 +81,7 @@ const res = await client.chat.completions.create({
     },
     responses: {
       title: "OpenAI Responses API / Agents SDK / Codex",
-      note: "Route next-gen Responses API agent loops through AgentGate.",
+      note: "Route next-gen Responses API agent loops through AgentWall.",
       code: `import OpenAI from "openai";
 
 const client = new OpenAI({
@@ -109,7 +109,7 @@ const anthropic = new Anthropic({
 const msg = await anthropic.messages.create({
   model: "claude-sonnet-4-20250514",
   max_tokens: 512,
-  messages: [{ role: "user", content: "Hello Claude via AgentGate!" }],
+  messages: [{ role: "user", content: "Hello Claude via AgentWall!" }],
 });`,
     },
     gemini: {
@@ -120,7 +120,7 @@ const msg = await anthropic.messages.create({
   -H "x-goog-api-key: $GEMINI_API_KEY" \\
   -H "x-agentgate-id: ${agent.agent_key}" \\
   -d '{
-    "contents": [{"parts": [{"text": "Hello Gemini via AgentGate!"}]}]
+    "contents": [{"parts": [{"text": "Hello Gemini via AgentWall!"}]}]
   }'`,
     },
     guard: {
@@ -139,7 +139,7 @@ check = requests.post(
     },
 )
 if check.status_code != 200:
-    raise RuntimeError(f"Blocked by AgentGate: {check.json()['error']['code']}")`,
+    raise RuntimeError(f"Blocked by AgentWall: {check.json()['error']['code']}")`,
     },
     curl: {
       title: "cURL Quick Test",
@@ -150,7 +150,7 @@ if check.status_code != 200:
   -H "x-agentgate-id: ${agent.agent_key}" \\
   -d '{
     "model": "${agent.default_model}",
-    "messages": [{"role": "user", "content": "Ping through AgentGate"}]
+    "messages": [{"role": "user", "content": "Ping through AgentWall"}]
   }'`,
     },
   };

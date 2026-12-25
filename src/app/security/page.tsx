@@ -4,7 +4,7 @@ import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { SecurityGuardrailsClient } from "@/components/security-guardrails-client";
 
 export const metadata = {
-  title: "Inline Guardrails & Security Center — AgentGate",
+  title: "Inline Guardrails & Security Center — AgentWall",
   description: "Live per-agent PII redactor, secret leak blocker, injection shield, custom regex rule builder, 16-table Supabase RLS, and zero-key-storage proof.",
 };
 
@@ -79,7 +79,7 @@ export default function SecurityPage() {
               </thead>
               <tbody className="divide-y divide-line text-ink-muted">
                 {[
-                  ["X-Protected-By", "AgentGate-Firewall", "Confirms request traversed the runtime firewall."],
+                  ["X-Protected-By", "AgentWall-Firewall", "Confirms request traversed the runtime firewall."],
                   ["X-AgentGate-Status", "ALLOWED | BLOCKED | CACHED", "Real-time enforcement decision."],
                   ["X-AgentGate-Saved-USD", "0.024000", "Cumulative USD saved from blocks and cache hits."],
                   ["X-AgentGate-Cache", "HIT | MISS | BYPASS", "SHA-256 deterministic response cache state."],

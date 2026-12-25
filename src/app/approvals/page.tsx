@@ -32,7 +32,7 @@ async function ApprovalsLoader() {
 
   return (
     <ApprovalsPageClient
-      userEmail={user.email ?? "operator@agentgate"}
+      userEmail={user.email ?? "operator@agentwall"}
       initialMasterKill={Boolean(settingsRes.data?.master_kill_switch)}
       initialApprovals={(approvalsRes.data ?? []) as PendingApproval[]}
       initialAgents={initialAgents}

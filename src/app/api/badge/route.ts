@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=300",
-      "X-Protected-By": "AgentGate-Firewall",
+      "X-Protected-By": "AgentWall-Firewall",
     },
   });
 }

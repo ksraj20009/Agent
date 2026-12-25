@@ -3,7 +3,7 @@ import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { ToolsHub } from "@/components/tools-hub";
 
 export const metadata: Metadata = {
-  title: "Free AI Security Tools Hub — AgentGate",
+  title: "Free AI Security Tools Hub — AgentWall",
   description: "100% free client-side AI security mini-tools: Loop Cost Calculator, System Prompt Hardener, PII & Secret Scrubber, MCP Schema Validator, Injection & Base64 Tester, Regex Tester, Pricing Comparator & Risk Quiz.",
 };
 
@@ -20,7 +20,7 @@ export default function ToolsPage() {
             Free AI Security Tools Hub
           </h1>
           <p className="text-sm sm:text-base text-ink-muted">
-            Instant client-side calculators, scrubbers, validators, and red-team testers powered by AgentGate&apos;s real regex firewall engines.
+            Instant client-side calculators, scrubbers, validators, and red-team testers powered by AgentWall&apos;s real regex firewall engines.
           </p>
         </div>
         <ToolsHub />

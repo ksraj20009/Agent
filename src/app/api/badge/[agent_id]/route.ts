@@ -13,7 +13,7 @@ export async function GET(
   const { agent_id } = await context.params;
   let statusText = "PROTECTED";
   let isDanger = false;
-  let label = "Protected by AgentGate";
+  let label = "Protected by AgentWall";
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -55,7 +55,7 @@ export async function GET(
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=120",
-      "X-Protected-By": "AgentGate-Firewall",
+      "X-Protected-By": "AgentWall-Firewall",
     },
   });
 }

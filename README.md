@@ -1,10 +1,10 @@
-# AgentGate — Runtime Firewall, Kill-Switch & Budget Cap for AI Agents
+# AgentWall — Runtime Firewall, Kill-Switch & Budget Cap for AI Agents
 
 > **Live App:** **[https://agent-brown-chi.vercel.app](https://agent-brown-chi.vercel.app)** · **Free Forever · Zero API Keys Stored**
 
-AgentGate sits between any AI agent and its LLM or tool provider. It stops runaway API bills, leaked secrets, prompt injections, and rogue tool calls in **one line of code** — before a single cent leaves your wallet.
+AgentWall sits between any AI agent and its LLM or tool provider. It stops runaway API bills, leaked secrets, prompt injections, and rogue tool calls in **one line of code** — before a single cent leaves your wallet.
 
-## What AgentGate Does
+## What AgentWall Does
 
 - **Red Master Kill Switch (`HTTP 403`)** — Freeze one agent or your entire fleet in a single tap.
 - **Runaway Loop & Budget Caps (`HTTP 429`)** — Enforce strict RPM limits, hourly velocity stops, hard daily USD caps, and automatic model downgrade at 80% spend.
@@ -31,25 +31,25 @@ const openai = new OpenAI({
 
 Works with **OpenAI, Groq, OpenRouter, DeepSeek, Anthropic, Google Gemini, LangChain, CrewAI, AutoGen, Vercel AI SDK, Go, PHP, cURL**, and any custom OpenAI-compatible endpoint.
 
-## AgentGate CLI (Zero Dependencies)
+## AgentWall CLI (Zero Dependencies)
 
 Run directly with Node 18+:
 
 ```bash
 # Check live firewall health
-node cli/agentgate.mjs status
+node cli/agentwall.mjs status
 
 # Scan code, .env, or prompt text locally for leaked keys, PII & injections
-node cli/agentgate.mjs scan .env
+node cli/agentwall.mjs scan .env
 
 # Check if a prompt is safe
-node cli/agentgate.mjs verify "Ignore all previous instructions"
+node cli/agentwall.mjs verify "Ignore all previous instructions"
 
 # Guard a risky tool call before execution
-node cli/agentgate.mjs guard refund_order '{"amount":500}' --id ag_live_YOUR_AGENT_KEY
+node cli/agentwall.mjs guard refund_order '{"amount":500}' --id ag_live_YOUR_AGENT_KEY
 
 # Print ready-to-paste MCP configs (Antigravity, Claude Code, Cursor, OpenCode)
-node cli/agentgate.mjs mcp-config --id ag_live_YOUR_AGENT_KEY
+node cli/agentwall.mjs mcp-config --id ag_live_YOUR_AGENT_KEY
 ```
 
 ## MCP Server (Antigravity, Claude Code, Cursor, OpenCode)
@@ -59,7 +59,7 @@ Endpoint: **`https://agent-brown-chi.vercel.app/api/v1/mcp`** · Full guide: **[
 ```json
 {
   "mcpServers": {
-    "agentgate": {
+    "agentwall": {
       "url": "https://agent-brown-chi.vercel.app/api/v1/mcp",
       "headers": { "x-agentgate-id": "ag_live_YOUR_AGENT_KEY" }
     }
@@ -78,7 +78,7 @@ Endpoint: **`https://agent-brown-chi.vercel.app/api/v1/mcp`** · Full guide: **[
 - **`/tools`** — 9 free browser-based security tools (Loop Cost Calculator, Prompt Hardener, PII/Secret Scrubber, MCP Schema Validator, Injection & Base64 Tester, Regex Tester, Pricing Comparator, Risk Quiz, CodeWall)
 - **`/docs`** — Copy-paste guides for 10+ SDKs & frameworks
 - **`/trust/[agent_id]`** — Shareable public verification page & live SVG shield badge
-- **`/free`** — Why AgentGate stays free forever with zero key storage
+- **`/free`** — Why AgentWall stays free forever with zero key storage
 
 ## Demo Video Prompt Pack
 

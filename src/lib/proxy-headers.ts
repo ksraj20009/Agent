@@ -24,36 +24,79 @@ export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "Content-Type, Authorization, x-agentgate-id, x-api-key, x-goog-api-key, x-user-id, anthropic-version, anthropic-beta",
+    "Content-Type, Authorization, x-agentwall-id, x-agentgate-id, x-api-key, x-goog-api-key, x-user-id, anthropic-version, anthropic-beta",
   "Access-Control-Expose-Headers":
-    "X-Protected-By, X-AgentGate-Status, X-AgentGate-Spend-USD, X-AgentGate-Saved-USD, X-AgentGate-Hourly-Spend-USD, X-AgentGate-Protocol, X-AgentGate-Rule, X-AgentGate-Agent, X-AgentGate-Latency-Ms, X-AgentGate-Request-Id, X-AgentGate-PII-Redacted, X-AgentGate-Cache, X-AgentGate-Fallback, X-RateLimit-Limit, X-RateLimit-Remaining, Retry-After",
+    "X-Protected-By, X-AgentWall-Status, X-AgentWall-Spend-USD, X-AgentWall-Saved-USD, X-AgentWall-Hourly-Spend-USD, X-AgentWall-Protocol, X-AgentWall-Rule, X-AgentWall-Agent, X-AgentWall-Latency-Ms, X-AgentWall-Request-Id, X-AgentWall-PII-Redacted, X-AgentWall-Cache, X-AgentWall-Fallback, X-AgentWall-Shield, X-AgentWall-Safe-Mode, X-AgentGate-Status, X-AgentGate-Spend-USD, X-AgentGate-Saved-USD, X-AgentGate-Hourly-Spend-USD, X-AgentGate-Protocol, X-AgentGate-Rule, X-AgentGate-Agent, X-AgentGate-Latency-Ms, X-AgentGate-Request-Id, X-AgentGate-PII-Redacted, X-AgentGate-Cache, X-AgentGate-Fallback, X-RateLimit-Limit, X-RateLimit-Remaining, Retry-After",
 };
 
 export function buildAgentGateHeaders(opts: AgentGateHeaderOptions): Headers {
   const headers = new Headers(CORS_HEADERS);
-  headers.set("X-Protected-By", "AgentGate-Firewall");
+  const spendStr = Math.max(0, opts.spendUsd || 0).toFixed(6);
+  const savedStr = Math.max(0, opts.savedUsd || 0).toFixed(6);
+
+  // Canonical AgentWall headers
+  headers.set("X-Protected-By", "AgentWall-Firewall");
   headers.set("X-AgentWall-Shield", opts.status === "BLOCKED" ? "BLOCKED" : "ACTIVE");
   headers.set("X-AgentWall-Safe-Mode", "HUMAN-IN-LOOP-BYOK");
+  headers.set("X-AgentWall-Status", opts.status);
+  headers.set("X-AgentWall-Spend-USD", spendStr);
+  headers.set("X-AgentWall-Saved-USD", savedStr);
+
+  // Silent backwards-compatible AgentWall aliases
+  headers.set("X-AgentGate-Legacy-Alias", "AgentGate-Firewall");
   headers.set("X-AgentGate-Status", opts.status);
-  headers.set("X-AgentGate-Spend-USD", Math.max(0, opts.spendUsd || 0).toFixed(6));
-  headers.set("X-AgentGate-Saved-USD", Math.max(0, opts.savedUsd || 0).toFixed(6));
+  headers.set("X-AgentGate-Spend-USD", spendStr);
+  headers.set("X-AgentGate-Saved-USD", savedStr);
   headers.set("Cache-Control", "no-store, max-age=0");
 
   if (typeof opts.hourlySpendUsd === "number") {
-    headers.set("X-AgentGate-Hourly-Spend-USD", Math.max(0, opts.hourlySpendUsd).toFixed(6));
+    const hourlyStr = Math.max(0, opts.hourlySpendUsd).toFixed(6);
+    headers.set("X-AgentWall-Hourly-Spend-USD", hourlyStr);
+    headers.set("X-AgentGate-Hourly-Spend-USD", hourlyStr);
   }
-  if (opts.protocol) headers.set("X-AgentGate-Protocol", opts.protocol);
-  if (opts.ruleCode) headers.set("X-AgentGate-Rule", opts.ruleCode);
-  if (opts.agentName) headers.set("X-AgentGate-Agent", opts.agentName.replace(/[^\x20-\x7E]/g, "").slice(0, 60));
-  if (typeof opts.latencyMs === "number") headers.set("X-AgentGate-Latency-Ms", String(Math.max(0, Math.round(opts.latencyMs))));
-  if (opts.requestId) headers.set("X-AgentGate-Request-Id", opts.requestId);
+  if (opts.protocol) {
+    headers.set("X-AgentWall-Protocol", opts.protocol);
+    headers.set("X-AgentGate-Protocol", opts.protocol);
+  }
+  if (opts.ruleCode) {
+    headers.set("X-AgentWall-Rule", opts.ruleCode);
+    headers.set("X-AgentGate-Rule", opts.ruleCode);
+  }
+  if (opts.agentName) {
+    const cleanName = opts.agentName.replace(/[^\x20-\x7E]/g, "").slice(0, 60);
+    headers.set("X-AgentWall-Agent", cleanName);
+    headers.set("X-AgentGate-Agent", cleanName);
+  }
+  if (typeof opts.latencyMs === "number") {
+    const msStr = String(Math.max(0, Math.round(opts.latencyMs)));
+    headers.set("X-AgentWall-Latency-Ms", msStr);
+    headers.set("X-AgentGate-Latency-Ms", msStr);
+  }
+  if (opts.requestId) {
+    headers.set("X-AgentWall-Request-Id", opts.requestId);
+    headers.set("X-AgentGate-Request-Id", opts.requestId);
+  }
   if (typeof opts.rateLimitLimit === "number") headers.set("X-RateLimit-Limit", String(Math.max(0, opts.rateLimitLimit)));
   if (typeof opts.rateLimitRemaining === "number") headers.set("X-RateLimit-Remaining", String(Math.max(0, opts.rateLimitRemaining)));
-  if (typeof opts.piiRedactedCount === "number" && opts.piiRedactedCount > 0) headers.set("X-AgentGate-PII-Redacted", String(opts.piiRedactedCount));
-  if (opts.cacheStatus) headers.set("X-AgentGate-Cache", opts.cacheStatus);
-  if (opts.fallbackUsed) headers.set("X-AgentGate-Fallback", "true");
-  if (opts.shadowBlocked) headers.set("X-AgentGate-Shadow-Rule", opts.shadowBlocked);
-  if (typeof opts.retryAfterSeconds === "number" && opts.retryAfterSeconds > 0) headers.set("Retry-After", String(Math.ceil(opts.retryAfterSeconds)));
+  if (typeof opts.piiRedactedCount === "number" && opts.piiRedactedCount > 0) {
+    headers.set("X-AgentWall-PII-Redacted", String(opts.piiRedactedCount));
+    headers.set("X-AgentGate-PII-Redacted", String(opts.piiRedactedCount));
+  }
+  if (opts.cacheStatus) {
+    headers.set("X-AgentWall-Cache", opts.cacheStatus);
+    headers.set("X-AgentGate-Cache", opts.cacheStatus);
+  }
+  if (opts.fallbackUsed) {
+    headers.set("X-AgentWall-Fallback", "true");
+    headers.set("X-AgentGate-Fallback", "true");
+  }
+  if (opts.shadowBlocked) {
+    headers.set("X-AgentWall-Shadow-Rule", opts.shadowBlocked);
+    headers.set("X-AgentGate-Shadow-Rule", opts.shadowBlocked);
+  }
+  if (typeof opts.retryAfterSeconds === "number" && opts.retryAfterSeconds > 0) {
+    headers.set("Retry-After", String(Math.ceil(opts.retryAfterSeconds)));
+  }
 
   return headers;
 }
@@ -93,9 +136,10 @@ export function buildBlockedResponse(params: {
     {
       error: {
         message: params.message,
-        type: "agentgate_firewall_error",
+        type: "agentwall_firewall_error",
         code: params.code,
-        protected_by: "AgentGate-Firewall",
+        brand: "AgentWall",
+        protected_by: "AgentWall-Firewall",
         docs_url: `/docs#${params.code.toLowerCase()}`,
         protocol: params.protocol ?? "openai_chat",
         status: "BLOCKED",

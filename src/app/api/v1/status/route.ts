@@ -5,7 +5,7 @@ import { runProxyPreflight } from "@/lib/supabase/proxy-db";
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentGate-Firewall" },
+    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentWall-Firewall" },
   });
 }
 
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json(
     {
-      protected_by: "AgentGate-Firewall",
+      protected_by: "AgentWall-Firewall",
       ...safeStatus,
     },
     {

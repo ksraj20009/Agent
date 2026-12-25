@@ -1,8 +1,9 @@
 {
-  "name": "agentgate",
-  "version": "0.1.0",
+  "name": "agentwall",
+  "version": "7.0.0",
   "private": true,
   "bin": {
+    "agentwall": "./cli/agentwall.mjs",
     "agentgate": "./cli/agentgate.mjs"
   },
   "scripts": {
@@ -10,7 +11,7 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "eslint",
-    "cli": "node cli/agentgate.mjs"
+    "cli": "node cli/agentwall.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

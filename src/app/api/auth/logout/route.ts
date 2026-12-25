@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const res = NextResponse.json({
     ok: true,
     signed_out: true,
-    protected_by: "AgentGate-Firewall",
+    protected_by: "AgentWall-Firewall",
   });
   res.headers.set("Clear-Site-Data", '"cookies", "storage"');
   return applyAuthFirewallHeaders(res, "ALLOWED", "AUTH_LOGOUT");

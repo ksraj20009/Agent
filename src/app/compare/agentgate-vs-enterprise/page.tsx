@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle, ArrowRight } from "lucide-react";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
-  title: "AgentGate vs Enterprise AI Firewalls — Free BYOK Comparison",
+  title: "AgentWall vs Enterprise AI Firewalls — Free BYOK Comparison",
   description: "Why free zero-key-storage BYOK beats $50,000/yr enterprise AI firewall contracts.",
 };
 
@@ -23,7 +23,7 @@ export default function CompareEnterprisePage() {
       <SiteHeader />
       <main className="flex-1 mx-auto max-w-4xl w-full safe-x py-12 space-y-6">
         <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-ink">
-          AgentGate vs <span className="text-brand">Enterprise Firewalls</span>
+          AgentWall vs <span className="text-brand">Enterprise Firewalls</span>
         </h1>
         <p className="text-base text-ink-muted">Why solo founders, indie hackers, and agencies pick $0 BYOK over $50k/yr contracts.</p>
         <div className="glass-card rounded-3xl overflow-x-auto">
@@ -31,7 +31,7 @@ export default function CompareEnterprisePage() {
             <thead>
               <tr className="border-b border-line bg-subtle font-mono text-[11px] uppercase text-ink-subtle">
                 <th className="py-3 px-4">Feature</th>
-                <th className="py-3 px-4 text-brand">AgentGate ($0)</th>
+                <th className="py-3 px-4 text-brand">AgentWall ($0)</th>
                 <th className="py-3 px-4">Enterprise Vendors</th>
               </tr>
             </thead>
@@ -47,7 +47,7 @@ export default function CompareEnterprisePage() {
           </table>
         </div>
         <Link href="/login?mode=signup" className="inline-flex items-center gap-2 rounded-2xl btn-orange px-6 py-3 text-sm font-bold">
-          Switch to Free AgentGate <ArrowRight className="w-4 h-4" />
+          Switch to Free AgentWall <ArrowRight className="w-4 h-4" />
         </Link>
       </main>
       <SiteFooter />

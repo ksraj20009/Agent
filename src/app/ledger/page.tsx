@@ -18,7 +18,7 @@ async function LedgerLoader() {
 
   return (
     <LedgerPageClient
-      userEmail={user.email ?? "operator@agentgate"}
+      userEmail={user.email ?? "operator@agentwall"}
       initialMasterKill={Boolean(settingsRes.data?.master_kill_switch)}
       initialLogs={(logsRes.data ?? []) as RequestLog[]}
       pendingCount={pendingRes.count ?? 0}

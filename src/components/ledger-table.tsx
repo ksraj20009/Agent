@@ -133,11 +133,11 @@ function downloadShareCatchCard(row: RequestLog) {
   // Footer
   ctx.fillStyle = "#9CA3AF";
   ctx.font = "600 18px monospace";
-  ctx.fillText("X-Protected-By: AgentGate-Firewall  ·  $0 Free Forever  ·  BYOK Zero-Key-Storage", 78, 542);
+  ctx.fillText("X-Protected-By: AgentWall-Firewall  ·  $0 Free Forever  ·  BYOK Zero-Key-Storage", 78, 542);
 
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");
-  link.download = `agentgate-catch-${row.id.slice(0, 8)}.png`;
+  link.download = `agentwall-catch-${row.id.slice(0, 8)}.png`;
   link.click();
 }
 
@@ -223,7 +223,7 @@ export function LedgerTable({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `agentgate-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `agentwall-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -233,7 +233,7 @@ export function LedgerTable({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `agentgate-ledger-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `agentwall-ledger-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }

@@ -21,7 +21,7 @@ const MCP_TOOLS = [
   {
     name: "agentgate_check_action",
     description:
-      "Call AgentGate BEFORE executing any risky tool, shell command, payment, refund, database mutation, or external API call. Enforces Kill Switch, RPM congestion cap, hourly/daily USD budget caps, secret-leak blocker, prompt-injection shield (incl. Base64), custom regex rules, deny-by-default allow-list, and approval queue.",
+      "Call AgentWall BEFORE executing any risky tool, shell command, payment, refund, database mutation, or external API call. Enforces Kill Switch, RPM congestion cap, hourly/daily USD budget caps, secret-leak blocker, prompt-injection shield (incl. Base64), custom regex rules, deny-by-default allow-list, and approval queue.",
     inputSchema: {
       type: "object",
       properties: {
@@ -121,7 +121,7 @@ function rpcErr(id: string | number | null | undefined, code: number, message: s
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentGate-Firewall" },
+    headers: { ...CORS_HEADERS, "X-Protected-By": "AgentWall-Firewall" },
   });
 }
 
@@ -131,7 +131,7 @@ export async function GET() {
       name: "agentgate-firewall-mcp",
       transport: "streamable-http",
       protocol_version: "2025-03-26",
-      protected_by: "AgentGate-Firewall",
+      protected_by: "AgentWall-Firewall",
       tools: MCP_TOOLS.map((t) => t.name),
       usage: "Send JSON-RPC 2.0 POST requests with header x-agentgate-id: ag_live_...",
     },
@@ -160,7 +160,7 @@ export async function POST(request: Request) {
     return rpcOk(rpc.id, {
       protocolVersion: "2025-03-26",
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "agentgate-firewall", version: "6.0.0" },
+      serverInfo: { name: "agentwall-firewall", version: "7.0.0" },
     });
   }
 
@@ -325,7 +325,7 @@ export async function POST(request: Request) {
               text: JSON.stringify({
                 allowed: false,
                 code,
-                protected_by: "AgentGate-Firewall",
+                protected_by: "AgentWall-Firewall",
                 message: preflight.message,
                 rpm_remaining: preflight.rpm_remaining ?? 0,
               }),
@@ -352,7 +352,7 @@ export async function POST(request: Request) {
           httpStatus: 403,
           latencyMs: Date.now() - startedAt,
           requestSummary: { mcp_tool: plannedTool, secret_type: secret.type },
-          responseSummary: { blocked_by: "AgentGate-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED" },
+          responseSummary: { blocked_by: "AgentWall-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED" },
         }).catch(() => {});
         return rpcOk(
           rpc.id,
@@ -390,7 +390,7 @@ export async function POST(request: Request) {
           httpStatus: 403,
           latencyMs: Date.now() - startedAt,
           requestSummary: { mcp_tool: plannedTool, injection_label: inj.label },
-          responseSummary: { blocked_by: "AgentGate-Firewall", pattern: inj.patternId },
+          responseSummary: { blocked_by: "AgentWall-Firewall", pattern: inj.patternId },
         }).catch(() => {});
         return rpcOk(
           rpc.id,
@@ -433,7 +433,7 @@ export async function POST(request: Request) {
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
         requestSummary: { mcp_tool: plannedTool, custom_rule: r.name, excerpt: truncateSafe(customHit.excerpt, 100) },
-        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: r.action },
+        responseSummary: { blocked_by: "AgentWall-Firewall", rule: r.name, action: r.action },
         holdMatchedRule: isHold ? r.name : null,
         holdDirection: isHold ? "incoming" : null,
         holdToolName: isHold ? plannedTool || null : null,
@@ -487,7 +487,7 @@ export async function POST(request: Request) {
           reason: match.reason,
         },
         responseSummary: {
-          blocked_by: "AgentGate-Firewall",
+          blocked_by: "AgentWall-Firewall",
           rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
         },
         holdMatchedRule: match.matchedRule,
@@ -548,7 +548,7 @@ export async function POST(request: Request) {
             type: "text",
             text: JSON.stringify({
               allowed: true,
-              protected_by: "AgentGate-Firewall",
+              protected_by: "AgentWall-Firewall",
               tool_name: plannedTool,
               rpm_remaining: preflight.rpm_remaining,
               spend_usd: spend,

@@ -51,10 +51,10 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
         <OctagonAlert className="w-10 h-10 text-amber mx-auto" />
         <h1 className="text-2xl font-black text-ink">Trust Page Private or Not Found</h1>
         <p className="text-sm text-ink-muted max-w-md mx-auto">
-          This AgentGate verification page is either private or does not exist. Owners can enable &ldquo;Public /trust Page&rdquo; in Agent Studio.
+          This AgentWall verification page is either private or does not exist. Owners can enable &ldquo;Public /trust Page&rdquo; in Agent Studio.
         </p>
         <Link href="/" className="inline-flex items-center gap-2 rounded-xl btn-orange px-5 py-2.5 text-xs font-bold">
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to AgentGate
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to AgentWall
         </Link>
       </div>
     );
@@ -76,7 +76,7 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-mono font-bold uppercase ${isFrozen ? "bg-crimson/20 border-crimson/50 text-crimson" : "bg-mint/15 border-mint/45 text-mint"}`}>
             {isFrozen ? <OctagonAlert className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-            {isFrozen ? "Kill Switch Active" : "Protected by AgentGate"}
+            {isFrozen ? "Kill Switch Active" : "Protected by AgentWall"}
           </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/badge/${agentId}`} alt={`Protected badge for ${data.agent_name}`} height={24} />
@@ -84,7 +84,7 @@ async function TrustContent({ params }: { params: Promise<{ agent_id: string }> 
 
         <h1 className="text-3xl sm:text-4xl font-black text-ink">{data.agent_name}</h1>
         <p className="text-sm text-ink-muted max-w-2xl">
-          {data.description || `AI agent guarded in real time by AgentGate's zero-key-storage runtime firewall (${data.provider ?? "LLM"}).`}
+          {data.description || `AI agent guarded in real time by AgentWall's zero-key-storage runtime firewall (${data.provider ?? "LLM"}).`}
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">

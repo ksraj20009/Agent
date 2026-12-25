@@ -6,8 +6,15 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
+  const errorDesc = searchParams.get("error_description") ?? searchParams.get("error");
   const next = searchParams.get("next") ?? "/dashboard";
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+
+  if (errorDesc && !code && !tokenHash) {
+    return NextResponse.redirect(
+      `${origin}/login?error=auth_callback_failed&detail=${encodeURIComponent(errorDesc.slice(0, 180))}`
+    );
+  }
 
   const supabase = await createClient();
 
@@ -16,14 +23,23 @@ export async function GET(request: Request) {
     if (!error) {
       return NextResponse.redirect(`${origin}${safeNext}`);
     }
-  } else if (tokenHash && type) {
+    return NextResponse.redirect(
+      `${origin}/login?error=auth_callback_failed&detail=${encodeURIComponent(error.message.slice(0, 180))}`
+    );
+  }
+
+  if (tokenHash && type) {
+    const validType = type as "magiclink" | "email" | "signup" | "recovery" | "invite" | "email_change";
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: type as "magiclink" | "email" | "signup" | "recovery",
+      type: validType,
     });
     if (!error) {
       return NextResponse.redirect(`${origin}${safeNext}`);
     }
+    return NextResponse.redirect(
+      `${origin}/login?error=auth_callback_failed&detail=${encodeURIComponent(error.message.slice(0, 180))}`
+    );
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);

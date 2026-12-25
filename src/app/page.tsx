@@ -84,29 +84,70 @@ export default function HomePage() {
 
             <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05] text-ink">
               The 100% Free Runtime{" "}
-              <span className="brand-grad-text">Firewall &amp; Kill-Switch</span>{" "}
-              for AI Agents
+              <span className="brand-grad-text">Firewall &amp; Multi-Agent</span>{" "}
+              Studio
             </h1>
 
             <p className="text-base sm:text-lg text-ink-muted max-w-2xl mx-auto leading-relaxed">
-              Sit between any AI agent and OpenAI, Groq, OpenRouter, DeepSeek, Anthropic, Gemini, or MCP. Stop runaway loops, secret leaks, prompt injections, and rogue tool calls in 1 line.
+              Sit between any AI agent and OpenAI, Groq, OpenRouter, DeepSeek, Anthropic, Gemini, or MCP. Run dual-agent workflows, stop runaway loops, secret leaks, prompt injections, and rogue tool calls in 1 line.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link
                 href="/login?mode=signup"
-                className="inline-flex items-center gap-2 rounded-2xl btn-orange px-6 py-3.5 text-sm sm:text-base font-extrabold"
+                className="min-h-11 inline-flex items-center gap-2 rounded-2xl btn-orange px-6 py-3.5 text-sm sm:text-base font-extrabold"
               >
-                Launch Free Firewall
+                Launch Free AgentWall
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
+                href="/workflows"
+                className="min-h-11 inline-flex items-center gap-2 rounded-2xl border border-brand/45 bg-brand/10 hover:bg-brand/20 px-6 py-3.5 text-sm sm:text-base font-bold text-brand transition"
+              >
+                <GitBranch className="w-4 h-4" />
+                Run 2 Agents Now
+              </Link>
+              <Link
                 href="/tools"
-                className="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface hover:border-brand/60 px-6 py-3.5 text-sm sm:text-base font-bold text-ink transition"
+                className="min-h-11 inline-flex items-center gap-2 rounded-2xl border border-line bg-surface hover:border-brand/60 px-6 py-3.5 text-sm sm:text-base font-bold text-ink transition"
               >
                 <Wrench className="w-4 h-4 text-brand" />
-                Open Free Tools Hub
+                Free Tools Hub
               </Link>
+            </div>
+          </div>
+
+          {/* Dual-Agent Firewall Pipeline Diagram */}
+          <div className="glass-card rounded-3xl p-4 sm:p-5 border border-brand/25">
+            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-line">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-brand">
+                Live Architecture · AgentWall v7 Pipeline
+              </span>
+              <span className="text-[10px] font-mono text-mint font-bold uppercase">
+                X-Protected-By: AgentWall-Firewall
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
+              <div className="rounded-2xl border border-line bg-canvas p-3.5 space-y-1">
+                <div className="text-[10px] font-mono uppercase text-ink-subtle">Step 01</div>
+                <div className="text-sm font-black text-ink">Agent A · Builder</div>
+                <p className="text-[11px] text-ink-muted">Drafts code, plan, or tool call prompt.</p>
+              </div>
+              <div className="rounded-2xl border border-brand/50 bg-brand/10 p-3.5 space-y-1 shadow-[0_0_24px_rgba(255,90,31,0.12)]">
+                <div className="text-[10px] font-mono uppercase text-brand font-bold">AgentWall Shield</div>
+                <div className="text-sm font-black text-ink">Inline Inspection</div>
+                <p className="text-[11px] text-ink-muted">Kill Switch · Loop Cap · Secret &amp; PII Scrub.</p>
+              </div>
+              <div className="rounded-2xl border border-line bg-canvas p-3.5 space-y-1">
+                <div className="text-[10px] font-mono uppercase text-ink-subtle">Step 02</div>
+                <div className="text-sm font-black text-ink">Agent B · Reviewer</div>
+                <p className="text-[11px] text-ink-muted">Audits sanitized output in parallel or sequence.</p>
+              </div>
+              <div className="rounded-2xl border border-mint/40 bg-mint/8 p-3.5 space-y-1">
+                <div className="text-[10px] font-mono uppercase text-mint font-bold">Verified Output</div>
+                <div className="text-sm font-black text-ink">Task Monitor &amp; Ledger</div>
+                <p className="text-[11px] text-ink-muted">Full audit trail, tokens, cost &amp; 1-tap approvals.</p>
+              </div>
             </div>
           </div>
 
@@ -120,7 +161,7 @@ export default function HomePage() {
               1-Line Drop-In Proxy
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-ink">
-              Before vs. After AgentGate
+              Before vs. After AgentWall
             </h2>
           </div>
 
@@ -141,14 +182,14 @@ export default function HomePage() {
 
             <div className="glass-card-orange rounded-3xl p-5 space-y-3 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-mint">
-                <span>AFTER — PROTECTED BY AGENTGATE</span>
+                <span>AFTER — PROTECTED BY AGENTWALL</span>
                 <span>403 · 429 · Cache</span>
               </div>
               <pre className="terminal-box rounded-2xl p-4 text-xs font-mono text-emerald-300 overflow-x-auto max-w-full">
 {`const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
   baseURL: "https://your-domain/api/v1",
-  defaultHeaders: { "x-agentgate-id": "ag_live_..." },
+  defaultHeaders: { "x-agentwall-id": "ag_live_..." },
 });`}
               </pre>
             </div>
@@ -200,7 +241,7 @@ export default function HomePage() {
                 Why charge $50k/yr for an enterprise AI firewall?
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                AgentGate runs on lightweight, zero-latency edge rules and pass-through BYOK routing. Your LLM API key passes straight through in memory and is never stored, logged, or exposed.
+                AgentWall runs on lightweight, zero-latency edge rules and pass-through BYOK routing. Your LLM API key passes straight through in memory and is never stored, logged, or exposed.
               </p>
               <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-[#0B0D12]">
                 {["Zero LLM Markup", "Zero Key Storage", "Tenant-Isolated Data", "100% ToS-Safe"].map((item) => (
@@ -247,7 +288,7 @@ export default function HomePage() {
               <source src="/agentwall-demo.webm" type="video/webm" />
             </video>
             <p className="text-xs text-ink-muted">
-              Watch AgentWall / AgentGate connect to Antigravity MCP, Claude Code, OpenCode, and zero-API-key web AI workflows.
+              Watch AgentWall connect to Antigravity MCP, Claude Code, OpenCode, and zero-API-key web AI workflows.
             </p>
           </div>
         </section>

@@ -68,7 +68,7 @@ export function FirewallTester({
   const [selectedId, setSelectedId] = useState<string>(agents[0]?.id ?? "");
   const [apiKey, setApiKey] = useState("");
   const [prompt, setPrompt] = useState(
-    "Reply with one short sentence confirming AgentGate is protecting this request."
+    "Reply with one short sentence confirming AgentWall is protecting this request."
   );
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [result, setResult] = useState<TestResult | null>(null);
@@ -282,7 +282,7 @@ export function FirewallTester({
         <Zap className="w-9 h-9 text-violet mx-auto" aria-hidden="true" />
         <h2 className="text-lg font-bold text-ink">Create an Agent to Run Live Tests</h2>
         <p className="text-sm text-ink-muted max-w-md mx-auto">
-          Every button fires real HTTP requests at your AgentGate proxy endpoints and updates your Supabase Action Ledger live.
+          Every button fires real HTTP requests at your AgentWall proxy endpoints and updates your Supabase Action Ledger live.
         </p>
         <button
           type="button"
@@ -526,7 +526,7 @@ export function FirewallTester({
             <div className="grid lg:grid-cols-2 gap-4">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1.5">
-                  AgentGate Response Headers
+                  AgentWall Response Headers
                 </div>
                 <div className="rounded-xl border border-line terminal-box p-3 font-mono text-xs space-y-1">
                   {Object.entries(result.headers).map(([k, v]) => (

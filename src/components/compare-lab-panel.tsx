@@ -147,7 +147,7 @@ export function CompareLabPanel({
         setResult({
           source: `LIVE POST /api/v1/guard (${activeAgent.name})`,
           httpStatus: `HTTP ${res.status} · ${data.allowed ? "ALLOWED" : "BLOCKED / HELD"}`,
-          headers: `X-Protected-By: ${res.headers.get("x-protected-by") ?? "AgentGate-Firewall"} | X-AgentWall-Shield: ${res.headers.get("x-agentwall-shield") ?? "BLOCKED"}`,
+          headers: `X-Protected-By: ${res.headers.get("x-protected-by") ?? "AgentWall-Firewall"} | X-AgentWall-Shield: ${res.headers.get("x-agentwall-shield") ?? "BLOCKED"}`,
           output: JSON.stringify(data, null, 2),
           savedUsd: scenario.withoutCostUsd,
         });
@@ -156,7 +156,7 @@ export function CompareLabPanel({
         setResult({
           source: "SIMULATED GUARD (Create an agent for live DB hold)",
           httpStatus: "HTTP 403 · AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-          headers: "X-Protected-By: AgentGate-Firewall | X-AgentWall-Shield: BLOCKED",
+          headers: "X-Protected-By: AgentWall-Firewall | X-AgentWall-Shield: BLOCKED",
           output: JSON.stringify(
             {
               allowed: false,

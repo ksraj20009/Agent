@@ -12,12 +12,13 @@ export async function GET() {
       service: "AgentWall",
       legacy_alias: "AgentGate",
       status: "ok",
-      protected_by: "AgentGate-Firewall",
+      protected_by: "AgentWall-Firewall",
       safe_mode: "HUMAN-IN-LOOP-BYOK",
-      version: "6.0.0",
+      version: "7.0.0",
       protocols: 6,
       providers: 14,
-      rls_tables: 16,
+      rls_tables: 18,
+      features: ["multi_agent_workflows", "oauth_otp_auth", "auth_firewall", "mcp_v7", "zero_key_tools"],
       supabase_configured: Boolean(
         process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
       ),

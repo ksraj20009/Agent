@@ -12,6 +12,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: "/compare/agentgate-vs-enterprise",
+        destination: "/compare/agentwall-vs-enterprise",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
@@ -19,7 +28,7 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
     ];

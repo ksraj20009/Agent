@@ -109,7 +109,7 @@ async function run() {
     assert.equal(pgInj.status, 200);
     assert.equal(pgInjJson.blocked, true);
     assert.equal(pgInjJson.rule, "AGENTGATE_INJECTION_DETECTED");
-    assert.equal(pgInj.headers.get("x-protected-by"), "AgentGate-Firewall");
+    assert.equal(pgInj.headers.get("x-protected-by"), "AgentWall-Firewall");
 
     const pgSec = await fetch(`${BASE}/api/public/playground`, {
       method: "POST", headers: { "Content-Type": "application/json" },

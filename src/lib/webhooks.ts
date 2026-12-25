@@ -14,7 +14,7 @@ export interface AlertPayload {
 }
 
 function buildFormattedBody(target: WebhookTarget, payload: AlertPayload): string {
-  const headline = `AgentGate Alert: ${payload.event}`;
+  const headline = `AgentWall Alert: ${payload.event}`;
   const text = `${headline}\nAgent: ${payload.agentName}\n${payload.message}\nSpend: $${(payload.spendUsd ?? 0).toFixed(6)}${payload.protocol ? ` · Protocol: ${payload.protocol}` : ""}`;
 
   if (target.format === "telegram") {
@@ -58,7 +58,7 @@ function buildFormattedBody(target: WebhookTarget, payload: AlertPayload): strin
     });
   }
 
-  return JSON.stringify({ source: "AgentGate-Firewall", ...payload });
+  return JSON.stringify({ source: "AgentWall-Firewall", ...payload });
 }
 
 export async function dispatchSingleWebhook(

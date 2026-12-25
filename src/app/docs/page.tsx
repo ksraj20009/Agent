@@ -4,7 +4,7 @@ import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { ArrowRight, Terminal } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "1-Line Integration Docs — AgentGate",
+  title: "1-Line Integration Docs — AgentWall",
   description: "Drop-in proxy guides for OpenAI SDK, Python, cURL, LangChain, CrewAI, AutoGen, Vercel AI SDK, Groq, OpenRouter, DeepSeek, MCP, Claude Code, Go & PHP.",
 };
 
@@ -138,7 +138,7 @@ export default function DocsPage() {
             Connect any AI stack in 30 seconds
           </h1>
           <p className="text-sm text-ink-muted max-w-2xl">
-            Replace your provider <code className="font-mono text-brand">baseURL</code> and pass <code className="font-mono text-brand">x-agentgate-id</code>. Every response includes <code className="font-mono">X-Protected-By: AgentGate-Firewall</code> and <code className="font-mono">X-AgentGate-Saved-USD</code>.
+            Replace your provider <code className="font-mono text-brand">baseURL</code> and pass <code className="font-mono text-brand">x-agentgate-id</code>. Every response includes <code className="font-mono">X-Protected-By: AgentWall-Firewall</code> and <code className="font-mono">X-AgentGate-Saved-USD</code>.
           </p>
         </div>
 

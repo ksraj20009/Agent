@@ -1,4 +1,4 @@
-export function AgentGateLogo({
+export function AgentWallLogo({
   size = 36,
   danger = false,
 }: {
@@ -7,7 +7,7 @@ export function AgentGateLogo({
 }) {
   const start = danger ? "#EF4444" : "#FF5A1F";
   const end = danger ? "#991B1B" : "#D35400";
-  const id = danger ? "ag-shield-red" : "ag-shield-signal";
+  const id = danger ? "aw-shield-red" : "aw-shield-signal";
 
   return (
     <svg
@@ -25,7 +25,7 @@ export function AgentGateLogo({
           <stop offset="100%" stopColor={end} />
         </linearGradient>
       </defs>
-      {/* Geometric Orange-and-White Shield-Gate */}
+      {/* Geometric Orange-and-White Shield-Wall */}
       <path
         d="M20 2.5L5.5 8.2V19C5.5 28.2 11.7 35.5 20 38C28.3 35.5 34.5 28.2 34.5 19V8.2L20 2.5Z"
         fill={`url(#${id})`}
@@ -34,20 +34,23 @@ export function AgentGateLogo({
         strokeOpacity="0.28"
         strokeLinejoin="round"
       />
+      {/* Interlocking Wall Bars */}
       <path
-        d="M14 13V26.5M26 13V26.5"
+        d="M12.5 13.5H27.5M12.5 19.8H27.5M12.5 26.1H27.5"
         stroke="#FFFFFF"
-        strokeWidth="2.5"
+        strokeWidth="2.3"
         strokeLinecap="round"
       />
       <path
-        d="M12 19.8H28"
+        d="M20 13.5V19.8M15.5 19.8V26.1M24.5 19.8V26.1"
         stroke="#FFFFFF"
-        strokeWidth="2.6"
+        strokeWidth="2.1"
         strokeLinecap="round"
       />
-      <circle cx="20" cy="19.8" r="3.2" fill="#0B0D12" stroke="#FFFFFF" strokeWidth="2" />
-      <circle cx="20" cy="11.5" r="1.5" fill="#FFFFFF" />
+      <circle cx="20" cy="19.8" r="2.8" fill="#0B0D12" stroke="#FFFFFF" strokeWidth="1.8" />
     </svg>
   );
 }
+
+/** Backwards-compatible alias while internal references migrate to AgentWall. */
+export { AgentWallLogo as AgentGateLogo };

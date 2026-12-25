@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { AgentGateLogo } from "@/components/logo";
+import { AgentWallLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export function SiteHeader({ active }: { active?: string }) {
   const nav = [
+    { href: "/workflows", label: "Workflows" },
     { href: "/tools", label: "Free Tools" },
     { href: "/docs", label: "Docs" },
     { href: "/security", label: "Security" },
@@ -17,13 +18,13 @@ export function SiteHeader({ active }: { active?: string }) {
       <div className="mx-auto max-w-6xl safe-x pb-3 flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2.5 shrink-0">
           <Link href="/" className="inline-flex items-center gap-2 shrink-0">
-            <AgentGateLogo size={32} />
+            <AgentWallLogo size={32} />
             <div className="leading-tight">
               <span className="font-black tracking-tight text-ink text-base sm:text-lg">
-                Agent<span className="text-brand">Gate</span>
+                Agent<span className="text-brand">Wall</span>
               </span>
               <span className="hidden sm:block text-[9px] font-mono font-bold uppercase tracking-[0.16em] text-ink-muted">
-                by AgentWall
+                AI Firewall v7
               </span>
             </div>
           </Link>
@@ -32,7 +33,7 @@ export function SiteHeader({ active }: { active?: string }) {
               <span className="beacon-ring absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-brand" />
             </span>
-            AgentGate Active
+            AgentWall Active
           </span>
         </div>
 
@@ -86,13 +87,13 @@ export function SiteFooter() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
           <div className="space-y-2.5">
             <Link href="/" className="inline-flex items-center gap-2">
-              <AgentGateLogo size={26} />
+              <AgentWallLogo size={26} />
               <span className="font-black text-base text-ink">
-                Agent<span className="text-brand">Gate</span>
+                Agent<span className="text-brand">Wall</span>
               </span>
             </Link>
             <p className="text-ink-muted leading-relaxed">
-              The 100% free runtime firewall, kill-switch, PII redactor, secret leak blocker, and MCP connector for every AI agent.
+              The 100% free runtime firewall, multi-agent workflow studio, kill-switch, PII redactor, secret leak blocker, and MCP connector for every AI agent.
             </p>
           </div>
 
@@ -102,10 +103,10 @@ export function SiteFooter() {
             </div>
             <ul className="space-y-1.5 text-ink-muted">
               <li><Link href="/dashboard" className="hover:text-brand">Command Center</Link></li>
+              <li><Link href="/workflows" className="hover:text-brand">Workflows Studio</Link></li>
               <li><Link href="/agents" className="hover:text-brand">Agent Studio</Link></li>
               <li><Link href="/approvals" className="hover:text-brand">Pending Approvals</Link></li>
               <li><Link href="/ledger" className="hover:text-brand">Live Action Ledger</Link></li>
-              <li><Link href="/tools" className="hover:text-brand">Free AI Security Tools</Link></li>
             </ul>
           </div>
 
@@ -115,9 +116,9 @@ export function SiteFooter() {
             </div>
             <ul className="space-y-1.5 text-ink-muted">
               <li><Link href="/docs" className="hover:text-brand">1-Line Integration Docs</Link></li>
+              <li><Link href="/tools" className="hover:text-brand">Free AI Security Tools</Link></li>
               <li><Link href="/security" className="hover:text-brand">Inline Guardrails &amp; Trust</Link></li>
               <li><Link href="/free" className="hover:text-brand">Free Forever ($0 Catch)</Link></li>
-              <li><Link href="/guide" className="hover:text-brand">User Guide &amp; Demo Video</Link></li>
               <li><Link href="/status" className="hover:text-brand">System Status</Link></li>
             </ul>
           </div>
@@ -127,7 +128,7 @@ export function SiteFooter() {
               Compare &amp; Legal
             </div>
             <ul className="space-y-1.5 text-ink-muted">
-              <li><Link href="/compare/agentgate-vs-enterprise" className="hover:text-brand">AgentGate vs Enterprise</Link></li>
+              <li><Link href="/compare/agentwall-vs-enterprise" className="hover:text-brand">AgentWall vs Enterprise</Link></li>
               <li><Link href="/protect/openai" className="hover:text-brand">Protect OpenAI / Groq / MCP</Link></li>
               <li><Link href="/changelog" className="hover:text-brand">Changelog</Link></li>
               <li><Link href="/privacy" className="hover:text-brand">Privacy Policy</Link></li>
@@ -137,7 +138,7 @@ export function SiteFooter() {
         </div>
 
         <div className="pt-5 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-ink-subtle">
-          <span>© 2026 AgentGate / AgentWall · X-Protected-By: AgentGate-Firewall</span>
+          <span>© 2026 AgentWall · X-Protected-By: AgentWall-Firewall</span>
           <span>100% Free Forever · Zero LLM Keys Stored · BYOK Pass-Through</span>
         </div>
       </div>

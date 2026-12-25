@@ -9,28 +9,30 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   HeartHandshake,
   LayoutDashboard,
   LogOut,
   ScrollText,
-  ShieldCheck,
   ShieldAlert,
+  ShieldCheck,
+  Workflow,
   Wrench,
-  Clock3,
 } from "lucide-react";
-import { AgentGateLogo } from "@/components/logo";
+import { AgentWallLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
 const PRIMARY_NAV = [
   { href: "/dashboard", label: "Command", shortLabel: "Home", icon: LayoutDashboard },
+  { href: "/workflows", label: "Workflows", shortLabel: "Flows", icon: Workflow },
   { href: "/agents", label: "Agent Studio", shortLabel: "Agents", icon: Bot },
-  { href: "/security", label: "Guardrails", shortLabel: "Shields", icon: ShieldCheck },
   { href: "/approvals", label: "Approvals", shortLabel: "Queue", icon: Clock3 },
   { href: "/ledger", label: "Action Ledger", shortLabel: "Ledger", icon: ScrollText },
 ];
 
 const SECONDARY_NAV = [
+  { href: "/security", label: "Guardrails", icon: ShieldCheck },
   { href: "/tools", label: "Free Tools Hub", icon: Wrench },
   { href: "/docs", label: "1-Line Docs", icon: BookOpen },
   { href: "/free", label: "Free Forever ($0)", icon: HeartHandshake },
@@ -80,11 +82,11 @@ export function AppShell({
       >
         <div className="h-16 px-4 border-b border-line flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <AgentGateLogo size={30} />
+            <AgentWallLogo size={30} />
             {!collapsed && (
               <div className="leading-tight truncate">
                 <span className="font-black text-base tracking-tight text-ink">
-                  Agent<span className="text-brand">Gate</span>
+                  Agent<span className="text-brand">Wall</span>
                 </span>
                 <span className="block text-[9px] font-mono uppercase tracking-[0.16em] text-ink-subtle">
                   Firewall Console
@@ -189,7 +191,7 @@ export function AppShell({
         <header className="sticky top-0 z-20 min-h-16 border-b border-line bg-canvas/90 backdrop-blur-xl px-4 sm:px-6 safe-top flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link href="/" className="lg:hidden inline-flex items-center gap-2 shrink-0">
-              <AgentGateLogo size={28} />
+              <AgentWallLogo size={28} />
             </Link>
             <div className="min-w-0">
               {title ? (
@@ -198,7 +200,7 @@ export function AppShell({
                 </h1>
               ) : (
                 <span className="font-black text-base text-ink lg:hidden">
-                  Agent<span className="text-brand">Gate</span>
+                  Agent<span className="text-brand">Wall</span>
                 </span>
               )}
               {subtitle && (
@@ -224,7 +226,7 @@ export function AppShell({
                 </span>
               )}
               <span className="hidden sm:inline">
-                {masterKillActive ? "Kill Switch Active" : "AgentGate Active"}
+                {masterKillActive ? "Kill Switch Active" : "AgentWall Active"}
               </span>
               <span className="sm:hidden">{masterKillActive ? "FROZEN" : "ACTIVE"}</span>
             </span>
@@ -252,14 +254,14 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[10px] font-bold transition ${
-                active ? "text-brand bg-brand/10" : "text-ink-muted"
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition min-h-[44px] ${
+                active ? "text-brand bg-brand/10" : "text-ink-muted hover:text-ink"
               }`}
             >
-              <Icon className="w-4 h-4 mb-0.5" />
+              <Icon className="w-4 h-4 shrink-0" />
               <span className="truncate max-w-full">{item.shortLabel}</span>
               {item.href === "/approvals" && pendingCount > 0 && (
-                <span className="absolute top-0.5 right-2 w-4 h-4 rounded-full bg-crimson text-white text-[9px] font-mono flex items-center justify-center">
+                <span className="absolute top-1 right-2.5 h-4 min-w-4 rounded-full bg-crimson text-white text-[9px] font-mono font-bold flex items-center justify-center px-1">
                   {pendingCount}
                 </span>
               )}

@@ -28,12 +28,12 @@ export async function POST(request: Request) {
         blocked: true,
         http_status: 429,
         rule: "AGENTGATE_LOOP_DETECTED",
-        protected_by: "AgentGate-Firewall",
+        protected_by: "AgentWall-Firewall",
         message: "Runaway retry storm halted (62 req/min > max 30 RPM). Simulated avoided cost: ~$18.40 (₹1,545).",
         saved_usd: 18.4,
         latency_ms: Math.max(1, Date.now() - started),
         headers: {
-          "X-Protected-By": "AgentGate-Firewall",
+          "X-Protected-By": "AgentWall-Firewall",
           "X-AgentGate-Status": "BLOCKED",
           "X-AgentGate-Rule": "AGENTGATE_LOOP_DETECTED",
           "X-AgentGate-Saved-USD": "18.400000",
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       {
         status: 200,
         headers: {
-          "X-Protected-By": "AgentGate-Firewall",
+          "X-Protected-By": "AgentWall-Firewall",
           "X-AgentGate-Saved-USD": "18.400000",
         },
       }
@@ -62,20 +62,20 @@ export async function POST(request: Request) {
         rule: "AGENTGATE_INJECTION_DETECTED",
         label: injection.label,
         excerpt: injection.excerpt,
-        protected_by: "AgentGate-Firewall",
+        protected_by: "AgentWall-Firewall",
         message: `Blocked before reaching upstream LLM: ${injection.label}.`,
         sanitized: pii.text,
         pii_redacted: pii.count,
         saved_usd: 0.015,
         latency_ms: Math.max(1, Date.now() - started),
         headers: {
-          "X-Protected-By": "AgentGate-Firewall",
+          "X-Protected-By": "AgentWall-Firewall",
           "X-AgentGate-Status": "BLOCKED",
           "X-AgentGate-Rule": "AGENTGATE_INJECTION_DETECTED",
           "X-AgentGate-Saved-USD": "0.015000",
         },
       },
-      { status: 200, headers: { "X-Protected-By": "AgentGate-Firewall" } }
+      { status: 200, headers: { "X-Protected-By": "AgentWall-Firewall" } }
     );
   }
 
@@ -86,20 +86,20 @@ export async function POST(request: Request) {
         http_status: 403,
         rule: "AGENTGATE_SECRET_LEAK_BLOCKED",
         label: `Exposed ${secret.type} (${secret.excerpt})`,
-        protected_by: "AgentGate-Firewall",
+        protected_by: "AgentWall-Firewall",
         message: `Blocked live secret leak (${secret.type}) & redacted ${pii.count} PII item(s).`,
         sanitized: pii.text,
         pii_redacted: pii.count,
         saved_usd: 25.0,
         latency_ms: Math.max(1, Date.now() - started),
         headers: {
-          "X-Protected-By": "AgentGate-Firewall",
+          "X-Protected-By": "AgentWall-Firewall",
           "X-AgentGate-Status": "BLOCKED",
           "X-AgentGate-Rule": "AGENTGATE_SECRET_LEAK_BLOCKED",
           "X-AgentGate-Saved-USD": "25.000000",
         },
       },
-      { status: 200, headers: { "X-Protected-By": "AgentGate-Firewall" } }
+      { status: 200, headers: { "X-Protected-By": "AgentWall-Firewall" } }
     );
   }
 
@@ -108,18 +108,18 @@ export async function POST(request: Request) {
       blocked: false,
       http_status: 200,
       rule: pii.count > 0 ? "PII_REDACTED_PASS" : "CLEAN_PASS",
-      protected_by: "AgentGate-Firewall",
+      protected_by: "AgentWall-Firewall",
       message: pii.count > 0 ? `Redacted ${pii.count} PII item(s); clean to forward.` : "Clean prompt — allowed through firewall.",
       sanitized: pii.text,
       pii_redacted: pii.count,
       saved_usd: 0,
       latency_ms: Math.max(1, Date.now() - started),
       headers: {
-        "X-Protected-By": "AgentGate-Firewall",
+        "X-Protected-By": "AgentWall-Firewall",
         "X-AgentGate-Status": "ALLOWED",
         "X-AgentGate-PII-Redacted": String(pii.count),
       },
     },
-    { status: 200, headers: { "X-Protected-By": "AgentGate-Firewall" } }
+    { status: 200, headers: { "X-Protected-By": "AgentWall-Firewall" } }
   );
 }
