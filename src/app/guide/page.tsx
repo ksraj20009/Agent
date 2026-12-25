@@ -20,25 +20,25 @@ export default function GuidePage() {
 
       <main className="flex-1 mx-auto w-full max-w-5xl safe-x py-8 space-y-8 safe-bottom">
         <section className="space-y-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFBA8C] bg-[#FFF2E8] px-3 py-1 text-[11px] font-mono font-bold text-[#C2410C] uppercase">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#FF5500]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/12 px-3 py-1 text-[11px] font-mono font-bold text-brand uppercase">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-brand" />
             Complete User Manual · 100% Free &amp; ToS-Safe
           </span>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-950">
+          <h1 className="text-3xl sm:text-4xl font-black text-ink">
             How AgentWall Works &amp; How to Connect Every AI
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
+          <p className="text-sm sm:text-base text-ink-muted max-w-2xl">
             Step-by-step guide to connecting{" "}
-            <strong className="text-slate-900">Antigravity MCP, Claude Code, OpenCode, Cursor, ChatGPT, Claude, Gemini &amp; Perplexity</strong>{" "}
+            <strong className="text-ink">Antigravity MCP, Claude Code, OpenCode, Cursor, ChatGPT, Claude, Gemini &amp; Perplexity</strong>{" "}
             safely on a strict $0 budget.
           </p>
         </section>
 
         {/* Official Demo Video */}
         <section className="glass-card-strong rounded-3xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-orange-100 bg-[#FFF8F2] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 min-w-0">
-              <PlayCircle className="w-4 h-4 text-[#FF5500] shrink-0" />
+          <div className="px-5 py-3.5 border-b border-line bg-subtle flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-ink min-w-0">
+              <PlayCircle className="w-4 h-4 text-brand shrink-0" />
               <span className="truncate">
                 Official Demo: MCP Setup + Without vs. With AgentWall
               </span>
@@ -46,7 +46,7 @@ export default function GuidePage() {
             <a
               href="/agentwall-demo.webm"
               download
-              className="inline-flex items-center gap-1 text-xs font-mono font-bold text-[#C2410C] hover:underline shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-mono font-bold text-brand hover:underline shrink-0 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Download Video
@@ -71,22 +71,22 @@ export default function GuidePage() {
         {/* MCP & CLI Quick Connect Table */}
         <section className="glass-card rounded-3xl p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <Plug className="w-5 h-5 text-[#FF5500]" />
-            <h2 className="text-xl font-extrabold text-slate-950">
+            <Plug className="w-5 h-5 text-brand" />
+            <h2 className="text-xl font-extrabold text-ink">
               Connect Any Agent or Editor (1 Minute)
             </h2>
           </div>
           <div className="grid sm:grid-cols-2 gap-3 text-xs">
-            <div className="rounded-2xl border border-orange-200 bg-[#FFF8F2] p-4 space-y-1.5">
-              <div className="font-extrabold text-slate-900">Antigravity / Cursor / Claude Desktop</div>
-              <p className="text-slate-600">
-                Open <strong>Dashboard → Connect</strong>, download <code className="font-mono text-[#C2410C]">mcp_config.json</code>, and paste into your MCP config. Tools exposed: <code className="font-mono">check_action</code>, <code className="font-mono">check_budget</code>, <code className="font-mono">redact_pii</code>, <code className="font-mono">verify_prompt</code>.
+            <div className="rounded-2xl border border-brand/30 bg-subtle p-4 space-y-1.5">
+              <div className="font-extrabold text-ink">Antigravity / Cursor / Claude Desktop</div>
+              <p className="text-ink-muted">
+                Open <strong>Dashboard → Connect</strong>, download <code className="font-mono text-brand">mcp_config.json</code>, and paste into your MCP config. Tools exposed: <code className="font-mono">check_action</code>, <code className="font-mono">check_budget</code>, <code className="font-mono">redact_pii</code>, <code className="font-mono">verify_prompt</code>.
               </p>
             </div>
-            <div className="rounded-2xl border border-orange-200 bg-[#FFF8F2] p-4 space-y-1.5">
-              <div className="font-extrabold text-slate-900">Claude Code &amp; OpenCode</div>
-              <p className="text-slate-600">
-                Set <code className="font-mono text-[#C2410C]">ANTHROPIC_BASE_URL</code> + <code className="font-mono text-[#C2410C]">x-agentgate-id</code> for Claude Code, or download <code className="font-mono text-[#C2410C]">opencode.json</code> straight from the <strong>Connect</strong> tab.
+            <div className="rounded-2xl border border-brand/30 bg-subtle p-4 space-y-1.5">
+              <div className="font-extrabold text-ink">Claude Code &amp; OpenCode</div>
+              <p className="text-ink-muted">
+                Set <code className="font-mono text-brand">ANTHROPIC_BASE_URL</code> + <code className="font-mono text-brand">x-agentgate-id</code> for Claude Code, or download <code className="font-mono text-brand">opencode.json</code> straight from the <strong>Connect</strong> tab.
               </p>
             </div>
           </div>
@@ -94,15 +94,15 @@ export default function GuidePage() {
 
         {/* Zero-Suspension Legal / ToS Safety Matrix */}
         <section className="glass-card rounded-3xl p-6 space-y-4">
-          <h2 className="text-xl font-extrabold text-slate-950">100% Account-Safe &amp; Legal Guarantee</h2>
-          <p className="text-sm text-slate-600">
+          <h2 className="text-xl font-extrabold text-ink">100% Account-Safe &amp; Legal Guarantee</h2>
+          <p className="text-sm text-ink-muted">
             Your ChatGPT, Claude, Gemini, and Perplexity accounts stay completely protected because AgentWall{" "}
-            <strong className="text-slate-900">never automates, scrapes, or spoofs user logins</strong>.
+            <strong className="text-ink">never automates, scrapes, or spoofs user logins</strong>.
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 space-y-2">
-              <h3 className="text-xs font-mono font-black uppercase text-emerald-800">What AgentWall DOES (100% Safe)</h3>
-              <ul className="space-y-1.5 text-xs text-emerald-950">
+            <div className="rounded-2xl border-2 border-mint/30 bg-mint/12 p-4 space-y-2">
+              <h3 className="text-xs font-mono font-black uppercase text-mint">What AgentWall DOES (100% Safe)</h3>
+              <ul className="space-y-1.5 text-xs text-emerald-300">
                 {[
                   "Saves your Context Vault privately in Supabase (RLS) or Chrome local storage",
                   "Rewrites rough prompts & scrubs emails/phones/API keys BEFORE you send",
@@ -117,8 +117,8 @@ export default function GuidePage() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-4 space-y-2">
-              <h3 className="text-xs font-mono font-black uppercase text-red-800">What AgentWall NEVER DOES (Zero Risk)</h3>
+            <div className="rounded-2xl border-2 border-crimson/35 bg-crimson/12 p-4 space-y-2">
+              <h3 className="text-xs font-mono font-black uppercase text-crimson">What AgentWall NEVER DOES (Zero Risk)</h3>
               <ul className="space-y-1.5 text-xs text-red-950">
                 {[
                   "Never auto-clicks Send or presses Enter on ChatGPT, Claude, Gemini, or Perplexity",
@@ -140,9 +140,9 @@ export default function GuidePage() {
         {/* Step-by-step Guides */}
         <section className="grid md:grid-cols-3 gap-4">
           <div className="glass-card rounded-2xl p-5 space-y-3 min-w-0">
-            <Sparkles className="w-6 h-6 text-[#FF5500]" />
-            <h2 className="text-base font-extrabold text-slate-950">1. Zero-API-Key Web Users</h2>
-            <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-600">
+            <Sparkles className="w-6 h-6 text-brand" />
+            <h2 className="text-base font-extrabold text-ink">1. Zero-API-Key Web Users</h2>
+            <ol className="list-decimal list-inside space-y-1.5 text-xs text-ink-muted">
               <li>Open <strong>Dashboard → Context Pilot → Context Vault</strong> and save your role, stack &amp; constraints once.</li>
               <li>Pick one of 12 templates or dictate any messy prompt.</li>
               <li>Click <strong>Inject My Context &amp; Scrub PII</strong>, paste into ChatGPT / Claude / Gemini / Perplexity &amp; press Send.</li>
@@ -151,22 +151,22 @@ export default function GuidePage() {
           </div>
 
           <div className="glass-card rounded-2xl p-5 space-y-3 min-w-0">
-            <FileCode2 className="w-6 h-6 text-[#FF5500]" />
-            <h2 className="text-base font-extrabold text-slate-950">2. CodeWall &amp; EnvGuard</h2>
-            <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-600">
+            <FileCode2 className="w-6 h-6 text-brand" />
+            <h2 className="text-base font-extrabold text-ink">2. CodeWall &amp; EnvGuard</h2>
+            <ol className="list-decimal list-inside space-y-1.5 text-xs text-ink-muted">
               <li>Open <strong>Dashboard → Code Review</strong>.</li>
-              <li>Paste any file, <code className="font-mono text-slate-900">git diff</code>, or <code className="font-mono text-slate-900">.env</code> file.</li>
-              <li>Catches leaked keys, SQLi, XSS, SSRF, missing RLS &amp; <code className="font-mono text-slate-900">NEXT_PUBLIC_</code> secrets locally.</li>
-              <li>Copy the <strong>AI Fix Prompt</strong> or clean <code className="font-mono text-slate-900">.env.example</code>.</li>
+              <li>Paste any file, <code className="font-mono text-ink">git diff</code>, or <code className="font-mono text-ink">.env</code> file.</li>
+              <li>Catches leaked keys, SQLi, XSS, SSRF, missing RLS &amp; <code className="font-mono text-ink">NEXT_PUBLIC_</code> secrets locally.</li>
+              <li>Copy the <strong>AI Fix Prompt</strong> or clean <code className="font-mono text-ink">.env.example</code>.</li>
             </ol>
           </div>
 
           <div className="glass-card rounded-2xl p-5 space-y-3 min-w-0">
-            <Cpu className="w-6 h-6 text-[#FF5500]" />
-            <h2 className="text-base font-extrabold text-slate-950">3. Compare &amp; Kill Switch</h2>
-            <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-600">
+            <Cpu className="w-6 h-6 text-brand" />
+            <h2 className="text-base font-extrabold text-ink">3. Compare &amp; Kill Switch</h2>
+            <ol className="list-decimal list-inside space-y-1.5 text-xs text-ink-muted">
               <li>Open <strong>Dashboard → Compare</strong> to test Without vs. With live.</li>
-              <li>Every API call enforces Kill Switch (<code className="font-mono text-red-600">403</code>), loop limits (<code className="font-mono text-[#FF5500]">429</code>) &amp; hourly/daily USD caps.</li>
+              <li>Every API call enforces Kill Switch (<code className="font-mono text-red-600">403</code>), loop limits (<code className="font-mono text-brand">429</code>) &amp; hourly/daily USD caps.</li>
               <li>Flip the red <strong>Master Kill</strong> switch anytime from your phone.</li>
             </ol>
           </div>
@@ -175,10 +175,10 @@ export default function GuidePage() {
         {/* Download Chrome Extension + Deploy Free on Vercel */}
         <section className="grid md:grid-cols-2 gap-4">
           <div className="glass-card-orange rounded-2xl p-6 space-y-3 min-w-0">
-            <h2 className="text-lg font-extrabold text-slate-950">Install Safe Chrome Extension (MV3)</h2>
-            <ol className="list-decimal list-inside space-y-1 text-xs text-slate-700">
-              <li>Download &amp; unzip <code className="font-mono text-[#C2410C] break-all">agentwall-chrome-extension.zip</code>.</li>
-              <li>Open <code className="font-mono text-slate-900">chrome://extensions</code> &amp; enable <strong>Developer mode</strong>.</li>
+            <h2 className="text-lg font-extrabold text-ink">Install Safe Chrome Extension (MV3)</h2>
+            <ol className="list-decimal list-inside space-y-1 text-xs text-ink-muted">
+              <li>Download &amp; unzip <code className="font-mono text-brand break-all">agentwall-chrome-extension.zip</code>.</li>
+              <li>Open <code className="font-mono text-ink">chrome://extensions</code> &amp; enable <strong>Developer mode</strong>.</li>
               <li>Click <strong>Load unpacked</strong> and choose the unzipped folder.</li>
               <li>Open ChatGPT, Claude, Gemini, or Perplexity and tap the orange <strong>AgentWall</strong> pill!</li>
             </ol>
@@ -193,11 +193,11 @@ export default function GuidePage() {
           </div>
 
           <div className="glass-card-strong rounded-2xl p-6 space-y-3 min-w-0">
-            <h2 className="text-lg font-extrabold text-slate-950">Deploy Forever at $0 on Vercel Free</h2>
-            <p className="text-xs text-slate-600">
+            <h2 className="text-lg font-extrabold text-ink">Deploy Forever at $0 on Vercel Free</h2>
+            <p className="text-xs text-ink-muted">
               Import your GitHub repo on Vercel Hobby Free and add two public env vars:{" "}
-              <code className="font-mono text-slate-900 break-all">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-              <code className="font-mono text-slate-900 break-all">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>.
+              <code className="font-mono text-ink break-all">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+              <code className="font-mono text-ink break-all">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>.
             </p>
             <a
               href="https://vercel.com/new/import?s=https://github.com/ksraj20009/Agent"

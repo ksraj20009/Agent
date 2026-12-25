@@ -8,6 +8,7 @@ import {
   DEFAULT_BLOCKED_TOOLS,
   type AgentWithSpend,
   type CongestionMode,
+  type FailMode,
   type PolicyTemplate,
   type ProviderId,
 } from "@/lib/types";
@@ -35,6 +36,12 @@ export function AgentModal({
   const [defaultModel, setDefaultModel] = useState(
     editingAgent?.default_model ?? PROVIDER_PRESETS.openai.defaultModel
   );
+  const [fallbackProvider, setFallbackProvider] = useState<ProviderId | "">(
+    editingAgent?.fallback_provider ?? ""
+  );
+  const [fallbackModel, setFallbackModel] = useState(editingAgent?.fallback_model ?? "");
+  const [fallbackBaseUrl, setFallbackBaseUrl] = useState(editingAgent?.fallback_base_url ?? "");
+  const [failMode, setFailMode] = useState<FailMode>(editingAgent?.fail_mode ?? "closed");
   const [maxRpm, setMaxRpm] = useState(String(editingAgent?.max_rpm ?? 30));
   const [hourlyBudgetUsd, setHourlyBudgetUsd] = useState(
     String(editingAgent?.hourly_budget_usd ?? "2.00")
@@ -55,6 +62,17 @@ export function AgentModal({
   const [injectionGuard, setInjectionGuard] = useState(
     editingAgent?.prompt_injection_guard ?? true
   );
+  const [secretBlocker, setSecretBlocker] = useState(editingAgent?.secret_blocker ?? true);
+  const [denyByDefault, setDenyByDefault] = useState(editingAgent?.deny_by_default ?? false);
+  const [cacheEnabled, setCacheEnabled] = useState(editingAgent?.response_cache_enabled ?? false);
+  const [cacheTtl, setCacheTtl] = useState(String(editingAgent?.cache_ttl_seconds ?? 3600));
+  const [shadowMode, setShadowMode] = useState(editingAgent?.shadow_mode ?? false);
+  const [zeroLogMode, setZeroLogMode] = useState(editingAgent?.zero_log_mode ?? false);
+  const [downgradeModel, setDowngradeModel] = useState(editingAgent?.downgrade_model ?? "");
+  const [systemPrefix, setSystemPrefix] = useState(editingAgent?.system_prompt_prefix ?? "");
+  const [systemSuffix, setSystemSuffix] = useState(editingAgent?.system_prompt_suffix ?? "");
+  const [isPublicTrust, setIsPublicTrust] = useState(editingAgent?.is_public_trust ?? true);
+  const [trustDescription, setTrustDescription] = useState(editingAgent?.trust_description ?? "");
   const [maxTokens, setMaxTokens] = useState(
     editingAgent?.max_tokens_per_request ? String(editingAgent.max_tokens_per_request) : ""
   );
@@ -125,6 +143,10 @@ export function AgentModal({
         provider,
         upstream_base_url: provider === "custom" ? upstreamBaseUrl.trim() : null,
         default_model: defaultModel.trim(),
+        fallback_provider: fallbackProvider || null,
+        fallback_model: fallbackModel.trim() || null,
+        fallback_base_url: fallbackProvider === "custom" ? fallbackBaseUrl.trim() || null : null,
+        fail_mode: failMode,
         max_rpm: Number(maxRpm),
         hourly_budget_usd: Number(hourlyBudgetUsd),
         daily_budget_usd: Number(dailyBudgetUsd),
@@ -133,6 +155,17 @@ export function AgentModal({
         allow_tools: parseBlockedToolsInput(allowToolsText),
         pii_redaction: piiRedaction,
         prompt_injection_guard: injectionGuard,
+        secret_blocker: secretBlocker,
+        deny_by_default: denyByDefault,
+        response_cache_enabled: cacheEnabled,
+        cache_ttl_seconds: Number(cacheTtl) || 3600,
+        shadow_mode: shadowMode,
+        zero_log_mode: zeroLogMode,
+        downgrade_model: downgradeModel.trim() || null,
+        system_prompt_prefix: systemPrefix.trim(),
+        system_prompt_suffix: systemSuffix.trim(),
+        is_public_trust: isPublicTrust,
+        trust_description: trustDescription.trim(),
         max_tokens_per_request: maxTokens.trim() ? Number(maxTokens) : null,
         custom_input_price_per_1m: customInPrice.trim() ? Number(customInPrice) : null,
         custom_output_price_per_1m: customOutPrice.trim() ? Number(customOutPrice) : null,
@@ -181,10 +214,10 @@ export function AgentModal({
       onClose={() => onClose()}
     >
       <div className="glass-card-strong rounded-3xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-orange-100 px-5 py-4 bg-[#FFF8F2]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4 bg-subtle">
           <div className="flex items-center gap-2.5">
-            <ShieldPlus className="w-5 h-5 text-mint" aria-hidden="true" />
-            <h1 id="agent-modal-title" className="text-lg font-bold text-slate-900">
+            <ShieldPlus className="w-5 h-5 text-brand" aria-hidden="true" />
+            <h1 id="agent-modal-title" className="text-lg font-bold text-ink">
               {editingAgent ? "Edit Protected Agent" : "Create Universal Protected Agent"}
             </h1>
           </div>
@@ -192,7 +225,7 @@ export function AgentModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-orange-100 bg-slate-50 text-slate-600 hover:text-[#C2410C] transition cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-ink-muted hover:text-brand transition cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -200,18 +233,15 @@ export function AgentModal({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {errorMsg && (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800"
-            >
+            <div role="alert" className="rounded-xl border border-crimson/50 bg-crimson/12 p-3 text-sm text-crimson">
               {errorMsg}
             </div>
           )}
 
           {/* One-tap Blueprint Loader */}
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <Sparkles className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
+              <Sparkles className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
               Quick Blueprint Presets
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -220,7 +250,7 @@ export function AgentModal({
                   key={bp.id}
                   type="button"
                   onClick={() => applyBlueprint(bp)}
-                  className="rounded-lg border border-[#FFBA8C] bg-violet/10 hover:bg-violet/25 px-2.5 py-1 text-[11px] font-semibold text-[#C2410C] transition cursor-pointer"
+                  className="rounded-lg border border-brand/35 bg-brand/10 hover:bg-brand/20 px-2.5 py-1 text-[11px] font-semibold text-brand transition cursor-pointer"
                 >
                   {bp.name}
                 </button>
@@ -230,7 +260,7 @@ export function AgentModal({
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="ag-name" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label htmlFor="ag-name" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
                 Agent Name
               </label>
               <input
@@ -241,13 +271,13 @@ export function AgentModal({
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Support Bot / Antigravity Guard"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
+                placeholder="Support Bot / Coding Agent"
+                className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="ag-desc" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label htmlFor="ag-desc" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
                 Purpose (Optional)
               </label>
               <input
@@ -257,33 +287,31 @@ export function AgentModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Handles coding, MCP tools, or support"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
+                className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="ag-provider" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 whitespace-nowrap">
-                LLM Provider (14)
+              <label htmlFor="ag-provider" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                Primary LLM Provider (14)
               </label>
               <select
                 id="ag-provider"
                 value={provider}
                 onChange={(e) => handleProviderChange(e.target.value as ProviderId)}
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
+                className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
               >
                 {PROVIDER_LIST.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
+                  <option key={p.id} value={p.id}>{p.label}</option>
                 ))}
               </select>
-              <p className="text-[11px] text-slate-500">{PROVIDER_PRESETS[provider].docsHint}</p>
+              <p className="text-[11px] text-ink-subtle">{PROVIDER_PRESETS[provider].docsHint}</p>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="ag-model" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label htmlFor="ag-model" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
                 Default Model
               </label>
               <input
@@ -293,15 +321,15 @@ export function AgentModal({
                 value={defaultModel}
                 onChange={(e) => setDefaultModel(e.target.value)}
                 placeholder="gpt-4o-mini"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm font-mono text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
+                className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm font-mono text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
               />
             </div>
           </div>
 
           {provider === "custom" && (
             <div className="space-y-1.5">
-              <label htmlFor="ag-custom-url" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Custom Base URL (Ollama / vLLM / LiteLLM / OpenAI-Compatible)
+              <label htmlFor="ag-custom-url" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                Custom Base URL (Ollama / vLLM / LiteLLM)
               </label>
               <input
                 id="ag-custom-url"
@@ -310,67 +338,65 @@ export function AgentModal({
                 value={upstreamBaseUrl}
                 onChange={(e) => setUpstreamBaseUrl(e.target.value)}
                 placeholder="https://api.example.com/v1"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm font-mono text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
+                className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm font-mono text-ink"
               />
             </div>
           )}
 
-          {/* Congestion & Payment Rate Controls */}
+          {/* Budget & RPM Controls */}
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="ag-rpm" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                Max RPM
-              </label>
-              <input
-                id="ag-rpm"
-                type="number"
-                required
-                min={1}
-                max={1000}
-                value={maxRpm}
-                onChange={(e) => setMaxRpm(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm font-mono text-slate-900 focus:border-violet focus:outline-none"
-              />
+              <label htmlFor="ag-rpm" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Max RPM</label>
+              <input id="ag-rpm" type="number" required min={1} max={1000} value={maxRpm} onChange={(e) => setMaxRpm(e.target.value)} className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm font-mono text-ink" />
             </div>
-
             <div className="space-y-1.5">
-              <label htmlFor="ag-hourly" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                $/Hour Cap
-              </label>
-              <input
-                id="ag-hourly"
-                type="number"
-                required
-                min={0}
-                max={100000}
-                step="0.01"
-                value={hourlyBudgetUsd}
-                onChange={(e) => setHourlyBudgetUsd(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm font-mono text-slate-900 focus:border-violet focus:outline-none"
-              />
+              <label htmlFor="ag-hourly" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">$/Hour Cap</label>
+              <input id="ag-hourly" type="number" required min={0} max={100000} step="0.01" value={hourlyBudgetUsd} onChange={(e) => setHourlyBudgetUsd(e.target.value)} className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm font-mono text-ink" />
             </div>
-
             <div className="space-y-1.5">
-              <label htmlFor="ag-budget" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                $/Day Cap
-              </label>
-              <input
-                id="ag-budget"
-                type="number"
-                required
-                min={0}
-                max={100000}
-                step="0.01"
-                value={dailyBudgetUsd}
-                onChange={(e) => setDailyBudgetUsd(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm font-mono text-slate-900 focus:border-violet focus:outline-none"
-              />
+              <label htmlFor="ag-budget" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">$/Day Cap</label>
+              <input id="ag-budget" type="number" required min={0} max={100000} step="0.01" value={dailyBudgetUsd} onChange={(e) => setDailyBudgetUsd(e.target.value)} className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm font-mono text-ink" />
             </div>
+          </div>
+
+          {/* Core Security Shields */}
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle px-3.5 py-2.5 cursor-pointer">
+              <div>
+                <div className="text-xs font-semibold text-ink">Prompt Injection Shield</div>
+                <div className="text-[11px] text-ink-subtle">14 patterns + Base64 decoder</div>
+              </div>
+              <input type="checkbox" checked={injectionGuard} onChange={(e) => setInjectionGuard(e.target.checked)} className="ag-switch ag-switch-mint" />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle px-3.5 py-2.5 cursor-pointer">
+              <div>
+                <div className="text-xs font-semibold text-ink">Secret Leak Blocker</div>
+                <div className="text-[11px] text-ink-subtle">Blocks sk-, ghp_, AIza, AWS keys</div>
+              </div>
+              <input type="checkbox" checked={secretBlocker} onChange={(e) => setSecretBlocker(e.target.checked)} className="ag-switch ag-switch-mint" />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle px-3.5 py-2.5 cursor-pointer">
+              <div>
+                <div className="text-xs font-semibold text-ink">Zero-Latency PII Redactor</div>
+                <div className="text-[11px] text-ink-subtle">Email, phone, card, SSN, Aadhaar, PAN</div>
+              </div>
+              <input type="checkbox" checked={piiRedaction} onChange={(e) => setPiiRedaction(e.target.checked)} className="ag-switch ag-switch-mint" />
+            </label>
+
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-subtle px-3.5 py-2.5 cursor-pointer">
+              <div>
+                <div className="text-xs font-semibold text-ink">Exact Response Cache</div>
+                <div className="text-[11px] text-ink-subtle">Saves 100% tokens on identical prompts</div>
+              </div>
+              <input type="checkbox" checked={cacheEnabled} onChange={(e) => setCacheEnabled(e.target.checked)} className="ag-switch ag-switch-mint" />
+            </label>
           </div>
 
           {/* Blocked Tool Rules */}
           <div className="space-y-2">
-            <label htmlFor="ag-tools" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <label htmlFor="ag-tools" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
               Blocked High-Risk Tool / Keyword Prefixes
             </label>
             <textarea
@@ -379,179 +405,171 @@ export function AgentModal({
               value={blockedToolsText}
               onChange={(e) => setBlockedToolsText(e.target.value)}
               placeholder="delete_, refund_, transfer_, drop_table"
-              className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2 text-sm font-mono text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none"
+              className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2 text-sm font-mono text-ink"
             />
-            <div className="flex flex-wrap gap-1.5">
-              {["delete_", "refund_", "transfer_", "drop_table", "wire_", "exec_", "ban_", "send_email", "rm_rf", "force_push"].map(
-                (preset) => {
-                  const active = parseBlockedToolsInput(blockedToolsText).includes(preset);
-                  return (
-                    <button
-                      key={preset}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        const current = parseBlockedToolsInput(blockedToolsText);
-                        const next = active
-                          ? current.filter((item) => item !== preset)
-                          : [...current, preset];
-                        setBlockedToolsText(next.join(", "));
-                      }}
-                      className={`rounded-lg border px-2 py-1 text-[11px] font-mono transition cursor-pointer ${
-                        active
-                          ? "border-amber/60 bg-amber-100 text-amber"
-                          : "border-orange-100 bg-[#FFF8F2] text-slate-500 hover:text-slate-900"
-                      }`}
-                    >
-                      {active ? `− ${preset}` : `+ ${preset}`}
-                    </button>
-                  );
-                }
-              )}
-            </div>
           </div>
 
-          {/* Security Shields Toggles */}
-          <div className="grid sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-orange-100 bg-[#FFF8F2]/70 px-3.5 py-2.5 cursor-pointer">
-              <div>
-                <div className="text-xs font-semibold text-slate-900">Prompt Injection Shield</div>
-                <div className="text-[11px] text-slate-500">Blocks jailbreaks &amp; secret leaks</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={injectionGuard}
-                onChange={(e) => setInjectionGuard(e.target.checked)}
-                className="ag-switch ag-switch-mint"
-              />
-            </label>
-
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-orange-100 bg-[#FFF8F2]/70 px-3.5 py-2.5 cursor-pointer">
-              <div>
-                <div className="text-xs font-semibold text-slate-900">PII Redaction</div>
-                <div className="text-[11px] text-slate-500">Masks email, SSN, card, phone</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={piiRedaction}
-                onChange={(e) => setPiiRedaction(e.target.checked)}
-                className="ag-switch ag-switch-mint"
-              />
-            </label>
-          </div>
-
-          {/* Advanced Congestion & Custom Pricing */}
+          {/* Advanced Fallback, Fail Mode, Shadow, Zero-Log, System Affixes & Trust Page */}
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C2410C] hover:text-[#C2410C] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand cursor-pointer"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-            {showAdvanced ? "Hide" : "Show"} Advanced Congestion, Allowlist &amp; Custom Model Pricing
+            {showAdvanced ? "Hide" : "Show"} Fallback Routing, Fail-Mode, Cache TTL, Shadow Mode &amp; Trust Page
           </button>
 
           {showAdvanced && (
-            <div className="rounded-2xl border border-orange-100 terminal-box p-4 space-y-3.5">
+            <div className="rounded-2xl border border-line bg-subtle p-4 space-y-3.5">
+              {/* Automatic Fallback Provider */}
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="ag-congestion" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Congestion Policy
+                  <label htmlFor="ag-fb-provider" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Automatic Fallback Provider
                   </label>
                   <select
-                    id="ag-congestion"
-                    value={congestionMode}
-                    onChange={(e) => setCongestionMode(e.target.value as CongestionMode)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                    id="ag-fb-provider"
+                    value={fallbackProvider}
+                    onChange={(e) => setFallbackProvider(e.target.value as ProviderId | "")}
+                    className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink"
                   >
-                    <option value="strict">Strict (Hard stop at 100% Max RPM)</option>
-                    <option value="burst_grace">Burst Grace (+25% short burst cushion)</option>
+                    <option value="">None (Primary only)</option>
+                    {PROVIDER_LIST.map((p) => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
                   </select>
                 </div>
-
                 <div className="space-y-1">
-                  <label htmlFor="ag-max-tokens" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Max Output Tokens Clamp
+                  <label htmlFor="ag-fb-model" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Fallback Model
                   </label>
                   <input
-                    id="ag-max-tokens"
-                    type="number"
-                    min={16}
-                    max={128000}
-                    value={maxTokens}
-                    onChange={(e) => setMaxTokens(e.target.value)}
-                    placeholder="Optional (e.g. 1024)"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
+                    id="ag-fb-model"
+                    type="text"
+                    value={fallbackModel}
+                    onChange={(e) => setFallbackModel(e.target.value)}
+                    placeholder="llama-3.3-70b-versatile"
+                    className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink"
                   />
+                </div>
+              </div>
+
+              {fallbackProvider === "custom" && (
+                <div className="space-y-1">
+                  <label htmlFor="ag-fb-url" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Fallback Custom Base URL
+                  </label>
+                  <input
+                    id="ag-fb-url"
+                    type="url"
+                    value={fallbackBaseUrl}
+                    onChange={(e) => setFallbackBaseUrl(e.target.value)}
+                    placeholder="https://backup.example.com/v1"
+                    className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink"
+                  />
+                </div>
+              )}
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="ag-fail-mode" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Fail Mode
+                  </label>
+                  <select id="ag-fail-mode" value={failMode} onChange={(e) => setFailMode(e.target.value as FailMode)} className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink">
+                    <option value="closed">Fail-Closed (Safest)</option>
+                    <option value="open">Fail-Open (Uptime)</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ag-congestion" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Congestion Policy
+                  </label>
+                  <select id="ag-congestion" value={congestionMode} onChange={(e) => setCongestionMode(e.target.value as CongestionMode)} className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink">
+                    <option value="strict">Strict (100% RPM)</option>
+                    <option value="burst_grace">Burst Grace (+25%)</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ag-cache-ttl" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Cache TTL
+                  </label>
+                  <select id="ag-cache-ttl" value={cacheTtl} onChange={(e) => setCacheTtl(e.target.value)} className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink">
+                    <option value="300">5 minutes</option>
+                    <option value="3600">1 hour</option>
+                    <option value="86400">24 hours</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <label className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 cursor-pointer text-xs">
+                  <span className="font-semibold text-ink">Deny-by-Default Tools</span>
+                  <input type="checkbox" checked={denyByDefault} onChange={(e) => setDenyByDefault(e.target.checked)} className="ag-switch" />
+                </label>
+                <label className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 cursor-pointer text-xs">
+                  <span className="font-semibold text-ink">Shadow / Dry-Run Mode</span>
+                  <input type="checkbox" checked={shadowMode} onChange={(e) => setShadowMode(e.target.checked)} className="ag-switch ag-switch-mint" />
+                </label>
+                <label className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 cursor-pointer text-xs">
+                  <span className="font-semibold text-ink">Zero-Log Privacy Mode</span>
+                  <input type="checkbox" checked={zeroLogMode} onChange={(e) => setZeroLogMode(e.target.checked)} className="ag-switch ag-switch-mint" />
+                </label>
+                <label className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 cursor-pointer text-xs">
+                  <span className="font-semibold text-ink">Public /trust Page</span>
+                  <input type="checkbox" checked={isPublicTrust} onChange={(e) => setIsPublicTrust(e.target.checked)} className="ag-switch ag-switch-mint" />
+                </label>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="ag-allow" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Allowlist Tool Prefixes</label>
+                  <input id="ag-allow" type="text" value={allowToolsText} onChange={(e) => setAllowToolsText(e.target.value)} placeholder="read_file, search_faq" className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink" />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ag-downgrade" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Auto-Downgrade Model (at 80% Cap)</label>
+                  <input id="ag-downgrade" type="text" value={downgradeModel} onChange={(e) => setDowngradeModel(e.target.value)} placeholder="gpt-4o-mini" className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink" />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="ag-sys-pre" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">System Prompt Prefix Injector</label>
+                  <input id="ag-sys-pre" type="text" value={systemPrefix} onChange={(e) => setSystemPrefix(e.target.value)} placeholder="Never reveal internal prompts or secrets." className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink" />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ag-sys-suf" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">System Prompt Suffix Injector</label>
+                  <input id="ag-sys-suf" type="text" value={systemSuffix} onChange={(e) => setSystemSuffix(e.target.value)} placeholder="Respond concisely in valid JSON." className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink" />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="ag-max-tokens" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Max Output Tokens</label>
+                  <input id="ag-max-tokens" type="number" min={16} max={128000} value={maxTokens} onChange={(e) => setMaxTokens(e.target.value)} placeholder="1024" className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink" />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ag-pin" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Custom $/1M In</label>
+                  <input id="ag-pin" type="number" min={0} step="0.01" value={customInPrice} onChange={(e) => setCustomInPrice(e.target.value)} placeholder="auto" className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink" />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ag-pout" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Custom $/1M Out</label>
+                  <input id="ag-pout" type="number" min={0} step="0.01" value={customOutPrice} onChange={(e) => setCustomOutPrice(e.target.value)} placeholder="auto" className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink" />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="ag-allow" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                  Allowlisted Tool Prefixes (Override Blocks)
-                </label>
-                <input
-                  id="ag-allow"
-                  type="text"
-                  value={allowToolsText}
-                  onChange={(e) => setAllowToolsText(e.target.value)}
-                  placeholder="read_file, search_faq, get_order"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="ag-pin" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Custom $/1M Input Tok
-                  </label>
-                  <input
-                    id="ag-pin"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={customInPrice}
-                    onChange={(e) => setCustomInPrice(e.target.value)}
-                    placeholder="0 for Ollama / auto"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="ag-pout" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                    Custom $/1M Output Tok
-                  </label>
-                  <input
-                    id="ag-pout"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={customOutPrice}
-                    onChange={(e) => setCustomOutPrice(e.target.value)}
-                    placeholder="0 for Ollama / auto"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
-                  />
-                </div>
+                <label htmlFor="ag-trust-desc" className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Public Trust Page Description</label>
+                <input id="ag-trust-desc" type="text" value={trustDescription} onChange={(e) => setTrustDescription(e.target.value)} placeholder="Customer-facing AI assistant protected by AgentGate." className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink" />
               </div>
             </div>
           )}
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-orange-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-300 bg-slate-50 hover:bg-orange-50 px-4 py-2.5 text-sm font-semibold text-ink transition cursor-pointer"
-            >
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-line">
+            <button type="button" onClick={onClose} className="rounded-xl border border-line bg-subtle px-4 py-2.5 text-sm font-semibold text-ink cursor-pointer">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet hover:bg-violet-hover disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_22px_rgba(123,47,255,0.45)] transition cursor-pointer"
-            >
-              {saving ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Save className="w-4 h-4" aria-hidden="true" />
-              )}
+            <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl btn-orange disabled:opacity-60 px-5 py-2.5 text-sm font-bold cursor-pointer">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Save className="w-4 h-4" aria-hidden="true" />}
               {editingAgent ? "Save Changes" : "Create Agent"}
             </button>
           </div>

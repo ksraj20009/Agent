@@ -1,10 +1,11 @@
-import { Activity, ShieldAlert, DollarSign, Cpu } from "lucide-react";
+import { Activity, ShieldAlert, DollarSign, Cpu, PiggyBank } from "lucide-react";
 import { formatUsd } from "@/lib/pricing";
 
 export function KpiGrid({
   totalRequests,
   blockedCount,
   totalSpendUsd,
+  totalSavedUsd = 0,
   activeAgents,
   totalAgents,
   masterKillActive,
@@ -12,79 +13,89 @@ export function KpiGrid({
   totalRequests: number;
   blockedCount: number;
   totalSpendUsd: number;
+  totalSavedUsd?: number;
   activeAgents: number;
   totalAgents: number;
   masterKillActive: boolean;
 }) {
   const estInr = Math.round(totalSpendUsd * 84);
+  const savedInr = Math.round(totalSavedUsd * 84);
   const cards = [
     {
-      label: "Total Requests",
+      label: "Requests Protected",
       value: totalRequests.toLocaleString(),
-      hint: "Logged in Postgres ledger",
+      hint: "Live Postgres ledger",
       icon: Activity,
-      accent: "text-[#FF5500]",
-      iconBg: "bg-[#FFF2E8] border-[#FFBA8C]",
+      accent: "text-brand",
+      iconBg: "bg-brand/12 border-brand/40",
     },
     {
-      label: "Attacks / Loops Blocked",
+      label: "Threats Blocked",
       value: blockedCount.toLocaleString(),
       hint: "403 / 429 / Held calls",
       icon: ShieldAlert,
-      accent: blockedCount > 0 ? "text-red-600" : "text-slate-700",
+      accent: blockedCount > 0 ? "text-crimson" : "text-ink-muted",
       iconBg:
         blockedCount > 0
-          ? "bg-red-50 border-red-200"
-          : "bg-slate-50 border-slate-200",
+          ? "bg-crimson/12 border-crimson/35"
+          : "bg-subtle border-line",
+    },
+    {
+      label: "Dollars Saved",
+      value: formatUsd(totalSavedUsd, totalSavedUsd < 1 ? 3 : 2),
+      hint: `≈ ₹${savedInr.toLocaleString()} blocks + cache`,
+      icon: PiggyBank,
+      accent: "text-mint",
+      iconBg: "bg-mint/12 border-mint/30",
     },
     {
       label: "Spend Tracked",
       value: formatUsd(totalSpendUsd),
       hint: `≈ ₹${estInr.toLocaleString()} BYOK pass-through`,
       icon: DollarSign,
-      accent: "text-emerald-700",
-      iconBg: "bg-emerald-50 border-emerald-200",
+      accent: "text-ink",
+      iconBg: "bg-subtle border-line",
     },
     {
       label: "Active Agents",
       value: masterKillActive ? `0 / ${totalAgents}` : `${activeAgents} / ${totalAgents}`,
-      hint: masterKillActive ? "Master kill switch ON" : "Accepting guarded traffic",
+      hint: masterKillActive ? "Master kill switch ON" : "Guarding live traffic",
       icon: Cpu,
-      accent: masterKillActive ? "text-red-600" : "text-emerald-700",
+      accent: masterKillActive ? "text-crimson" : "text-mint",
       iconBg: masterKillActive
-        ? "bg-red-50 border-red-200"
-        : "bg-emerald-50 border-emerald-200",
+        ? "bg-crimson/12 border-crimson/35"
+        : "bg-mint/12 border-mint/30",
     },
   ];
 
   return (
     <section
       aria-label="Key telemetry metrics"
-      className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+      className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"
     >
       {cards.map((card) => (
         <div
           key={card.label}
-          className={`rounded-2xl p-4 sm:p-5 transition ${
+          className={`rounded-2xl p-4 transition ${
             masterKillActive && card.label === "Active Agents"
               ? "glass-card-crimson"
-              : "glass-card hover:border-[#FFBA8C]"
+              : "glass-card hover:border-brand/45"
           }`}
         >
           <div className="flex items-start justify-between gap-2">
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 leading-snug">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-subtle leading-snug">
               {card.label}
             </span>
             <div
-              className={`h-8 w-8 sm:h-9 sm:w-9 rounded-xl border flex items-center justify-center shrink-0 ${card.iconBg}`}
+              className={`h-8 w-8 rounded-xl border flex items-center justify-center shrink-0 ${card.iconBg}`}
             >
               <card.icon className={`w-4 h-4 ${card.accent}`} aria-hidden="true" />
             </div>
           </div>
-          <div className={`mt-3 text-2xl sm:text-3xl font-black font-mono tabular tracking-tight ${card.accent}`}>
+          <div className={`mt-2.5 text-xl sm:text-2xl font-black font-mono tabular tracking-tight ${card.accent}`}>
             {card.value}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500 leading-tight font-medium">
+          <div className="mt-1 text-[11px] text-ink-subtle leading-tight font-medium">
             {card.hint}
           </div>
         </div>

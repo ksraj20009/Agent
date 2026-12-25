@@ -49,6 +49,8 @@ export async function GET() {
       ...agent,
       daily_budget_usd: Number(agent.daily_budget_usd),
       hourly_budget_usd: Number(agent.hourly_budget_usd ?? 2),
+      estimated_saved_usd: Number(agent.estimated_saved_usd ?? 0),
+      saved_cache_hits: Number(agent.saved_cache_hits ?? 0),
       custom_input_price_per_1m:
         agent.custom_input_price_per_1m !== null ? Number(agent.custom_input_price_per_1m) : null,
       custom_output_price_per_1m:
@@ -103,6 +105,15 @@ export async function POST(request: Request) {
     normalizedUrl = check.normalized;
   }
 
+  let normalizedFallbackUrl: string | null = null;
+  if (payload.fallback_provider === "custom" && payload.fallback_base_url) {
+    const check = validateUpstreamBaseUrl(payload.fallback_base_url);
+    if (!check.ok) {
+      return NextResponse.json({ error: check.error }, { status: 400 });
+    }
+    normalizedFallbackUrl = check.normalized;
+  }
+
   await supabase
     .from("workspace_settings")
     .upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
@@ -116,6 +127,10 @@ export async function POST(request: Request) {
       provider: payload.provider,
       upstream_base_url: normalizedUrl,
       default_model: payload.default_model,
+      fallback_provider: payload.fallback_provider ?? null,
+      fallback_model: payload.fallback_model ?? null,
+      fallback_base_url: normalizedFallbackUrl,
+      fail_mode: payload.fail_mode,
       max_rpm: payload.max_rpm,
       hourly_budget_usd: payload.hourly_budget_usd,
       daily_budget_usd: payload.daily_budget_usd,
@@ -125,6 +140,17 @@ export async function POST(request: Request) {
       allow_tools: payload.allow_tools.map((t) => t.toLowerCase()),
       pii_redaction: payload.pii_redaction,
       prompt_injection_guard: payload.prompt_injection_guard,
+      secret_blocker: payload.secret_blocker,
+      deny_by_default: payload.deny_by_default,
+      response_cache_enabled: payload.response_cache_enabled,
+      cache_ttl_seconds: payload.cache_ttl_seconds,
+      shadow_mode: payload.shadow_mode,
+      zero_log_mode: payload.zero_log_mode,
+      system_prompt_prefix: payload.system_prompt_prefix,
+      system_prompt_suffix: payload.system_prompt_suffix,
+      downgrade_model: payload.downgrade_model ?? null,
+      is_public_trust: payload.is_public_trust,
+      trust_description: payload.trust_description,
       max_tokens_per_request: payload.max_tokens_per_request,
       congestion_mode: payload.congestion_mode,
       tags: payload.tags,
@@ -156,6 +182,8 @@ export async function POST(request: Request) {
     ...(data as Agent),
     daily_budget_usd: Number(data.daily_budget_usd),
     hourly_budget_usd: Number(data.hourly_budget_usd ?? 2),
+    estimated_saved_usd: Number(data.estimated_saved_usd ?? 0),
+    saved_cache_hits: Number(data.saved_cache_hits ?? 0),
     custom_input_price_per_1m:
       data.custom_input_price_per_1m !== null ? Number(data.custom_input_price_per_1m) : null,
     custom_output_price_per_1m:

@@ -14,8 +14,15 @@ export interface AlertPayload {
 }
 
 function buildFormattedBody(target: WebhookTarget, payload: AlertPayload): string {
-  const headline = `🛡️ AgentGate Alert: ${payload.event}`;
+  const headline = `AgentGate Alert: ${payload.event}`;
   const text = `${headline}\nAgent: ${payload.agentName}\n${payload.message}\nSpend: $${(payload.spendUsd ?? 0).toFixed(6)}${payload.protocol ? ` · Protocol: ${payload.protocol}` : ""}`;
+
+  if (target.format === "telegram") {
+    return JSON.stringify({
+      text: `🛡 *${headline}*\n*Agent:* ${payload.agentName}\n*Detail:* ${payload.message}\n*Spend:* $${(payload.spendUsd ?? 0).toFixed(6)}`,
+      parse_mode: "Markdown",
+    });
+  }
 
   if (target.format === "slack") {
     return JSON.stringify({
@@ -39,7 +46,7 @@ function buildFormattedBody(target: WebhookTarget, payload: AlertPayload): strin
         {
           title: headline,
           description: payload.message,
-          color: payload.event.includes("KILL") || payload.event.includes("INJECTION") ? 0xff3b5c : 0xffb020,
+          color: payload.event.includes("KILL") || payload.event.includes("INJECTION") || payload.event.includes("SECRET") ? 0xef4444 : 0xff5a1f,
           fields: [
             { name: "Agent", value: payload.agentName, inline: true },
             { name: "Spend (USD)", value: `$${(payload.spendUsd ?? 0).toFixed(6)}`, inline: true },
@@ -51,10 +58,7 @@ function buildFormattedBody(target: WebhookTarget, payload: AlertPayload): strin
     });
   }
 
-  return JSON.stringify({
-    source: "AgentGate-Firewall",
-    ...payload,
-  });
+  return JSON.stringify({ source: "AgentGate-Firewall", ...payload });
 }
 
 export async function dispatchSingleWebhook(
@@ -62,14 +66,10 @@ export async function dispatchSingleWebhook(
   payload: AlertPayload
 ): Promise<{ ok: boolean; status: number }> {
   const check = validateUpstreamBaseUrl(target.url);
-  if (!check.ok) {
-    return { ok: false, status: 0 };
-  }
+  if (!check.ok) return { ok: false, status: 0 };
 
   const body = buildFormattedBody(target, payload);
-  const sig = createHmac("sha256", target.signing_secret || "agentgate")
-    .update(body)
-    .digest("hex");
+  const sig = createHmac("sha256", target.signing_secret || "agentgate").update(body).digest("hex");
 
   try {
     const res = await fetch(check.normalized, {
@@ -94,13 +94,7 @@ export async function dispatchAlertWebhooks(
   payload: AlertPayload
 ): Promise<void> {
   if (!Array.isArray(webhooks) || webhooks.length === 0) return;
-
-  const matching = webhooks.filter(
-    (w) => Array.isArray(w.events) && (w.events.includes(payload.event) || w.events.includes("*"))
-  );
+  const matching = webhooks.filter((w) => Array.isArray(w.events) && (w.events.includes(payload.event) || w.events.includes("*")));
   if (matching.length === 0) return;
-
-  await Promise.allSettled(
-    matching.slice(0, 5).map((target) => dispatchSingleWebhook(target, payload))
-  );
+  await Promise.allSettled(matching.slice(0, 5).map((target) => dispatchSingleWebhook(target, payload)));
 }

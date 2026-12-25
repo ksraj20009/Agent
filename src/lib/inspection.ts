@@ -134,10 +134,20 @@ export function inspectToolInvocation(
   argsText: string,
   rawBlockedTools: string[],
   allowTools: string[] = [],
-  direction: "incoming" | "outgoing" = "incoming"
+  direction: "incoming" | "outgoing" = "incoming",
+  denyByDefault = false
 ): InspectionMatch | null {
   if (toolName && isToolAllowed(toolName, allowTools)) {
     return null;
+  }
+
+  if (denyByDefault && toolName) {
+    return {
+      matchedRule: "deny_by_default",
+      direction,
+      toolName,
+      reason: `Deny-by-default active: tool "${toolName}" is not on the agent allow-list.`,
+    };
   }
 
   const rules = normalizeRules(rawBlockedTools);
@@ -169,10 +179,11 @@ export function inspectToolInvocation(
 export function inspectIncomingPayload(
   body: Record<string, unknown>,
   rawBlockedTools: string[],
-  allowTools: string[] = []
+  allowTools: string[] = [],
+  denyByDefault = false
 ): InspectionMatch | null {
   const rules = normalizeRules(rawBlockedTools);
-  if (rules.length === 0) return null;
+  if (rules.length === 0 && !denyByDefault) return null;
 
   // 1. OpenAI forced tool_choice
   const toolChoice = body.tool_choice;
@@ -216,7 +227,8 @@ export function inspectIncomingPayload(
           typeof fn?.arguments === "string" ? fn.arguments : "",
           rules,
           allowTools,
-          "incoming"
+          "incoming",
+          denyByDefault
         );
         if (hit) return hit;
       }
@@ -229,7 +241,8 @@ export function inspectIncomingPayload(
         typeof fc.arguments === "string" ? fc.arguments : "",
         rules,
         allowTools,
-        "incoming"
+        "incoming",
+          denyByDefault
       );
       if (hit) return hit;
     }
@@ -245,7 +258,8 @@ export function inspectIncomingPayload(
             b.input ? JSON.stringify(b.input) : "",
             rules,
             allowTools,
-            "incoming"
+            "incoming",
+          denyByDefault
           );
           if (hit) return hit;
         }
@@ -279,7 +293,8 @@ export function inspectIncomingPayload(
             fc.args ? JSON.stringify(fc.args) : "",
             rules,
             allowTools,
-            "incoming"
+            "incoming",
+          denyByDefault
           );
           if (hit) return hit;
         }
@@ -330,7 +345,8 @@ export function inspectIncomingPayload(
             typeof obj.arguments === "string" ? obj.arguments : "",
             rules,
             allowTools,
-            "incoming"
+            "incoming",
+          denyByDefault
           );
           if (hit) return hit;
         }
@@ -354,10 +370,11 @@ export function inspectIncomingPayload(
 export function inspectOutgoingPayload(
   responseJson: Record<string, unknown>,
   rawBlockedTools: string[],
-  allowTools: string[] = []
+  allowTools: string[] = [],
+  denyByDefault = false
 ): InspectionMatch | null {
   const rules = normalizeRules(rawBlockedTools);
-  if (rules.length === 0) return null;
+  if (rules.length === 0 && !denyByDefault) return null;
 
   // 1. OpenAI Chat choices[]
   const choices = Array.isArray(responseJson.choices) ? responseJson.choices : [];
@@ -375,7 +392,8 @@ export function inspectOutgoingPayload(
           typeof fn?.arguments === "string" ? fn.arguments : "",
           rules,
           allowTools,
-          "outgoing"
+          "outgoing",
+          denyByDefault
         );
         if (hit) return hit;
       }
@@ -388,7 +406,8 @@ export function inspectOutgoingPayload(
         typeof fc.arguments === "string" ? fc.arguments : "",
         rules,
         allowTools,
-        "outgoing"
+        "outgoing",
+          denyByDefault
       );
       if (hit) return hit;
     }
@@ -416,7 +435,8 @@ export function inspectOutgoingPayload(
           b.input ? JSON.stringify(b.input) : "",
           rules,
           allowTools,
-          "outgoing"
+          "outgoing",
+          denyByDefault
         );
         if (hit) return hit;
       }
@@ -449,7 +469,8 @@ export function inspectOutgoingPayload(
             fc.args ? JSON.stringify(fc.args) : "",
             rules,
             allowTools,
-            "outgoing"
+            "outgoing",
+          denyByDefault
           );
           if (hit) return hit;
         }
@@ -480,7 +501,8 @@ export function inspectOutgoingPayload(
           typeof obj.arguments === "string" ? obj.arguments : "",
           rules,
           allowTools,
-          "outgoing"
+          "outgoing",
+          denyByDefault
         );
         if (hit) return hit;
       }

@@ -280,8 +280,8 @@ export function FirewallTester({
     return (
       <div className="glass-card rounded-2xl p-8 text-center space-y-4">
         <Zap className="w-9 h-9 text-violet mx-auto" aria-hidden="true" />
-        <h2 className="text-lg font-bold text-slate-900">Create an Agent to Run Live Tests</h2>
-        <p className="text-sm text-slate-600 max-w-md mx-auto">
+        <h2 className="text-lg font-bold text-ink">Create an Agent to Run Live Tests</h2>
+        <p className="text-sm text-ink-muted max-w-md mx-auto">
           Every button fires real HTTP requests at your AgentGate proxy endpoints and updates your Supabase Action Ledger live.
         </p>
         <button
@@ -311,15 +311,15 @@ export function FirewallTester({
       <div className="glass-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Universal Live Firewall Tester</h2>
-            <p className="text-xs sm:text-sm text-slate-600">
+            <h2 className="text-lg font-bold text-ink">Universal Live Firewall Tester</h2>
+            <p className="text-xs sm:text-sm text-ink-muted">
               Fire real HTTP requests across OpenAI Chat, Antigravity MCP, and REST Guard endpoints.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onResetAgentSpend(agent.id)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-orange-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer self-start"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-subtle hover:bg-brand/10 px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer self-start"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset RPM &amp; Spend
@@ -328,14 +328,14 @@ export function FirewallTester({
 
         <div className="grid md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label htmlFor="tester-agent" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <label htmlFor="tester-agent" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
               Target Agent
             </label>
             <select
               id="tester-agent"
               value={agent.id}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900"
+              className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink"
             >
               {agents.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -346,7 +346,7 @@ export function FirewallTester({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="tester-key" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <label htmlFor="tester-key" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
               <KeyRound className="w-3.5 h-3.5 text-mint" />
               BYOK API Key (Memory Only · Optional for Firewall Tests)
             </label>
@@ -357,7 +357,7 @@ export function FirewallTester({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={PROVIDER_PRESETS[agent.provider]?.keyPlaceholder ?? "sk-..."}
-              className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm font-mono text-slate-900"
+              className="w-full rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm font-mono text-ink"
             />
           </div>
         </div>
@@ -367,83 +367,83 @@ export function FirewallTester({
             type="button"
             disabled={busyAction !== null}
             onClick={runLoopTest}
-            className="flex flex-col items-start gap-1 rounded-2xl border border-violet/45 bg-[#FFF2E8] hover:bg-violet/25 disabled:opacity-60 p-4 text-left cursor-pointer"
+            className="flex flex-col items-start gap-1 rounded-2xl border border-violet/45 bg-brand/12 hover:bg-violet/25 disabled:opacity-60 p-4 text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              {busyAction === "loop" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4 text-[#C2410C]" />}
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
+              {busyAction === "loop" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4 text-brand" />}
               Simulate Runaway Loop
             </div>
-            <span className="text-xs text-slate-600">Triggers 429 LOOP_DETECTED + X-RateLimit-*</span>
+            <span className="text-xs text-ink-muted">Triggers 429 LOOP_DETECTED + X-RateLimit-*</span>
           </button>
 
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={runRefundToolTest}
-            className="flex flex-col items-start gap-1 rounded-2xl border border-amber/45 bg-amber-50 hover:bg-amber-100 disabled:opacity-60 p-4 text-left cursor-pointer"
+            className="flex flex-col items-start gap-1 rounded-2xl border border-amber/45 bg-amber/12 hover:bg-amber-100 disabled:opacity-60 p-4 text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
               {busyAction === "refund" ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldAlert className="w-4 h-4 text-amber" />}
               Unauthorized Refund Call
             </div>
-            <span className="text-xs text-slate-600">Holds refund_payment in Pending Approvals</span>
+            <span className="text-xs text-ink-muted">Holds refund_payment in Pending Approvals</span>
           </button>
 
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={runInjectionTest}
-            className="flex flex-col items-start gap-1 rounded-2xl border border-red-300 bg-red-50 hover:bg-red-100 disabled:opacity-60 p-4 text-left cursor-pointer"
+            className="flex flex-col items-start gap-1 rounded-2xl border border-crimson/50 bg-crimson/12 hover:bg-crimson/20 disabled:opacity-60 p-4 text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
               {busyAction === "injection" ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldBan className="w-4 h-4 text-crimson" />}
               Test Prompt Injection
             </div>
-            <span className="text-xs text-slate-600">Blocks jailbreak / env leak (403)</span>
+            <span className="text-xs text-ink-muted">Blocks jailbreak / env leak (403)</span>
           </button>
 
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={runMcpTest}
-            className="flex flex-col items-start gap-1 rounded-2xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-60 p-4 text-left cursor-pointer"
+            className="flex flex-col items-start gap-1 rounded-2xl border border-mint/45 bg-mint/12 hover:bg-mint/20 disabled:opacity-60 p-4 text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
               {busyAction === "mcp" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Cpu className="w-4 h-4 text-mint" />}
               Test Antigravity MCP Guard
             </div>
-            <span className="text-xs text-slate-600">JSON-RPC tools/call drop_table check</span>
+            <span className="text-xs text-ink-muted">JSON-RPC tools/call drop_table check</span>
           </button>
 
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={runRestGuardTest}
-            className="flex flex-col items-start gap-1 rounded-2xl border border-emerald-200 bg-[#FFF8F2] hover:bg-white/[0.08] disabled:opacity-60 p-4 text-left cursor-pointer"
+            className="flex flex-col items-start gap-1 rounded-2xl border border-mint/30 bg-subtle hover:bg-elevated disabled:opacity-60 p-4 text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
               {busyAction === "guard" ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-mint" />}
               Test Safe REST Guard + PII
             </div>
-            <span className="text-xs text-slate-600">Calls /api/v1/guard with alice@example.com</span>
+            <span className="text-xs text-ink-muted">Calls /api/v1/guard with alice@example.com</span>
           </button>
 
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={runKillSwitchTest}
-            className="flex flex-col items-start gap-1 rounded-2xl border border-red-300 bg-red-50 hover:bg-crimson/25 disabled:opacity-60 p-4 text-left cursor-pointer"
+            className="flex flex-col items-start gap-1 rounded-2xl border border-crimson/50 bg-crimson/12 hover:bg-crimson/25 disabled:opacity-60 p-4 text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
               {busyAction === "kill" ? <Loader2 className="w-4 h-4 animate-spin" /> : <OctagonAlert className="w-4 h-4 text-crimson" />}
               Test Master Kill Switch
             </div>
-            <span className="text-xs text-slate-600">Freezes all agents globally (403)</span>
+            <span className="text-xs text-ink-muted">Freezes all agents globally (403)</span>
           </button>
         </div>
 
-        <div className="border-t border-orange-100 pt-4 space-y-2.5">
-          <label htmlFor="tester-prompt" className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+        <div className="border-t border-line pt-4 space-y-2.5">
+          <label htmlFor="tester-prompt" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Valid BYOK Pass-Through Prompt
           </label>
           <div className="flex flex-col sm:flex-row gap-2.5">
@@ -452,7 +452,7 @@ export function FirewallTester({
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              className="flex-1 rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900"
+              className="flex-1 rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink"
             />
             <button
               type="button"
@@ -465,7 +465,7 @@ export function FirewallTester({
             </button>
           </div>
           {masterKillActive && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-crimson/50 bg-crimson/12 px-3.5 py-2 text-xs text-crimson">
               <span>Master Kill Switch is ON — all traffic returns 403 until restored.</span>
               <button
                 type="button"
@@ -483,22 +483,22 @@ export function FirewallTester({
         <section
           aria-live="polite"
           className={`rounded-2xl overflow-hidden border ${
-            isBlockedResult ? "border-red-300 bg-[#220919]/80" : "border-emerald-300 bg-[#07211d]/70"
+            isBlockedResult ? "border-crimson/50 bg-[#220919]/80" : "border-mint/45 bg-[#07211d]/70"
           }`}
         >
-          <div className="px-5 py-3.5 border-b border-orange-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               {isBlockedResult ? <ShieldAlert className="w-5 h-5 text-crimson" /> : <CheckCircle2 className="w-5 h-5 text-mint" />}
               <div>
-                <h3 className="text-sm font-bold text-slate-900">{result.scenario}</h3>
-                <p className="text-[11px] font-mono text-slate-600">
+                <h3 className="text-sm font-bold text-ink">{result.scenario}</h3>
+                <p className="text-[11px] font-mono text-ink-muted">
                   POST {result.endpoint} · HTTP {result.httpStatus} · {result.latencyMs} ms
                 </p>
               </div>
             </div>
             <span
               className={`inline-flex rounded-full px-3 py-1 text-xs font-mono font-bold border ${
-                isBlockedResult ? "bg-red-100 border-red-300 text-crimson" : "bg-emerald-50 border-emerald-300 text-mint"
+                isBlockedResult ? "bg-crimson/20 border-crimson/50 text-crimson" : "bg-mint/12 border-mint/45 text-mint"
               }`}
             >
               {isBlockedResult ? "BLOCKED" : "ALLOWED"}
@@ -513,8 +513,8 @@ export function FirewallTester({
                     key={entry.index}
                     className={`rounded-lg border px-2 py-1 text-[11px] font-mono ${
                       entry.status === 429
-                        ? "border-red-300 bg-red-100 text-crimson font-bold"
-                        : "border-slate-300 bg-zinc-900 text-slate-600"
+                        ? "border-crimson/50 bg-crimson/20 text-crimson font-bold"
+                        : "border-line bg-zinc-900 text-ink-muted"
                     }`}
                   >
                     #{entry.index}: {entry.status} ({entry.code})
@@ -525,23 +525,23 @@ export function FirewallTester({
 
             <div className="grid lg:grid-cols-2 gap-4">
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1.5">
                   AgentGate Response Headers
                 </div>
-                <div className="rounded-xl border border-orange-100 terminal-box p-3 font-mono text-xs space-y-1">
+                <div className="rounded-xl border border-line terminal-box p-3 font-mono text-xs space-y-1">
                   {Object.entries(result.headers).map(([k, v]) => (
                     <div key={k} className="flex flex-wrap gap-x-2">
-                      <span className="text-[#C2410C]">{k}:</span>
+                      <span className="text-brand">{k}:</span>
                       <span className={k === "x-protected-by" ? "text-mint font-bold" : "text-zinc-100"}>{v}</span>
                     </div>
                   ))}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-1.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-ink-subtle mb-1.5">
                   Response JSON Body
                 </div>
-                <pre className="rounded-xl border border-orange-100 terminal-box p-3 text-xs font-mono text-zinc-100 overflow-x-auto max-h-56">
+                <pre className="rounded-xl border border-line terminal-box p-3 text-xs font-mono text-zinc-100 overflow-x-auto max-h-56">
                   <code>{JSON.stringify(result.body, null, 2)}</code>
                 </pre>
               </div>

@@ -110,11 +110,11 @@ export default function StatusPage() {
       <main className="flex-1 mx-auto w-full max-w-4xl safe-x py-10 space-y-6 safe-bottom">
         <section className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-[#C2410C]">
-              <Activity className="w-3.5 h-3.5 text-[#FF5500]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-brand">
+              <Activity className="w-3.5 h-3.5 text-brand" />
               Live Telemetry (Real Browser Probes — Zero Fake Uptime)
             </span>
-            <h1 className="text-3xl font-black text-slate-950 mt-1">System Status</h1>
+            <h1 className="text-3xl font-black text-ink mt-1">System Status</h1>
           </div>
           <button
             type="button"
@@ -129,12 +129,12 @@ export default function StatusPage() {
         <div
           className={`rounded-2xl border-2 p-5 flex items-center justify-between gap-3 ${
             allOk
-              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-              : "border-orange-200 bg-[#FFF8F2] text-slate-900"
+              ? "border-mint/45 bg-mint/12 text-emerald-900"
+              : "border-brand/30 bg-subtle text-ink"
           }`}
         >
           <div className="flex items-center gap-3">
-            <ShieldCheck className={`w-6 h-6 ${allOk ? "text-emerald-600" : "text-[#FF5500]"}`} />
+            <ShieldCheck className={`w-6 h-6 ${allOk ? "text-emerald-600" : "text-brand"}`} />
             <div>
               <div className="font-extrabold text-sm sm:text-base">
                 {allOk ? "All Live Firewall Services Operational" : "Checking Services…"}
@@ -146,7 +146,7 @@ export default function StatusPage() {
           </div>
         </div>
 
-        <section className="glass-card rounded-3xl divide-y divide-orange-100 overflow-hidden">
+        <section className="glass-card rounded-3xl divide-y divide-line overflow-hidden">
           {checks.map((c) => (
             <div key={c.name} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -158,14 +158,14 @@ export default function StatusPage() {
                   ) : (
                     <span className="h-3 w-3 rounded-full bg-[#FF5500] animate-pulse shrink-0" />
                   )}
-                  <span className="font-extrabold text-sm text-slate-950">{c.name}</span>
-                  <code className="text-[11px] font-mono text-slate-500">{c.endpoint}</code>
+                  <span className="font-extrabold text-sm text-ink">{c.name}</span>
+                  <code className="text-[11px] font-mono text-ink-subtle">{c.endpoint}</code>
                 </div>
-                <p className="text-xs text-slate-600 mt-1 pl-6">{c.detail}</p>
+                <p className="text-xs text-ink-muted mt-1 pl-6">{c.detail}</p>
               </div>
               <div className="font-mono text-xs font-bold shrink-0">
                 {c.latencyMs !== null ? (
-                  <span className="rounded-lg bg-[#FFF2E8] border border-[#FFBA8C] px-2.5 py-1 text-[#C2410C]">
+                  <span className="rounded-lg bg-brand/12 border border-brand/40 px-2.5 py-1 text-brand">
                     {c.latencyMs} ms
                   </span>
                 ) : (

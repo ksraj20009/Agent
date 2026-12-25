@@ -164,7 +164,7 @@ export function PoliciesAlertsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="inline-flex rounded-xl bg-[#FFF8F2] p-1 border border-orange-100">
+      <div className="inline-flex rounded-xl bg-subtle p-1 border border-line">
         {(
           [
             { id: "webhooks", label: `Alert Webhooks (${webhooks.length})`, icon: Bell },
@@ -177,7 +177,7 @@ export function PoliciesAlertsPanel({
             type="button"
             onClick={() => setSubTab(item.id)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              subTab === item.id ? "btn-orange" : "text-slate-600 hover:text-[#C2410C]"
+              subTab === item.id ? "btn-orange" : "text-ink-muted hover:text-brand"
             }`}
           >
             <item.icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -191,8 +191,8 @@ export function PoliciesAlertsPanel({
         <div className="space-y-4">
           <form onSubmit={createWebhook} className="glass-card rounded-2xl p-5 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Real-Time Alert Webhooks</h2>
-              <p className="text-xs text-slate-600">
+              <h2 className="text-base font-bold text-ink">Real-Time Alert Webhooks</h2>
+              <p className="text-xs text-ink-muted">
                 Get instant Slack, Discord, or HMAC-SHA256 signed HTTPS notifications whenever a Kill Switch trips, a loop is halted, or a tool call is held.
               </p>
             </div>
@@ -205,7 +205,7 @@ export function PoliciesAlertsPanel({
                 onChange={(e) => setWhName(e.target.value)}
                 placeholder="Label (e.g. Founder Slack)"
                 aria-label="Webhook name"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs text-ink"
               />
               <input
                 type="url"
@@ -214,16 +214,17 @@ export function PoliciesAlertsPanel({
                 onChange={(e) => setWhUrl(e.target.value)}
                 placeholder="https://hooks.slack.com/services/..."
                 aria-label="Webhook HTTPS URL"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs font-mono text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs font-mono text-ink"
               />
               <select
                 value={whFormat}
                 onChange={(e) => setWhFormat(e.target.value as WebhookFormat)}
                 aria-label="Webhook payload format"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs text-ink"
               >
                 <option value="slack">Slack Webhook</option>
                 <option value="discord">Discord Webhook</option>
+                <option value="telegram">Telegram Bot Webhook</option>
                 <option value="generic">Generic HMAC-SHA256 JSON</option>
               </select>
             </div>
@@ -247,8 +248,8 @@ export function PoliciesAlertsPanel({
                     }
                     className={`rounded-lg border px-2 py-1 text-[10px] font-mono transition cursor-pointer ${
                       active
-                        ? "border-emerald-300 bg-emerald-50 text-mint"
-                        : "border-orange-100 bg-[#FFF8F2] text-slate-500"
+                        ? "border-mint/45 bg-mint/12 text-mint"
+                        : "border-line bg-subtle text-ink-subtle"
                     }`}
                   >
                     {evt.label}
@@ -268,7 +269,7 @@ export function PoliciesAlertsPanel({
           </form>
 
           {webhooks.length === 0 ? (
-            <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-600">
+            <div className="glass-card rounded-2xl p-6 text-center text-xs text-ink-muted">
               No outbound webhooks configured yet. Add a Slack, Discord, or custom HTTPS URL above.
             </div>
           ) : (
@@ -280,8 +281,8 @@ export function PoliciesAlertsPanel({
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-slate-900">{w.name}</span>
-                      <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-mono uppercase text-slate-600">
+                      <span className="font-bold text-sm text-ink">{w.name}</span>
+                      <span className="rounded-md bg-line/70 px-2 py-0.5 text-[10px] font-mono uppercase text-ink-muted">
                         {w.format}
                       </span>
                       {w.last_status !== null && (
@@ -299,10 +300,10 @@ export function PoliciesAlertsPanel({
                         </span>
                       )}
                     </div>
-                    <code className="block text-[11px] font-mono text-slate-500 truncate">
+                    <code className="block text-[11px] font-mono text-ink-subtle truncate">
                       {w.url}
                     </code>
-                    <div className="text-[10px] font-mono text-slate-500">
+                    <div className="text-[10px] font-mono text-ink-subtle">
                       Events: {w.events.length} subscribed · HMAC secret stored server-side
                     </div>
                   </div>
@@ -311,7 +312,7 @@ export function PoliciesAlertsPanel({
                       type="button"
                       disabled={testingId === w.id}
                       onClick={() => testWebhook(w.id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 text-xs font-semibold text-mint cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-mint/45 bg-mint/12 hover:bg-mint/20 px-3 py-2 text-xs font-semibold text-mint cursor-pointer"
                     >
                       {testingId === w.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                       Test Alert
@@ -320,7 +321,7 @@ export function PoliciesAlertsPanel({
                       type="button"
                       onClick={() => deleteWebhook(w.id)}
                       aria-label={`Delete ${w.name}`}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-crimson cursor-pointer"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-crimson/35 bg-crimson/12 text-crimson cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -337,14 +338,14 @@ export function PoliciesAlertsPanel({
         <div className="space-y-4">
           {agents.length > 0 && (
             <div className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-              <span className="text-xs font-semibold text-slate-900 shrink-0">
+              <span className="text-xs font-semibold text-ink shrink-0">
                 1-Tap Apply Target Agent:
               </span>
               <select
                 value={applyTarget || agents[0]?.id}
                 onChange={(e) => setApplyTarget(e.target.value)}
                 aria-label="Target agent for blueprint"
-                className="flex-1 rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs text-slate-900"
+                className="flex-1 rounded-xl border border-line bg-subtle px-3 py-2 text-xs text-ink"
               >
                 {agents.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -366,26 +367,26 @@ export function PoliciesAlertsPanel({
                         <ShieldCheck className="w-3 h-3" />
                         {isCustom ? "Custom Blueprint" : "Built-In Blueprint"}
                       </span>
-                      <h3 className="text-sm font-bold text-slate-900">{bp.name}</h3>
+                      <h3 className="text-sm font-bold text-ink">{bp.name}</h3>
                     </div>
                     {isCustom && (
                       <button
                         type="button"
                         onClick={() => deletePolicy(bp.id)}
                         aria-label={`Delete ${bp.name}`}
-                        className="text-crimson p-1 hover:bg-red-50 rounded-lg cursor-pointer"
+                        className="text-crimson p-1 hover:bg-crimson/12 rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
-                  <p className="text-xs text-slate-600 flex-1">{bp.description}</p>
-                  <div className="text-[11px] font-mono text-slate-500 flex flex-wrap gap-x-3 gap-y-1">
+                  <p className="text-xs text-ink-muted flex-1">{bp.description}</p>
+                  <div className="text-[11px] font-mono text-ink-subtle flex flex-wrap gap-x-3 gap-y-1">
                     <span>{bp.max_rpm} RPM</span>
                     <span>${bp.hourly_budget_usd}/hr</span>
                     <span>${bp.daily_budget_usd}/day</span>
                     {bp.pii_redaction && <span className="text-mint">PII ON</span>}
-                    {bp.prompt_injection_guard && <span className="text-[#C2410C]">INJ ON</span>}
+                    {bp.prompt_injection_guard && <span className="text-brand">INJ ON</span>}
                   </div>
                   {agents.length > 0 && (
                     <button
@@ -411,7 +412,7 @@ export function PoliciesAlertsPanel({
           </div>
 
           <form onSubmit={createCustomPolicy} className="glass-card rounded-2xl p-5 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">Save Custom Policy Blueprint</h3>
+            <h3 className="text-sm font-bold text-ink">Save Custom Policy Blueprint</h3>
             <div className="grid sm:grid-cols-2 gap-3">
               <input
                 type="text"
@@ -419,14 +420,14 @@ export function PoliciesAlertsPanel({
                 value={polName}
                 onChange={(e) => setPolName(e.target.value)}
                 placeholder="Blueprint name"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs text-ink"
               />
               <input
                 type="text"
                 value={polDesc}
                 onChange={(e) => setPolDesc(e.target.value)}
                 placeholder="Short description"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs text-ink"
               />
             </div>
             <div className="grid grid-cols-3 gap-2.5">
@@ -438,7 +439,7 @@ export function PoliciesAlertsPanel({
                 onChange={(e) => setPolRpm(e.target.value)}
                 placeholder="RPM"
                 aria-label="Blueprint RPM"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs font-mono text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs font-mono text-ink"
               />
               <input
                 type="number"
@@ -449,7 +450,7 @@ export function PoliciesAlertsPanel({
                 onChange={(e) => setPolHourly(e.target.value)}
                 placeholder="$/hr"
                 aria-label="Blueprint hourly USD"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs font-mono text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs font-mono text-ink"
               />
               <input
                 type="number"
@@ -460,7 +461,7 @@ export function PoliciesAlertsPanel({
                 onChange={(e) => setPolDaily(e.target.value)}
                 placeholder="$/day"
                 aria-label="Blueprint daily USD"
-                className="rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-xs font-mono text-slate-900"
+                className="rounded-xl border border-line bg-subtle px-3 py-2 text-xs font-mono text-ink"
               />
             </div>
             <button
@@ -479,22 +480,22 @@ export function PoliciesAlertsPanel({
       {subTab === "audit" && (
         <div className="glass-card rounded-2xl overflow-hidden">
           {auditEvents.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-600">
+            <div className="p-8 text-center text-xs text-ink-muted">
               No control-plane audit events yet. Agent edits, kill-switch flips, key rotations, and approvals log here automatically.
             </div>
           ) : (
-            <div className="divide-y divide-orange-100">
+            <div className="divide-y divide-line">
               {auditEvents.map((evt) => (
                 <div key={evt.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    <span className="rounded-md bg-[#FFF2E8] border border-[#FFBA8C] px-2 py-0.5 font-mono text-[10px] font-bold text-[#C2410C]">
+                    <span className="rounded-md bg-brand/12 border border-brand/40 px-2 py-0.5 font-mono text-[10px] font-bold text-brand">
                       {evt.action}
                     </span>
-                    <span className="text-slate-900 font-semibold truncate">
+                    <span className="text-ink font-semibold truncate">
                       {evt.target_name ?? evt.target_type}
                     </span>
                   </div>
-                  <span className="font-mono text-[11px] text-slate-500 shrink-0">
+                  <span className="font-mono text-[11px] text-ink-subtle shrink-0">
                     {new Date(evt.created_at).toLocaleString()}
                   </span>
                 </div>

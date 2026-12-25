@@ -56,11 +56,11 @@ export function DeleteAgentDialog({
     >
       <div className="glass-card-crimson rounded-3xl p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <div className="h-10 w-10 rounded-xl bg-red-100 border border-red-300 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-xl bg-crimson/20 border border-crimson/50 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5 text-crimson" aria-hidden="true" />
           </div>
           <div>
-            <h1 id="delete-agent-title" className="text-lg font-bold text-slate-900">
+            <h1 id="delete-agent-title" className="text-lg font-bold text-ink">
               Delete {agent?.name ?? "agent"}?
             </h1>
             <p className="text-sm text-red-900 mt-1">
@@ -70,7 +70,7 @@ export function DeleteAgentDialog({
         </div>
 
         {errorMsg && (
-          <div role="alert" className="rounded-xl border border-red-300 bg-zinc-900 p-3 text-xs text-white">
+          <div role="alert" className="rounded-xl border border-crimson/50 bg-zinc-900 p-3 text-xs text-white">
             {errorMsg}
           </div>
         )}
@@ -80,7 +80,7 @@ export function DeleteAgentDialog({
             type="button"
             autoFocus
             onClick={onClose}
-            className="rounded-xl border border-slate-300 bg-white/10 hover:bg-white/15 px-4 py-2.5 text-sm font-semibold text-slate-900 transition cursor-pointer"
+            className="rounded-xl border border-line bg-line/70 hover:bg-white/15 px-4 py-2.5 text-sm font-semibold text-ink transition cursor-pointer"
           >
             Cancel
           </button>

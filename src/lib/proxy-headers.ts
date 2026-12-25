@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import type { ProtocolId } from "./types";
 
 export interface AgentGateHeaderOptions {
-  status: "ALLOWED" | "BLOCKED";
+  status: "ALLOWED" | "BLOCKED" | "CACHED";
   spendUsd: number;
+  savedUsd?: number;
   hourlySpendUsd?: number;
   protocol?: ProtocolId;
   ruleCode?: string | null;
@@ -14,56 +15,45 @@ export interface AgentGateHeaderOptions {
   rateLimitLimit?: number;
   rateLimitRemaining?: number;
   piiRedactedCount?: number;
+  cacheStatus?: "HIT" | "MISS" | "BYPASS";
+  fallbackUsed?: boolean;
+  shadowBlocked?: string | null;
 }
 
 export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "Content-Type, Authorization, x-agentgate-id, x-api-key, x-goog-api-key, anthropic-version, anthropic-beta",
+    "Content-Type, Authorization, x-agentgate-id, x-api-key, x-goog-api-key, x-user-id, anthropic-version, anthropic-beta",
   "Access-Control-Expose-Headers":
-    "X-Protected-By, X-AgentGate-Status, X-AgentGate-Spend-USD, X-AgentGate-Hourly-Spend-USD, X-AgentGate-Protocol, X-AgentGate-Rule, X-AgentGate-Agent, X-AgentGate-Latency-Ms, X-AgentGate-Request-Id, X-AgentGate-PII-Redacted, X-RateLimit-Limit, X-RateLimit-Remaining, Retry-After",
+    "X-Protected-By, X-AgentGate-Status, X-AgentGate-Spend-USD, X-AgentGate-Saved-USD, X-AgentGate-Hourly-Spend-USD, X-AgentGate-Protocol, X-AgentGate-Rule, X-AgentGate-Agent, X-AgentGate-Latency-Ms, X-AgentGate-Request-Id, X-AgentGate-PII-Redacted, X-AgentGate-Cache, X-AgentGate-Fallback, X-RateLimit-Limit, X-RateLimit-Remaining, Retry-After",
 };
 
 export function buildAgentGateHeaders(opts: AgentGateHeaderOptions): Headers {
   const headers = new Headers(CORS_HEADERS);
   headers.set("X-Protected-By", "AgentGate-Firewall");
-  headers.set("X-AgentWall-Shield", opts.status === "ALLOWED" ? "ACTIVE" : "BLOCKED");
+  headers.set("X-AgentWall-Shield", opts.status === "BLOCKED" ? "BLOCKED" : "ACTIVE");
   headers.set("X-AgentWall-Safe-Mode", "HUMAN-IN-LOOP-BYOK");
   headers.set("X-AgentGate-Status", opts.status);
   headers.set("X-AgentGate-Spend-USD", Math.max(0, opts.spendUsd || 0).toFixed(6));
+  headers.set("X-AgentGate-Saved-USD", Math.max(0, opts.savedUsd || 0).toFixed(6));
   headers.set("Cache-Control", "no-store, max-age=0");
 
   if (typeof opts.hourlySpendUsd === "number") {
     headers.set("X-AgentGate-Hourly-Spend-USD", Math.max(0, opts.hourlySpendUsd).toFixed(6));
   }
-  if (opts.protocol) {
-    headers.set("X-AgentGate-Protocol", opts.protocol);
-  }
-  if (opts.ruleCode) {
-    headers.set("X-AgentGate-Rule", opts.ruleCode);
-  }
-  if (opts.agentName) {
-    headers.set("X-AgentGate-Agent", opts.agentName.replace(/[^\x20-\x7E]/g, "").slice(0, 60));
-  }
-  if (typeof opts.latencyMs === "number") {
-    headers.set("X-AgentGate-Latency-Ms", String(Math.max(0, Math.round(opts.latencyMs))));
-  }
-  if (opts.requestId) {
-    headers.set("X-AgentGate-Request-Id", opts.requestId);
-  }
-  if (typeof opts.rateLimitLimit === "number") {
-    headers.set("X-RateLimit-Limit", String(Math.max(0, opts.rateLimitLimit)));
-  }
-  if (typeof opts.rateLimitRemaining === "number") {
-    headers.set("X-RateLimit-Remaining", String(Math.max(0, opts.rateLimitRemaining)));
-  }
-  if (typeof opts.piiRedactedCount === "number" && opts.piiRedactedCount > 0) {
-    headers.set("X-AgentGate-PII-Redacted", String(opts.piiRedactedCount));
-  }
-  if (typeof opts.retryAfterSeconds === "number" && opts.retryAfterSeconds > 0) {
-    headers.set("Retry-After", String(Math.ceil(opts.retryAfterSeconds)));
-  }
+  if (opts.protocol) headers.set("X-AgentGate-Protocol", opts.protocol);
+  if (opts.ruleCode) headers.set("X-AgentGate-Rule", opts.ruleCode);
+  if (opts.agentName) headers.set("X-AgentGate-Agent", opts.agentName.replace(/[^\x20-\x7E]/g, "").slice(0, 60));
+  if (typeof opts.latencyMs === "number") headers.set("X-AgentGate-Latency-Ms", String(Math.max(0, Math.round(opts.latencyMs))));
+  if (opts.requestId) headers.set("X-AgentGate-Request-Id", opts.requestId);
+  if (typeof opts.rateLimitLimit === "number") headers.set("X-RateLimit-Limit", String(Math.max(0, opts.rateLimitLimit)));
+  if (typeof opts.rateLimitRemaining === "number") headers.set("X-RateLimit-Remaining", String(Math.max(0, opts.rateLimitRemaining)));
+  if (typeof opts.piiRedactedCount === "number" && opts.piiRedactedCount > 0) headers.set("X-AgentGate-PII-Redacted", String(opts.piiRedactedCount));
+  if (opts.cacheStatus) headers.set("X-AgentGate-Cache", opts.cacheStatus);
+  if (opts.fallbackUsed) headers.set("X-AgentGate-Fallback", "true");
+  if (opts.shadowBlocked) headers.set("X-AgentGate-Shadow-Rule", opts.shadowBlocked);
+  if (typeof opts.retryAfterSeconds === "number" && opts.retryAfterSeconds > 0) headers.set("Retry-After", String(Math.ceil(opts.retryAfterSeconds)));
 
   return headers;
 }
@@ -73,6 +63,7 @@ export function buildBlockedResponse(params: {
   code: string;
   message: string;
   spendUsd: number;
+  savedUsd?: number;
   hourlySpendUsd?: number;
   protocol?: ProtocolId;
   agentName?: string | null;
@@ -86,6 +77,7 @@ export function buildBlockedResponse(params: {
   const headers = buildAgentGateHeaders({
     status: "BLOCKED",
     spendUsd: params.spendUsd,
+    savedUsd: params.savedUsd,
     hourlySpendUsd: params.hourlySpendUsd,
     protocol: params.protocol,
     ruleCode: params.code,
@@ -104,10 +96,12 @@ export function buildBlockedResponse(params: {
         type: "agentgate_firewall_error",
         code: params.code,
         protected_by: "AgentGate-Firewall",
+        docs_url: `/docs#${params.code.toLowerCase()}`,
         protocol: params.protocol ?? "openai_chat",
         status: "BLOCKED",
         request_id: params.requestId ?? null,
         spend_usd: Number(Math.max(0, params.spendUsd || 0).toFixed(6)),
+        saved_usd: Number(Math.max(0, params.savedUsd || 0).toFixed(6)),
         timestamp: new Date().toISOString(),
         ...(params.details ? { details: params.details } : {}),
       },

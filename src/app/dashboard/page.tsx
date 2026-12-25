@@ -87,6 +87,8 @@ async function DashboardLoader() {
       ...a,
       daily_budget_usd: Number(a.daily_budget_usd),
       hourly_budget_usd: Number(a.hourly_budget_usd ?? 2),
+      estimated_saved_usd: Number(a.estimated_saved_usd ?? 0),
+      saved_cache_hits: Number(a.saved_cache_hits ?? 0),
       custom_input_price_per_1m:
         a.custom_input_price_per_1m !== null ? Number(a.custom_input_price_per_1m) : null,
       custom_output_price_per_1m:

@@ -18,27 +18,27 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agentwall.vercel.ap
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "AgentWall — AI Firewall, MCP Connector & Context Pilot",
+  title: "AgentGate — 100% Free Runtime Firewall & Kill-Switch for AI Agents",
   description:
-    "Put a hard wall between every AI & your money. Firewall & MCP connector for Antigravity, Claude Code, OpenCode, Cursor, plus zero-API-key Prompt Shield, CodeWall & EnvGuard for ChatGPT, Claude, Gemini & Perplexity.",
-  applicationName: "AgentWall",
+    "Put a hard orange-and-obsidian firewall between every AI agent and your wallet. 403 Kill Switch, 429 Loop Guard, PII Redactor, Secret Leak Blocker, Exact Cache, Fallback Routing & zero-API-key tools.",
+  applicationName: "AgentGate",
   openGraph: {
-    title: "AgentWall — Put a hard wall between every AI & your money.",
+    title: "AgentGate — The 100% Free Runtime Firewall & Kill-Switch for AI Agents",
     description:
-      "403 Kill Switch, 429 Loop Guard, CodeWall, EnvGuard & zero-API-key Prompt Shield. 100% ToS-safe & $0 free-tier architecture.",
+      "Stop runaway loops, prompt injections, secret leaks, and rogue tool calls in 1 line. Zero keys stored. Free forever.",
     type: "website",
-    siteName: "AgentWall",
+    siteName: "AgentGate",
   },
   twitter: {
     card: "summary_large_image",
-    title: "AgentWall — AI Firewall, MCP Connector & Context Shield",
+    title: "AgentGate — Free AI Agent Firewall & Kill-Switch",
     description:
-      "Stop runaway loops, database wipes, and leaked API keys across Antigravity, Claude Code, OpenCode, ChatGPT, Claude, Gemini & Perplexity.",
+      "403 Kill Switch, 429 Loop Guard, PII Redactor, Secret Blocker, Caching & Trust Pages. $0 forever.",
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
-    title: "AgentWall",
+    statusBarStyle: "black-translucent",
+    title: "AgentGate",
   },
 };
 
@@ -46,9 +46,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FF5500",
-  colorScheme: "light",
+  themeColor: "#FF5A1F",
+  colorScheme: "dark light",
 };
+
+const themeInitScript = `try{if(localStorage.getItem('ag_theme')==='light'){document.documentElement.dataset.theme='light';}}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -58,9 +60,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas text-ink selection:bg-orange-200 selection:text-slate-950">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-full flex flex-col bg-canvas text-ink selection:bg-brand/30 selection:text-ink">
         {children}
       </body>
     </html>

@@ -95,7 +95,7 @@ export function LiveMiniSandbox() {
               type="button"
               onClick={() => setMode(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap ${
-                mode === t.id ? "bg-white text-[#C2410C] shadow-sm" : "text-white hover:bg-white/10"
+                mode === t.id ? "bg-surface text-brand shadow-sm" : "text-white hover:bg-line/70"
               }`}
             >
               <t.icon className="w-3.5 h-3.5 shrink-0" />
@@ -105,7 +105,7 @@ export function LiveMiniSandbox() {
         </div>
       </div>
 
-      <div className="p-5 sm:p-6 bg-white">
+      <div className="p-5 sm:p-6 bg-surface">
         {mode === "prompt" && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -116,8 +116,8 @@ export function LiveMiniSandbox() {
                   onClick={() => setPlatform(p)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize border transition cursor-pointer ${
                     platform === p
-                      ? "bg-[#FFF2E8] border-[#FF5500] text-[#C2410C]"
-                      : "bg-slate-50 border-slate-200 text-slate-600 hover:border-orange-300"
+                      ? "bg-brand/12 border-[#FF5500] text-brand"
+                      : "bg-subtle border-line text-ink-muted hover:border-brand/45"
                   }`}
                 >
                   {p}
@@ -126,9 +126,9 @@ export function LiveMiniSandbox() {
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
-              <div className="rounded-2xl border-2 border-red-200 bg-red-50/50 p-4 space-y-2.5 min-w-0">
+              <div className="rounded-2xl border-2 border-crimson/35 bg-red-50/50 p-4 space-y-2.5 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-red-700">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-crimson">
                     <XCircle className="w-4 h-4 shrink-0" />
                     Without AgentWall
                   </span>
@@ -141,13 +141,13 @@ export function LiveMiniSandbox() {
                   onChange={(e) => setPromptInput(e.target.value)}
                   rows={6}
                   aria-label="Raw prompt to test"
-                  className="w-full rounded-xl border border-red-200 bg-white p-3 text-xs font-mono text-slate-800 focus:border-[#FF5500] focus:outline-none focus:ring-2 focus:ring-orange-200"
+                  className="w-full rounded-xl border border-crimson/35 bg-surface p-3 text-xs font-mono text-ink focus:border-[#FF5500] focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
 
-              <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5 min-w-0">
+              <div className="rounded-2xl border-2 border-mint/30 bg-emerald-50/50 p-4 space-y-2.5 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-emerald-700">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-mint">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     With AgentWall Shield
                   </span>
@@ -174,7 +174,7 @@ export function LiveMiniSandbox() {
         {mode === "code" && (
           <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-2 min-w-0">
-              <label className="text-[11px] font-mono font-bold uppercase text-slate-500">
+              <label className="text-[11px] font-mono font-bold uppercase text-ink-subtle">
                 Paste code or PR snippet
               </label>
               <textarea
@@ -187,10 +187,10 @@ export function LiveMiniSandbox() {
             </div>
 
             <div className="space-y-3 min-w-0">
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-[#FFF8F2] p-3.5">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand/30 bg-subtle p-3.5">
                 <div>
-                  <div className="text-xs font-bold text-slate-900">{codeResult.summary}</div>
-                  <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                  <div className="text-xs font-bold text-ink">{codeResult.summary}</div>
+                  <div className="text-[11px] font-mono text-ink-subtle mt-0.5">
                     {codeResult.criticalCount} critical finding(s) · secrets redacted
                   </div>
                 </div>
@@ -211,19 +211,19 @@ export function LiveMiniSandbox() {
                 {codeResult.findings.map((f, i) => (
                   <div
                     key={`${f.id}-${i}`}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex items-start justify-between gap-2 text-xs"
+                    className="rounded-xl border border-line bg-subtle px-3 py-2 flex items-start justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <span className="font-bold text-slate-900">{f.title}</span>
-                      <span className="text-slate-500 font-mono text-[10px] ml-1.5">L{f.line}</span>
+                      <span className="font-bold text-ink">{f.title}</span>
+                      <span className="text-ink-subtle font-mono text-[10px] ml-1.5">L{f.line}</span>
                     </div>
                     <span
                       className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                         f.severity === "CRITICAL"
-                          ? "bg-red-100 text-red-700"
+                          ? "bg-crimson/20 text-crimson"
                           : f.severity === "HIGH"
                           ? "bg-orange-100 text-orange-700"
-                          : "bg-slate-200 text-slate-700"
+                          : "bg-slate-200 text-ink-muted"
                       }`}
                     >
                       {f.severity}
@@ -247,7 +247,7 @@ export function LiveMiniSandbox() {
         {mode === "env" && (
           <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-2 min-w-0">
-              <label className="text-[11px] font-mono font-bold uppercase text-slate-500">
+              <label className="text-[11px] font-mono font-bold uppercase text-ink-subtle">
                 Paste .env file (checked locally, never uploaded)
               </label>
               <textarea
@@ -260,9 +260,9 @@ export function LiveMiniSandbox() {
             </div>
 
             <div className="space-y-3 min-w-0">
-              <div className="rounded-2xl border border-orange-200 bg-[#FFF8F2] p-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                  <AlertTriangle className="w-4 h-4 text-[#FF5500] shrink-0" />
+              <div className="rounded-2xl border border-brand/30 bg-subtle p-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-ink">
+                  <AlertTriangle className="w-4 h-4 text-brand shrink-0" />
                   <span>{envResult.summary}</span>
                 </div>
                 <span className="rounded-lg bg-[#FF5500] text-white font-mono text-xs font-black px-2.5 py-1 shrink-0">
@@ -272,7 +272,7 @@ export function LiveMiniSandbox() {
 
               <div className="space-y-1.5 max-h-24 overflow-y-auto">
                 {envResult.findings.map((f, i) => (
-                  <div key={`${f.key}-${i}`} className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] text-red-900">
+                  <div key={`${f.key}-${i}`} className="rounded-lg border border-crimson/35 bg-crimson/12 px-3 py-1.5 text-[11px] text-red-900">
                     <strong className="font-mono">{f.key}</strong> (L{f.line}): {f.issue}
                   </div>
                 ))}
@@ -280,13 +280,13 @@ export function LiveMiniSandbox() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono font-bold uppercase text-emerald-700">
+                  <span className="text-[10px] font-mono font-bold uppercase text-mint">
                     Safe .env.example Generated
                   </span>
                   <button
                     type="button"
                     onClick={() => copyText(envResult.safeExample)}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline cursor-pointer"
                   >
                     {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied ? "Copied!" : "Copy .env.example"}

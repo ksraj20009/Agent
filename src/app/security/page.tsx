@@ -1,89 +1,94 @@
+import { Suspense } from "react";
 import { ShieldCheck, Lock, Database, KeyRound, EyeOff, Server, CheckCircle2, XCircle } from "lucide-react";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+import { SecurityGuardrailsClient } from "@/components/security-guardrails-client";
 
 export const metadata = {
-  title: "Security & Trust Center — AgentWall",
-  description: "Architecture, zero-key-storage BYOK guarantee, 14-table Supabase RLS, ToS-safe rules & response header specification.",
+  title: "Inline Guardrails & Security Center — AgentGate",
+  description: "Live per-agent PII redactor, secret leak blocker, injection shield, custom regex rule builder, 16-table Supabase RLS, and zero-key-storage proof.",
 };
 
 export default function SecurityPage() {
   return (
-    <div className="min-h-dvh flex flex-col cyber-grid">
+    <div className="min-h-dvh flex flex-col bg-canvas text-ink cyber-grid">
       <SiteHeader active="/security" />
       <main className="flex-1 mx-auto w-full max-w-5xl safe-x py-10 space-y-8 safe-bottom">
         <section className="space-y-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-mono font-bold text-emerald-700 uppercase">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-mint/40 bg-mint/12 px-3 py-1 text-[11px] font-mono font-bold text-mint uppercase">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Trust &amp; Security Architecture
+            Inline Guardrails &amp; Trust Center
           </span>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-950">
-            Zero Stored API Keys. Strict Tenant Isolation. 100% ToS-Safe.
+          <h1 className="text-3xl sm:text-4xl font-black text-ink">
+            Zero Stored API Keys. 16-Table RLS. Live Inline Shields.
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
-            Every design choice in AgentWall prioritizes user safety, legal compliance, and zero secret exposure.
+          <p className="text-sm sm:text-base text-ink-muted max-w-2xl">
+            Toggle runtime shields per agent, author custom regex rules, and inspect our exact security guarantees.
           </p>
         </section>
 
-        {/* 4 Security Pillars */}
+        <Suspense fallback={<div className="glass-card rounded-2xl p-6 text-xs font-mono text-ink-muted">Loading guardrails…</div>}>
+          <SecurityGuardrailsClient />
+        </Suspense>
+
         <section className="grid sm:grid-cols-2 gap-4">
           {[
             {
               icon: KeyRound,
               title: "Memory-Only BYOK Proxying",
-              desc: "Your Authorization / x-api-key / x-goog-api-key header is forwarded directly to the upstream provider in RAM and stripped & redacted before any log or webhook is generated.",
+              desc: "Your Authorization / x-api-key / x-goog-api-key header passes strictly through RAM and is redacted before any log or webhook.",
             },
             {
               icon: Database,
-              title: "14-Table Postgres RLS Isolation",
-              desc: "Every table enforces Row Level Security with (SELECT auth.uid()) = user_id policies and zero anon table privileges. User B can never read User A's agents, logs, prompts, or reviews.",
+              title: "16-Table Postgres RLS Isolation",
+              desc: "Every table enforces Row Level Security with (SELECT auth.uid()) = user_id policies and zero anon table access.",
             },
             {
               icon: EyeOff,
               title: "Pre-Storage PII & Secret Redaction",
-              desc: "CodeWall, EnvGuard, Context Pilot, and the runtime proxy scrub sk-, AIza, ghp_, emails, SSNs, cards, and phone numbers before database writes.",
+              desc: "Masks emails, phones, cards, SSNs, Aadhaar, PAN, and blocks sk-, ghp_, AIza, AWS, Stripe, and Supabase keys.",
             },
             {
               icon: Server,
-              title: "SSRF & Prompt Injection Shielding",
-              desc: "Blocks localhost / private RFC1918 / cloud metadata (169.254.169.254) custom URLs in production and intercepts jailbreak & env-dump attempts before upstream calls.",
+              title: "SSRF & Base64 Injection Shielding",
+              desc: "Blocks private RFC1918 / metadata custom URLs and decodes hidden Base64 payloads before checking 14+ injection rules.",
             },
           ].map((p) => (
             <div key={p.title} className="glass-card rounded-2xl p-5 space-y-2">
-              <div className="h-10 w-10 rounded-xl bg-[#FFF2E8] border border-[#FFBA8C] flex items-center justify-center">
-                <p.icon className="w-5 h-5 text-[#FF5500]" />
+              <div className="h-10 w-10 rounded-xl bg-brand/12 border border-brand/35 flex items-center justify-center">
+                <p.icon className="w-5 h-5 text-brand" />
               </div>
-              <h2 className="text-base font-extrabold text-slate-950">{p.title}</h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{p.desc}</p>
+              <h2 className="text-base font-extrabold text-ink">{p.title}</h2>
+              <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">{p.desc}</p>
             </div>
           ))}
         </section>
 
-        {/* Response Header Spec */}
         <section className="glass-card-strong rounded-3xl p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <Lock className="w-5 h-5 text-[#FF5500]" />
-            <h2 className="text-lg font-extrabold text-slate-950">Branded Firewall Response Headers</h2>
+            <Lock className="w-5 h-5 text-brand" />
+            <h2 className="text-lg font-extrabold text-ink">Branded Firewall Response Headers</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
               <thead>
-                <tr className="border-b border-orange-200 font-mono text-[11px] uppercase text-slate-500">
+                <tr className="border-b border-line font-mono text-[11px] uppercase text-ink-subtle">
                   <th className="py-2 pr-4">Header</th>
                   <th className="py-2 pr-4">Example Value</th>
                   <th className="py-2">Meaning</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-orange-100 text-slate-700">
+              <tbody className="divide-y divide-line text-ink-muted">
                 {[
                   ["X-Protected-By", "AgentGate-Firewall", "Confirms request traversed the runtime firewall."],
-                  ["X-AgentWall-Shield", "ACTIVE | BLOCKED", "AgentWall shield decision for the request."],
-                  ["X-AgentWall-Safe-Mode", "HUMAN-IN-LOOP-BYOK", "Verifies no autonomous account automation."],
+                  ["X-AgentGate-Status", "ALLOWED | BLOCKED | CACHED", "Real-time enforcement decision."],
+                  ["X-AgentGate-Saved-USD", "0.024000", "Cumulative USD saved from blocks and cache hits."],
+                  ["X-AgentGate-Cache", "HIT | MISS | BYPASS", "SHA-256 deterministic response cache state."],
+                  ["X-AgentGate-Fallback", "true", "Present when primary provider failed and backup routed."],
                   ["X-AgentGate-Spend-USD", "0.002100", "Tracked cumulative daily USD spend for the agent."],
-                  ["X-RateLimit-Remaining", "29", "Requests remaining in the current 1-minute window."],
                 ].map(([h, v, m]) => (
                   <tr key={h}>
-                    <td className="py-2.5 pr-4 font-mono font-bold text-[#C2410C] whitespace-nowrap">{h}</td>
-                    <td className="py-2.5 pr-4 font-mono text-slate-900 whitespace-nowrap">{v}</td>
+                    <td className="py-2.5 pr-4 font-mono font-bold text-brand whitespace-nowrap">{h}</td>
+                    <td className="py-2.5 pr-4 font-mono text-ink whitespace-nowrap">{v}</td>
                     <td className="py-2.5">{m}</td>
                   </tr>
                 ))}
@@ -92,45 +97,35 @@ export default function SecurityPage() {
           </div>
         </section>
 
-        {/* Account-Safe Matrix */}
         <section className="grid sm:grid-cols-2 gap-4">
-          <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-5 space-y-2 text-xs text-emerald-950">
-            <h3 className="font-mono font-black uppercase text-emerald-800">Verified Safe Practices</h3>
+          <div className="rounded-2xl border border-mint/40 bg-mint/12 p-5 space-y-2 text-xs text-ink-muted">
+            <h3 className="font-mono font-black uppercase text-mint">Verified Safe Practices</h3>
             {[
               "Minimal Chrome MV3 permissions: storage & clipboardWrite only",
-              "HMAC-SHA256 signed outbound webhook alerts",
-              "Strict HSTS, X-Frame-Options: DENY, nosniff security headers",
-              "1-click permanent account & data deletion cascades cleanly",
+              "HMAC-SHA256 signed outbound webhook alerts (Slack/Discord/Telegram)",
+              "Strict HSTS, X-Frame-Options: DENY, nosniff headers",
+              "Zero-Log Privacy Mode option per agent",
             ].map((x) => (
               <div key={x} className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-mint shrink-0 mt-0.5" />
                 <span>{x}</span>
               </div>
             ))}
           </div>
-          <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-5 space-y-2 text-xs text-red-950">
-            <h3 className="font-mono font-black uppercase text-red-800">Explicitly Prohibited</h3>
+          <div className="rounded-2xl border border-crimson/40 bg-crimson/12 p-5 space-y-2 text-xs text-ink-muted">
+            <h3 className="font-mono font-black uppercase text-crimson">Explicitly Prohibited</h3>
             {[
-              "Auto-submitting or automating ChatGPT / Claude / Gemini / Perplexity",
+              "Auto-submitting or scraping ChatGPT / Claude / Gemini / Perplexity",
               "Reading browser cookies, session tokens, or private chat history",
               "Persisting plaintext LLM API keys or raw .env secrets in Postgres",
-              "Sharing accounts or bypassing provider rate limits / CAPTCHAs",
+              "Bypassing provider rate limits or CAPTCHAs",
             ].map((x) => (
               <div key={x} className="flex items-start gap-2">
-                <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <XCircle className="w-4 h-4 text-crimson shrink-0 mt-0.5" />
                 <span>{x}</span>
               </div>
             ))}
           </div>
-        </section>
-
-        <section className="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-sm font-extrabold text-slate-950">Self-Hosted Shield Badge</h3>
-            <p className="text-xs text-slate-600">Embed directly from your own deployment at <code>/api/badge</code>.</p>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/api/badge?label=AgentWall&status=PROTECTED" alt="AgentWall Protected Badge" width={170} height={24} />
         </section>
       </main>
       <SiteFooter />

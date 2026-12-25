@@ -212,10 +212,10 @@ export function CompareLabPanel({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">
+          <h1 className="text-xl font-extrabold text-ink">
             Without vs. With AgentWall Connector
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm text-ink-muted">
             See exactly how Antigravity, Claude Code, OpenCode, ChatGPT, Gemini &amp; Perplexity behave with and without the shield.
           </p>
         </div>
@@ -242,24 +242,24 @@ export function CompareLabPanel({
             }}
             className={`rounded-2xl border p-3 text-left transition cursor-pointer ${
               selectedId === s.id
-                ? "border-[#FF5500] bg-[#FFF2E8] shadow-sm"
-                : "border-slate-200 bg-white hover:border-orange-300"
+                ? "border-[#FF5500] bg-brand/12 shadow-sm"
+                : "border-line bg-surface hover:border-brand/45"
             }`}
           >
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
-              <Cpu className={`w-3.5 h-3.5 shrink-0 ${selectedId === s.id ? "text-[#FF5500]" : "text-slate-400"}`} />
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
+              <Cpu className={`w-3.5 h-3.5 shrink-0 ${selectedId === s.id ? "text-brand" : "text-slate-400"}`} />
               <span className="truncate">{s.label}</span>
             </div>
-            <div className="text-[10px] font-mono text-slate-500 mt-0.5 truncate">{s.tag}</div>
+            <div className="text-[10px] font-mono text-ink-subtle mt-0.5 truncate">{s.tag}</div>
           </button>
         ))}
       </div>
 
       {/* Side-by-Side Split */}
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="rounded-3xl border-2 border-red-200 bg-red-50/60 p-5 space-y-3 min-w-0">
+        <div className="rounded-3xl border-2 border-crimson/35 bg-red-50/60 p-5 space-y-3 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-black uppercase text-red-700">
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-black uppercase text-crimson">
               <XCircle className="w-4 h-4" />
               Without Connector
             </span>
@@ -270,7 +270,7 @@ export function CompareLabPanel({
           <pre className="terminal-box rounded-xl p-3 text-xs font-mono whitespace-pre-wrap overflow-x-auto">
             {scenario.rawInput}
           </pre>
-          <div className="rounded-xl border border-red-200 bg-white p-3 flex items-start gap-2.5 text-xs text-red-900">
+          <div className="rounded-xl border border-crimson/35 bg-surface p-3 flex items-start gap-2.5 text-xs text-red-900">
             <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
             <div>
               <div className="font-bold">Unprotected Risk</div>
@@ -284,9 +284,9 @@ export function CompareLabPanel({
           </div>
         </div>
 
-        <div className="rounded-3xl border-2 border-emerald-200 bg-emerald-50/60 p-5 space-y-3 min-w-0">
+        <div className="rounded-3xl border-2 border-mint/30 bg-emerald-50/60 p-5 space-y-3 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-black uppercase text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-black uppercase text-mint">
               <CheckCircle2 className="w-4 h-4" />
               With AgentWall
             </span>
@@ -297,27 +297,27 @@ export function CompareLabPanel({
 
           {result ? (
             <>
-              <div className="text-[10px] font-mono font-bold text-emerald-800">{result.source}</div>
+              <div className="text-[10px] font-mono font-bold text-mint">{result.source}</div>
               <pre className="terminal-box rounded-xl p-3 text-[11px] font-mono whitespace-pre-wrap max-h-48 overflow-y-auto">
                 {result.output}
               </pre>
-              <div className="rounded-xl border border-emerald-200 bg-white p-2.5 text-[10px] font-mono text-emerald-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-xl border border-mint/30 bg-surface p-2.5 text-[10px] font-mono text-mint flex flex-wrap items-center justify-between gap-2">
                 <span className="break-all">{result.headers}</span>
                 {result.savedUsd > 0 && (
-                  <span className="font-black text-[#FF5500] whitespace-nowrap">
+                  <span className="font-black text-brand whitespace-nowrap">
                     Saved ${result.savedUsd.toFixed(2)} (₹{Math.round(result.savedUsd * 84)})
                   </span>
                 )}
               </div>
             </>
           ) : (
-            <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-6 text-center space-y-2">
+            <div className="rounded-2xl border border-dashed border-mint/45 bg-surface p-6 text-center space-y-2">
               <ShieldCheck className="w-8 h-8 text-emerald-600 mx-auto" />
-              <div className="text-sm font-bold text-slate-900">{scenario.withActionLabel}</div>
-              <p className="text-xs text-slate-500">
+              <div className="text-sm font-bold text-ink">{scenario.withActionLabel}</div>
+              <p className="text-xs text-ink-subtle">
                 Tap <strong>Run Live Comparison</strong> to execute this flow against AgentWall now.
               </p>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#FF5500]">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-brand">
                 {activeAgent ? `Uses live agent: ${activeAgent.name}` : "Runs local + simulated guard"}
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>

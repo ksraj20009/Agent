@@ -129,11 +129,11 @@ export function ConnectorsHubPanel({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-            <Plug className="w-5 h-5 text-[#FF5500]" />
+          <h1 className="text-xl font-extrabold text-ink flex items-center gap-2">
+            <Plug className="w-5 h-5 text-brand" />
             Universal Connectors Hub
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm text-ink-muted">
             One-click MCP &amp; proxy configs for Antigravity, Claude Code, OpenCode, Cursor, Claude Desktop, OpenAI, Gemini &amp; n8n.
           </p>
         </div>
@@ -153,8 +153,8 @@ export function ConnectorsHubPanel({
         <div
           className={`rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono ${
             pingResult.ok
-              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-              : "border-red-300 bg-red-50 text-red-900"
+              ? "border-mint/45 bg-mint/12 text-emerald-900"
+              : "border-crimson/50 bg-crimson/12 text-red-900"
           }`}
         >
           <span className="inline-flex items-center gap-1.5 font-bold">
@@ -171,14 +171,14 @@ export function ConnectorsHubPanel({
 
       {/* Agent selector */}
       <div className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="text-xs font-bold text-slate-700">
+        <div className="text-xs font-bold text-ink-muted">
           Target Agent Profile:
         </div>
         {agents.length > 0 ? (
           <select
             value={selectedAgentId || agents[0].id}
             onChange={(e) => setSelectedAgentId(e.target.value)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-[#FF5500] focus:outline-none"
+            className="rounded-xl border border-line bg-surface px-3 py-2 text-xs font-mono text-ink focus:border-[#FF5500] focus:outline-none"
           >
             {agents.map((a) => (
               <option key={a.id} value={a.id}>
@@ -187,7 +187,7 @@ export function ConnectorsHubPanel({
             ))}
           </select>
         ) : (
-          <span className="text-xs font-mono text-slate-500">
+          <span className="text-xs font-mono text-ink-subtle">
             Showing template ID — create an agent in Agents tab to inject your real key.
           </span>
         )}
@@ -203,21 +203,21 @@ export function ConnectorsHubPanel({
               onClick={() => setConnectorId(c.id)}
               className={`rounded-2xl border p-3 text-left transition cursor-pointer ${
                 connectorId === c.id
-                  ? "border-[#FF5500] bg-[#FFF2E8] shadow-sm"
-                  : "border-slate-200 bg-white hover:border-orange-300"
+                  ? "border-[#FF5500] bg-brand/12 shadow-sm"
+                  : "border-line bg-surface hover:border-brand/45"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-slate-900 truncate">{c.name}</span>
+                <span className="text-xs font-extrabold text-ink truncate">{c.name}</span>
                 <span
                   className={`hidden sm:inline-block rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold shrink-0 ${
-                    connectorId === c.id ? "bg-[#FF5500] text-white" : "bg-slate-100 text-slate-600"
+                    connectorId === c.id ? "bg-[#FF5500] text-white" : "bg-subtle text-ink-muted"
                   }`}
                 >
                   {c.badge}
                 </span>
               </div>
-              <div className="text-[10px] text-slate-500 font-mono truncate mt-0.5">{c.filename}</div>
+              <div className="text-[10px] text-ink-subtle font-mono truncate mt-0.5">{c.filename}</div>
             </button>
           ))}
         </div>
@@ -226,12 +226,12 @@ export function ConnectorsHubPanel({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-extrabold text-slate-900">{spec.name}</h2>
-                <span className="rounded-full bg-[#FFF2E8] border border-[#FFBA8C] px-2.5 py-0.5 text-[10px] font-mono font-bold text-[#C2410C]">
+                <h2 className="text-lg font-extrabold text-ink">{spec.name}</h2>
+                <span className="rounded-full bg-brand/12 border border-brand/40 px-2.5 py-0.5 text-[10px] font-mono font-bold text-brand">
                   {spec.badge}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-1">{spec.description}</p>
+              <p className="text-xs text-ink-muted mt-1">{spec.description}</p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
               <button
@@ -251,7 +251,7 @@ export function ConnectorsHubPanel({
                     spec.filename.endsWith(".json") ? "application/json" : "text/plain"
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-white hover:bg-[#FFF2E8] px-3.5 py-2 text-xs font-bold text-[#C2410C] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-brand/45 bg-surface hover:bg-brand/12 px-3.5 py-2 text-xs font-bold text-brand cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 {spec.filename}
@@ -263,7 +263,7 @@ export function ConnectorsHubPanel({
             <code>{code}</code>
           </pre>
 
-          <ol className="list-decimal list-inside space-y-1 text-xs text-slate-700 bg-[#FFF8F2] border border-orange-100 rounded-2xl p-4">
+          <ol className="list-decimal list-inside space-y-1 text-xs text-ink-muted bg-subtle border border-line rounded-2xl p-4">
             {spec.installSteps.map((step) => (
               <li key={step}>{step}</li>
             ))}
@@ -275,8 +275,8 @@ export function ConnectorsHubPanel({
       <div className="grid md:grid-cols-2 gap-4">
         <div className="glass-card rounded-2xl p-5 space-y-3 min-w-0">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <Award className="w-4 h-4 text-[#FF5500]" />
+            <h3 className="text-sm font-extrabold text-ink flex items-center gap-2">
+              <Award className="w-4 h-4 text-brand" />
               Self-Hosted GitHub Badge
             </h3>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -293,7 +293,7 @@ export function ConnectorsHubPanel({
           <button
             type="button"
             onClick={() => copy(badgeMarkdown, "badge")}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-[#FFF2E8] hover:bg-orange-100 px-3.5 py-2 text-xs font-bold text-[#C2410C] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand/45 bg-brand/12 hover:bg-orange-100 px-3.5 py-2 text-xs font-bold text-brand cursor-pointer"
           >
             {copiedKey === "badge" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             Copy Badge Markdown
@@ -302,11 +302,11 @@ export function ConnectorsHubPanel({
 
         <div className="glass-card rounded-2xl p-5 space-y-3 flex flex-col justify-between min-w-0">
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <FileJson className="w-4 h-4 text-[#FF5500]" />
+            <h3 className="text-sm font-extrabold text-ink flex items-center gap-2">
+              <FileJson className="w-4 h-4 text-brand" />
               Backup &amp; Restore Policies (.json)
             </h3>
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-xs text-ink-muted mt-1">
               Export all agent limits, allowlists, blocked keywords &amp; congestion caps — or import a backup directly into Supabase (zero API keys stored).
             </p>
           </div>
@@ -314,9 +314,9 @@ export function ConnectorsHubPanel({
             <button
               type="button"
               onClick={exportPolicyBundle}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-bold text-slate-900 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface hover:bg-subtle px-4 py-2 text-xs font-bold text-ink cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#FF5500]" />
+              <Download className="w-3.5 h-3.5 text-brand" />
               Export JSON
             </button>
             <label className="inline-flex items-center gap-1.5 rounded-xl btn-orange px-4 py-2 text-xs font-bold cursor-pointer">

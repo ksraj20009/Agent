@@ -23,12 +23,22 @@ export type ProtocolId =
   | "rest_guard";
 
 export type CongestionMode = "strict" | "burst_grace";
-
-export type LogStatus = "ALLOWED" | "BLOCKED" | "HELD_FOR_APPROVAL" | "UPSTREAM_ERROR";
-
+export type FailMode = "closed" | "open";
+export type LogStatus = "ALLOWED" | "BLOCKED" | "HELD_FOR_APPROVAL" | "UPSTREAM_ERROR" | "CACHED";
 export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type WebhookFormat = "generic" | "slack" | "discord" | "telegram";
 
-export type WebhookFormat = "generic" | "slack" | "discord";
+export interface CustomGuardRule {
+  id: string;
+  user_id?: string;
+  agent_id?: string | null;
+  name: string;
+  pattern: string;
+  action: "BLOCK" | "REDACT" | "HOLD";
+  enabled: boolean;
+  is_regex: boolean;
+  created_at?: string;
+}
 
 export interface WorkspaceSettings {
   user_id: string;
@@ -46,6 +56,10 @@ export interface Agent {
   provider: ProviderId;
   upstream_base_url: string | null;
   default_model: string;
+  fallback_provider?: ProviderId | null;
+  fallback_model?: string | null;
+  fallback_base_url?: string | null;
+  fail_mode?: FailMode;
   kill_switch: boolean;
   max_rpm: number;
   hourly_budget_usd: number;
@@ -56,6 +70,19 @@ export interface Agent {
   allow_tools: string[];
   pii_redaction: boolean;
   prompt_injection_guard: boolean;
+  secret_blocker?: boolean;
+  deny_by_default?: boolean;
+  response_cache_enabled?: boolean;
+  cache_ttl_seconds?: number;
+  shadow_mode?: boolean;
+  zero_log_mode?: boolean;
+  system_prompt_prefix?: string;
+  system_prompt_suffix?: string;
+  downgrade_model?: string | null;
+  is_public_trust?: boolean;
+  trust_description?: string;
+  estimated_saved_usd?: number;
+  saved_cache_hits?: number;
   max_tokens_per_request: number | null;
   congestion_mode: CongestionMode;
   tags: string[];
@@ -198,10 +225,23 @@ export interface ProxyPreflightResult {
   provider?: ProviderId;
   upstream_base_url?: string | null;
   default_model?: string;
+  fallback_provider?: ProviderId | null;
+  fallback_model?: string | null;
+  fallback_base_url?: string | null;
+  fail_mode?: FailMode;
   blocked_tools?: string[];
   allow_tools?: string[];
   pii_redaction?: boolean;
   prompt_injection_guard?: boolean;
+  secret_blocker?: boolean;
+  deny_by_default?: boolean;
+  response_cache_enabled?: boolean;
+  cache_ttl_seconds?: number;
+  shadow_mode?: boolean;
+  zero_log_mode?: boolean;
+  system_prompt_prefix?: string;
+  system_prompt_suffix?: string;
+  downgrade_model?: string | null;
   max_tokens_per_request?: number | null;
   congestion_mode?: CongestionMode;
   custom_input_price_per_1m?: number | null;
@@ -215,7 +255,10 @@ export interface ProxyPreflightResult {
   hourly_spend_usd?: number;
   daily_budget_usd?: number;
   current_spend_usd?: number;
+  estimated_saved_usd?: number;
+  saved_cache_hits?: number;
   webhooks?: WebhookTarget[];
+  custom_rules?: CustomGuardRule[];
 }
 
 export interface ProxyRecordResult {
@@ -249,4 +292,5 @@ export const ALERT_EVENT_OPTIONS = [
   { id: "AGENTGATE_BUDGET_EXCEEDED", label: "Daily Budget Cap Hit (429)" },
   { id: "AGENTGATE_TOOL_HELD_FOR_APPROVAL", label: "High-Risk Tool Held (403)" },
   { id: "AGENTGATE_INJECTION_DETECTED", label: "Prompt Injection Blocked (403)" },
+  { id: "AGENTGATE_SECRET_LEAK_BLOCKED", label: "API Key / Secret Leak Blocked (403)" },
 ] as const;

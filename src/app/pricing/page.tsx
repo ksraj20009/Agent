@@ -14,14 +14,14 @@ export default function PricingPage() {
       <SiteHeader active="/pricing" />
       <main className="flex-1 mx-auto w-full max-w-6xl safe-x py-10 space-y-10 safe-bottom">
         <section className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFBA8C] bg-[#FFF2E8] px-3 py-1 text-[11px] font-mono font-bold text-[#C2410C] uppercase">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#FF5500]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/12 px-3 py-1 text-[11px] font-mono font-bold text-brand uppercase">
+            <ShieldCheck className="w-3.5 h-3.5 text-brand" />
             Zero Markup · Zero API Resale
           </span>
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-950">
+          <h1 className="text-3xl sm:text-5xl font-black text-ink">
             Free Forever for <span className="brand-grad-text">Solo Founders</span>
           </h1>
-          <p className="text-sm sm:text-base text-slate-600">
+          <p className="text-sm sm:text-base text-ink-muted">
             Because AgentWall runs on Vercel Free + Supabase Free + pass-through BYOK, you pay <strong>$0 / ₹0</strong> to us forever.
           </p>
         </section>
@@ -87,19 +87,19 @@ export default function PricingPage() {
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-white border border-orange-200 text-[#C2410C]">
+                  <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-surface border border-brand/30 text-brand">
                     {plan.badge}
                   </span>
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-950">{plan.name}</h2>
+                  <h2 className="text-lg font-extrabold text-ink">{plan.name}</h2>
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-black font-mono text-slate-950">{plan.price}</span>
-                    <span className="text-xs text-slate-500 font-semibold">/ forever</span>
+                    <span className="text-4xl font-black font-mono text-ink">{plan.price}</span>
+                    <span className="text-xs text-ink-subtle font-semibold">/ forever</span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1">{plan.sub}</p>
+                  <p className="text-xs text-ink-muted mt-1">{plan.sub}</p>
                 </div>
-                <ul className="space-y-2 text-xs text-slate-700">
+                <ul className="space-y-2 text-xs text-ink-muted">
                   {plan.items.map((it) => (
                     <li key={it} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -124,7 +124,7 @@ export default function PricingPage() {
                   className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold ${
                     plan.highlight
                       ? "btn-orange"
-                      : "border border-orange-300 bg-white hover:bg-[#FFF2E8] text-[#C2410C]"
+                      : "border border-brand/45 bg-surface hover:bg-brand/12 text-brand"
                   }`}
                 >
                   {plan.cta}

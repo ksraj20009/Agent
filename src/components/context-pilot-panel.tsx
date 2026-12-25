@@ -248,7 +248,7 @@ export function ContextPilotPanel({
           <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>100% Free (Zero API Keys) &amp; 100% ToS-Safe — Never auto-clicks or risks account suspension.</span>
         </div>
-        <span className="font-mono text-[10px] text-slate-500 uppercase tracking-wider shrink-0">
+        <span className="font-mono text-[10px] text-ink-subtle uppercase tracking-wider shrink-0">
           Human-in-Control Mode
         </span>
       </div>
@@ -270,7 +270,7 @@ export function ContextPilotPanel({
             className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
               subTab === item.id
                 ? "bg-violet border-violet text-white"
-                : "bg-[#FFF8F2] border-orange-100 text-slate-600 hover:text-slate-900"
+                : "bg-subtle border-line text-ink-muted hover:text-ink"
             }`}
           >
             <item.icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -284,15 +284,15 @@ export function ContextPilotPanel({
         <div className="grid lg:grid-cols-2 gap-4">
           <form onSubmit={handleEnhance} className="glass-card rounded-2xl p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-slate-900">Rough Prompt → Power Prompt</h2>
+              <h2 className="text-base font-bold text-ink">Rough Prompt → Power Prompt</h2>
               <button
                 type="button"
                 onClick={startVoiceInput}
                 aria-label="Voice dictation"
                 className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
                   listening
-                    ? "border-crimson bg-red-100 text-crimson"
-                    : "border-slate-300 bg-slate-50 text-slate-600 hover:text-[#C2410C]"
+                    ? "border-crimson bg-crimson/20 text-crimson"
+                    : "border-line bg-subtle text-ink-muted hover:text-brand"
                 }`}
               >
                 {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -308,8 +308,8 @@ export function ContextPilotPanel({
                   onClick={() => setPlatform(key)}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                     platform === key
-                      ? "bg-emerald-50 border-emerald-300 text-mint"
-                      : "bg-[#FFF8F2] border-orange-100 text-slate-500 hover:text-slate-900"
+                      ? "bg-mint/12 border-mint/45 text-mint"
+                      : "bg-subtle border-line text-ink-subtle hover:text-ink"
                   }`}
                 >
                   {PLATFORM_LINKS[key].short}
@@ -318,7 +318,7 @@ export function ContextPilotPanel({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-ink-subtle">
                 1-Tap Prompt Studio Templates (12)
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto ag-tablist pb-1">
@@ -330,9 +330,9 @@ export function ContextPilotPanel({
                       setPlatform(tpl.platform);
                       setRawPrompt(tpl.rawPrompt);
                     }}
-                    className="shrink-0 rounded-xl border border-orange-200 bg-[#FFF8F2] hover:bg-orange-100 hover:border-[#FF5500] px-2.5 py-1.5 text-[11px] font-bold text-slate-800 cursor-pointer whitespace-nowrap"
+                    className="shrink-0 rounded-xl border border-brand/30 bg-subtle hover:bg-orange-100 hover:border-[#FF5500] px-2.5 py-1.5 text-[11px] font-bold text-ink cursor-pointer whitespace-nowrap"
                   >
-                    <span className="text-[#FF5500] font-mono mr-1">{tpl.category}:</span>
+                    <span className="text-brand font-mono mr-1">{tpl.category}:</span>
                     {tpl.title}
                   </button>
                 ))}
@@ -345,7 +345,7 @@ export function ContextPilotPanel({
               value={rawPrompt}
               onChange={(e) => setRawPrompt(e.target.value)}
               placeholder="Talk naturally: e.g. 'build a dark mobile login page for my startup' or 'generate a cinematic product launch video for Instagram Reels'..."
-              className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] p-3.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none"
+              className="w-full rounded-xl border border-line bg-subtle p-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-violet focus:outline-none"
             />
 
             <button
@@ -357,7 +357,7 @@ export function ContextPilotPanel({
               Inject My Context &amp; Scrub PII (₹0)
             </button>
 
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-ink-subtle">
               {PLATFORM_LINKS[platform].tip}
             </p>
           </form>
@@ -366,7 +366,7 @@ export function ContextPilotPanel({
           <div className="glass-card rounded-2xl p-5 space-y-3.5 flex flex-col">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Enhanced Prompt Ready</h2>
+                <h2 className="text-base font-bold text-ink">Enhanced Prompt Ready</h2>
                 {qualityScore !== null && (
                   <p className="text-[11px] font-mono text-mint">
                     Intent: {lastIntent.toUpperCase()} · Score: {qualityScore}/100
@@ -386,7 +386,7 @@ export function ContextPilotPanel({
               )}
             </div>
 
-            <pre className="flex-1 min-h-[160px] max-h-72 overflow-auto rounded-xl border border-orange-100 terminal-box p-3.5 text-xs font-mono text-zinc-100 whitespace-pre-wrap">
+            <pre className="flex-1 min-h-[160px] max-h-72 overflow-auto rounded-xl border border-line terminal-box p-3.5 text-xs font-mono text-zinc-100 whitespace-pre-wrap">
               {enhancedPrompt || "Your context-enriched prompt will appear here—ready to paste into ChatGPT, Claude, Gemini, Perplexity, Midjourney, Runway, or Antigravity."}
             </pre>
 
@@ -398,7 +398,7 @@ export function ContextPilotPanel({
                   href={PLATFORM_LINKS[p].url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-orange-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle hover:bg-brand/10 px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted hover:text-ink transition"
                 >
                   Open {PLATFORM_LINKS[p].short}
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -411,8 +411,8 @@ export function ContextPilotPanel({
           <div className="lg:col-span-2 glass-card rounded-2xl p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Paste AI Reply → Auto-Save Memory &amp; Draft Next Step</h2>
-                <p className="text-xs text-slate-600">
+                <h2 className="text-base font-bold text-ink">Paste AI Reply → Auto-Save Memory &amp; Draft Next Step</h2>
+                <p className="text-xs text-ink-muted">
                   The more replies you paste back, the smarter your Context Vault gets—automatically updating decisions &amp; preparing the next prompt.
                 </p>
               </div>
@@ -432,7 +432,7 @@ export function ContextPilotPanel({
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               placeholder="Paste what ChatGPT, Claude, Gemini, or Perplexity answered..."
-              className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] p-3 text-xs font-mono text-slate-900 placeholder:text-slate-500"
+              className="w-full rounded-xl border border-line bg-subtle p-3 text-xs font-mono text-ink placeholder:text-ink-subtle"
             />
 
             {nextPrompt && (
@@ -448,7 +448,7 @@ export function ContextPilotPanel({
                     {copiedKey === "next" ? "Copied!" : "Copy Follow-Up"}
                   </button>
                 </div>
-                <pre className="rounded-xl border border-emerald-200 terminal-box p-3 text-xs font-mono text-emerald-950 whitespace-pre-wrap max-h-56 overflow-auto">
+                <pre className="rounded-xl border border-mint/30 terminal-box p-3 text-xs font-mono text-emerald-300 whitespace-pre-wrap max-h-56 overflow-auto">
                   {nextPrompt}
                 </pre>
               </div>
@@ -462,8 +462,8 @@ export function ContextPilotPanel({
         <form onSubmit={saveVault} className="glass-card rounded-2xl p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Your Personal Context Vault</h2>
-              <p className="text-xs text-slate-600">Saved privately in Supabase (RLS). Automatically injected into every prompt you enhance.</p>
+              <h2 className="text-base font-bold text-ink">Your Personal Context Vault</h2>
+              <p className="text-xs text-ink-muted">Saved privately in Supabase (RLS). Automatically injected into every prompt you enhance.</p>
             </div>
             <button
               type="submit"
@@ -477,63 +477,63 @@ export function ContextPilotPanel({
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Your Role</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Your Role</label>
               <input
                 value={profile.display_role}
                 onChange={(e) => setProfile({ ...profile, display_role: e.target.value })}
                 placeholder="Solo founder / CS student / creator"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tech Stack / Favorite Tools</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Tech Stack / Favorite Tools</label>
               <input
                 value={profile.tech_stack}
                 onChange={(e) => setProfile({ ...profile, tech_stack: e.target.value })}
                 placeholder="Next.js, Supabase, Vercel Free, Antigravity"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Core Goals</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Core Goals</label>
               <textarea
                 rows={2}
                 value={profile.goals}
                 onChange={(e) => setProfile({ ...profile, goals: e.target.value })}
                 placeholder="Launch AgentWall globally at ₹0 capital"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Hard Constraints</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Hard Constraints</label>
               <textarea
                 rows={2}
                 value={profile.constraints}
                 onChange={(e) => setProfile({ ...profile, constraints: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Brand Voice / Tone</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Brand Voice / Tone</label>
               <input
                 value={profile.brand_voice}
                 onChange={(e) => setProfile({ ...profile, brand_voice: e.target.value })}
                 placeholder="Direct, sharp, founder-friendly, zero fluff"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Image / Video Style</label>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Image / Video Style</label>
               <input
                 value={profile.image_video_style}
                 onChange={(e) => setProfile({ ...profile, image_video_style: e.target.value })}
                 placeholder="Deep navy #0A0F2C, electric violet, neon mint"
-                className="w-full rounded-xl border border-slate-300 bg-[#FFF8F2] px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-sm text-ink"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-3 text-xs text-slate-600 cursor-pointer">
+          <label className="flex items-center gap-3 text-xs text-ink-muted cursor-pointer">
             <input
               type="checkbox"
               checked={profile.auto_pii_scrub}
@@ -544,9 +544,9 @@ export function ContextPilotPanel({
           </label>
 
           {/* Auto-Captured Memory Notes */}
-          <div className="border-t border-orange-100 pt-3 space-y-2">
+          <div className="border-t border-line pt-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900">Remembered Decisions ({profile.memory_notes?.length ?? 0})</span>
+              <span className="text-xs font-bold text-ink">Remembered Decisions ({profile.memory_notes?.length ?? 0})</span>
               {(profile.memory_notes?.length ?? 0) > 0 && (
                 <button
                   type="button"
@@ -558,17 +558,17 @@ export function ContextPilotPanel({
               )}
             </div>
             {(profile.memory_notes?.length ?? 0) === 0 ? (
-              <p className="text-xs text-slate-500">Paste an AI reply in Enhance &amp; Reply to grow your memory automatically.</p>
+              <p className="text-xs text-ink-subtle">Paste an AI reply in Enhance &amp; Reply to grow your memory automatically.</p>
             ) : (
               <div className="space-y-1.5 max-h-52 overflow-auto">
                 {profile.memory_notes.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg border border-orange-100 terminal-box px-3 py-1.5 text-xs">
+                  <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg border border-line terminal-box px-3 py-1.5 text-xs">
                     <span className="text-zinc-100 truncate">{m.text}</span>
                     <button
                       type="button"
                       onClick={() => setProfile({ ...profile, memory_notes: profile.memory_notes.filter((x) => x.id !== m.id) })}
                       aria-label="Remove memory item"
-                      className="text-slate-500 hover:text-crimson cursor-pointer shrink-0"
+                      className="text-ink-subtle hover:text-crimson cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -590,7 +590,7 @@ export function ContextPilotPanel({
               value={newGoalTitle}
               onChange={(e) => setNewGoalTitle(e.target.value)}
               placeholder="Big goal (e.g. Build & launch a SaaS landing page + Reels video)"
-              className="flex-1 rounded-xl border border-slate-300 bg-[#FFF8F2] px-3.5 py-2.5 text-sm text-slate-900"
+              className="flex-1 rounded-xl border border-line bg-subtle px-3.5 py-2.5 text-sm text-ink"
             />
             <button
               type="submit"
@@ -603,7 +603,7 @@ export function ContextPilotPanel({
           </form>
 
           {goals.length === 0 ? (
-            <div className="glass-card rounded-2xl p-8 text-center text-xs text-slate-600">
+            <div className="glass-card rounded-2xl p-8 text-center text-xs text-ink-muted">
               Enter any goal above to split it into ready-to-copy, context-enriched prompts you can run step by step.
             </div>
           ) : (
@@ -612,23 +612,23 @@ export function ContextPilotPanel({
                 <article key={g.id} className="glass-card rounded-2xl p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className={`text-[10px] font-mono uppercase font-bold ${g.status === "COMPLETED" ? "text-mint" : "text-[#C2410C]"}`}>
+                      <span className={`text-[10px] font-mono uppercase font-bold ${g.status === "COMPLETED" ? "text-mint" : "text-brand"}`}>
                         {g.status} · {g.steps.filter((s) => s.status === "done").length}/{g.steps.length} done
                       </span>
-                      <h3 className="text-base font-bold text-slate-900">{g.title}</h3>
+                      <h3 className="text-base font-bold text-ink">{g.title}</h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => deleteGoal(g.id)}
                       aria-label={`Delete ${g.title}`}
-                      className="text-crimson p-1 hover:bg-red-50 rounded-lg cursor-pointer"
+                      className="text-crimson p-1 hover:bg-crimson/12 rounded-lg cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                   <div className="space-y-2">
                     {g.steps.map((step) => (
-                      <div key={step.id} className="flex items-center justify-between gap-2 rounded-xl border border-orange-100 bg-[#FFF8F2] px-3 py-2">
+                      <div key={step.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-subtle px-3 py-2">
                         <label className="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1">
                           <input
                             type="checkbox"
@@ -636,14 +636,14 @@ export function ContextPilotPanel({
                             onChange={() => toggleGoalStep(g, step.id)}
                             className="accent-mint h-4 w-4 shrink-0"
                           />
-                          <span className={`text-xs truncate ${step.status === "done" ? "line-through text-slate-500" : "text-slate-900 font-semibold"}`}>
+                          <span className={`text-xs truncate ${step.status === "done" ? "line-through text-ink-subtle" : "text-ink font-semibold"}`}>
                             {step.title}
                           </span>
                         </label>
                         <button
                           type="button"
                           onClick={() => copy(step.prompt, `${g.id}-${step.id}`)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-violet/25 hover:bg-violet/45 px-2.5 py-1 text-[11px] font-semibold text-slate-900 shrink-0 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-violet/25 hover:bg-violet/45 px-2.5 py-1 text-[11px] font-semibold text-ink shrink-0 cursor-pointer"
                         >
                           {copiedKey === `${g.id}-${step.id}` ? <Check className="w-3 h-3 text-mint" /> : <Copy className="w-3 h-3" />}
                           Copy Prompt
@@ -662,7 +662,7 @@ export function ContextPilotPanel({
       {subTab === "history" && (
         <div className="space-y-2.5">
           {history.length === 0 ? (
-            <div className="glass-card rounded-2xl p-8 text-center text-xs text-slate-600">
+            <div className="glass-card rounded-2xl p-8 text-center text-xs text-ink-muted">
               No enhanced prompts saved yet.
             </div>
           ) : (
@@ -670,7 +670,7 @@ export function ContextPilotPanel({
               <div key={item.id} className="glass-card rounded-2xl p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 text-[11px] font-mono">
-                    <span className="rounded bg-[#FFF2E8] border border-[#FFBA8C] px-2 py-0.5 text-[#C2410C] uppercase">{item.intent}</span>
+                    <span className="rounded bg-brand/12 border border-brand/40 px-2 py-0.5 text-brand uppercase">{item.intent}</span>
                     <span className="text-mint uppercase">{item.target_platform}</span>
                     {item.pii_redacted_count > 0 && (
                       <span className="text-amber">{item.pii_redacted_count} PII scrubbed</span>
@@ -679,13 +679,13 @@ export function ContextPilotPanel({
                   <button
                     type="button"
                     onClick={() => copy(item.enhanced_prompt, item.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-2.5 py-1 text-[11px] text-ink cursor-pointer"
                   >
                     {copiedKey === item.id ? <Check className="w-3 h-3 text-mint" /> : <Copy className="w-3 h-3" />}
                     Copy Enhanced
                   </button>
                 </div>
-                <p className="text-xs text-slate-600 line-clamp-2">{item.raw_prompt}</p>
+                <p className="text-xs text-ink-muted line-clamp-2">{item.raw_prompt}</p>
               </div>
             ))
           )}

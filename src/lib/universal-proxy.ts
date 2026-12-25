@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import type { ProtocolId, ProviderId } from "./types";
 import {
   buildAgentGateHeaders,
   buildBlockedResponse,
 } from "./proxy-headers";
-import { runProxyPreflight, recordProxyEvent } from "./supabase/proxy-db";
+import {
+  runProxyPreflight,
+  recordProxyEvent,
+  getCachedResponse,
+  setCachedResponse,
+} from "./supabase/proxy-db";
 import { estimateCostUsd, estimateTokensFromText } from "./pricing";
 import {
   buildRequestSummary,
@@ -17,10 +22,53 @@ import {
   redactSecrets,
   truncateSafe,
 } from "./inspection";
-import { detectPromptInjection, redactPiiDeep } from "./security-shields";
+import {
+  applyCustomRedactRules,
+  detectPromptInjection,
+  detectSecretLeak,
+  evaluateCustomRules,
+  redactPiiDeep,
+} from "./security-shields";
 import { dispatchAlertWebhooks } from "./webhooks";
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB
+
+function injectSystemAffixes(
+  protocol: ProtocolId,
+  body: Record<string, unknown>,
+  prefix?: string,
+  suffix?: string
+): Record<string, unknown> {
+  const pre = prefix?.trim() ?? "";
+  const suf = suffix?.trim() ?? "";
+  if (!pre && !suf) return body;
+  const out = { ...body };
+  if (protocol === "openai_chat" && Array.isArray(out.messages)) {
+    const msgs = [...out.messages];
+    if (pre) {
+      msgs.unshift({ role: "system", content: pre });
+    }
+    if (suf) {
+      msgs.push({ role: "system", content: suf });
+    }
+    out.messages = msgs;
+  } else if (protocol === "anthropic_messages") {
+    const existing = typeof out.system === "string" ? out.system : "";
+    out.system = [pre, existing, suf].filter(Boolean).join("\n\n");
+  }
+  return out;
+}
+
+function buildCacheKey(protocol: ProtocolId, model: string, body: Record<string, unknown>): string {
+  const material = JSON.stringify({
+    protocol,
+    model,
+    messages: body.messages ?? body.input ?? body.contents ?? body.prompt ?? null,
+    system: body.system ?? body.instructions ?? null,
+    tools: body.tools ?? null,
+  });
+  return createHash("sha256").update(material).digest("hex");
+}
 
 function extractUniversalUsage(
   json: Record<string, unknown>,
@@ -233,9 +281,26 @@ export async function handleUniversalLlmProxy(params: {
 
   const currentSpend = Number(preflight.current_spend_usd ?? 0);
   const hourlySpend = Number(preflight.hourly_spend_usd ?? 0);
-  const activeModel = requestedModel ?? preflight.default_model ?? "gpt-4o-mini";
+  const savedUsd = Number(preflight.estimated_saved_usd ?? 0);
+  const dailyBudget = Number(preflight.daily_budget_usd ?? 0);
+  const shadowMode = Boolean(preflight.shadow_mode);
+  let activeModel = requestedModel ?? preflight.default_model ?? "gpt-4o-mini";
   const rateLimitLimit = preflight.effective_max_rpm ?? preflight.max_rpm;
   const rateLimitRemaining = preflight.rpm_remaining;
+
+  // Automatic Model Downgrade at 80% of daily budget
+  let modelDowngraded = false;
+  if (
+    preflight.downgrade_model &&
+    dailyBudget > 0 &&
+    currentSpend >= dailyBudget * 0.8 &&
+    activeModel !== preflight.downgrade_model
+  ) {
+    activeModel = preflight.downgrade_model;
+    modelDowngraded = true;
+  }
+
+  let shadowTriggeredRule: string | null = null;
 
   if (!preflight.allowed) {
     const code = preflight.code ?? "AGENTGATE_BLOCKED";
@@ -257,6 +322,7 @@ export async function handleUniversalLlmProxy(params: {
       protocol,
       message: msg,
       spendUsd: currentSpend,
+      savedUsd,
       hourlySpendUsd: hourlySpend,
       agentName: preflight.agent_name,
       latencyMs: Date.now() - startedAt,
@@ -273,7 +339,7 @@ export async function handleUniversalLlmProxy(params: {
           ? { hourly_budget_usd: Number(preflight.hourly_budget_usd), hourly_spend_usd: hourlySpend }
           : {}),
         ...(preflight.daily_budget_usd !== undefined
-          ? { daily_budget_usd: Number(preflight.daily_budget_usd) }
+          ? { daily_budget_usd: dailyBudget }
           : {}),
       },
     });
@@ -281,117 +347,248 @@ export async function handleUniversalLlmProxy(params: {
 
   const blockedTools = Array.isArray(preflight.blocked_tools) ? preflight.blocked_tools : [];
   const allowTools = Array.isArray(preflight.allow_tools) ? preflight.allow_tools : [];
+  const customRules = Array.isArray(preflight.custom_rules) ? preflight.custom_rules : [];
+  const denyByDefault = Boolean(preflight.deny_by_default);
+  const shieldText = extractAllTextForShield(body);
 
-  // Step d1: Prompt Injection & Exfiltration Shield
+  // Step d0: API Key & Secret Leak Blocker
+  if (preflight.secret_blocker !== false) {
+    const secretHit = detectSecretLeak(shieldText);
+    if (secretHit) {
+      if (shadowMode) {
+        shadowTriggeredRule = `AGENTGATE_SECRET_LEAK_BLOCKED:${secretHit.type}`;
+      } else {
+        await recordProxyEvent({
+          agentKey,
+          model: activeModel,
+          protocol,
+          status: "BLOCKED",
+          ruleCode: "AGENTGATE_SECRET_LEAK_BLOCKED",
+          httpStatus: 403,
+          latencyMs: Date.now() - startedAt,
+          requestSummary: { ...redactedReqSummary, secret_type: secretHit.type, excerpt: secretHit.excerpt },
+          responseSummary: { blocked_by: "AgentGate-Firewall", rule: "AGENTGATE_SECRET_LEAK_BLOCKED", secret_type: secretHit.type },
+        }).catch(() => {});
+
+        void dispatchAlertWebhooks(preflight.webhooks, {
+          event: "AGENTGATE_SECRET_LEAK_BLOCKED",
+          agentName: preflight.agent_name ?? "Agent",
+          protocol,
+          message: `Secret leak blocked (${secretHit.type}: ${secretHit.excerpt})`,
+          spendUsd: currentSpend,
+          httpStatus: 403,
+          timestamp: new Date().toISOString(),
+        });
+
+        return buildBlockedResponse({
+          httpStatus: 403,
+          code: "AGENTGATE_SECRET_LEAK_BLOCKED",
+          protocol,
+          message: `Blocked by Secret Leak Shield: detected exposed ${secretHit.type} (${secretHit.excerpt}). Never send raw API keys in prompts.`,
+          spendUsd: currentSpend,
+          savedUsd: savedUsd + 0.012,
+          hourlySpendUsd: hourlySpend,
+          agentName: preflight.agent_name,
+          latencyMs: Date.now() - startedAt,
+          requestId,
+          rateLimitLimit,
+          rateLimitRemaining,
+          details: { secret_type: secretHit.type, excerpt: secretHit.excerpt },
+        });
+      }
+    }
+  }
+
+  // Step d1: Prompt Injection, SQLi, Shell & Base64 Exfiltration Shield
   if (preflight.prompt_injection_guard !== false) {
-    const shieldText = extractAllTextForShield(body);
     const injection = detectPromptInjection(shieldText);
     if (injection) {
-      const summary = {
-        ...redactedReqSummary,
-        injection_pattern: injection.patternId,
-        injection_label: injection.label,
-        excerpt: truncateSafe(injection.excerpt, 120),
-      };
-      await recordProxyEvent({
+      if (shadowMode) {
+        shadowTriggeredRule = `AGENTGATE_INJECTION_DETECTED:${injection.patternId}`;
+      } else {
+        const summary = {
+          ...redactedReqSummary,
+          injection_pattern: injection.patternId,
+          injection_label: injection.label,
+          excerpt: truncateSafe(injection.excerpt, 120),
+        };
+        await recordProxyEvent({
+          agentKey,
+          model: activeModel,
+          protocol,
+          status: "BLOCKED",
+          ruleCode: "AGENTGATE_INJECTION_DETECTED",
+          httpStatus: 403,
+          latencyMs: Date.now() - startedAt,
+          requestSummary: summary,
+          responseSummary: {
+            blocked_by: "AgentGate-Firewall",
+            rule: "AGENTGATE_INJECTION_DETECTED",
+            pattern: injection.patternId,
+            label: injection.label,
+          },
+        }).catch(() => {});
+
+        void dispatchAlertWebhooks(preflight.webhooks, {
+          event: "AGENTGATE_INJECTION_DETECTED",
+          agentName: preflight.agent_name ?? "Agent",
+          protocol,
+          message: `${injection.label}: "${injection.excerpt}"`,
+          spendUsd: currentSpend,
+          httpStatus: 403,
+          timestamp: new Date().toISOString(),
+        });
+
+        return buildBlockedResponse({
+          httpStatus: 403,
+          code: "AGENTGATE_INJECTION_DETECTED",
+          protocol,
+          message: `Blocked by Prompt Injection Shield: ${injection.label}.`,
+          spendUsd: currentSpend,
+          savedUsd: savedUsd + 0.012,
+          hourlySpendUsd: hourlySpend,
+          agentName: preflight.agent_name,
+          latencyMs: Date.now() - startedAt,
+          requestId,
+          rateLimitLimit,
+          rateLimitRemaining,
+          details: { pattern: injection.patternId, label: injection.label },
+        });
+      }
+    }
+  }
+
+  // Step d1b: User-defined Custom Guard Rules (BLOCK / HOLD)
+  const customRuleHit = evaluateCustomRules(
+    shieldText,
+    customRules.filter((r) => r.action !== "REDACT")
+  );
+  if (customRuleHit) {
+    const r = customRuleHit.matchedRule;
+    if (shadowMode) {
+      shadowTriggeredRule = `CUSTOM_RULE:${r.name}`;
+    } else if (r.action === "HOLD") {
+      const recorded = await recordProxyEvent({
         agentKey,
         model: activeModel,
         protocol,
-        status: "BLOCKED",
-        ruleCode: "AGENTGATE_INJECTION_DETECTED",
+        status: "HELD_FOR_APPROVAL",
+        ruleCode: "AGENTGATE_CUSTOM_RULE_HELD",
         httpStatus: 403,
         latencyMs: Date.now() - startedAt,
-        requestSummary: summary,
-        responseSummary: {
-          blocked_by: "AgentGate-Firewall",
-          rule: "AGENTGATE_INJECTION_DETECTED",
-          pattern: injection.patternId,
-          label: injection.label,
-        },
-      }).catch(() => {});
-
-      void dispatchAlertWebhooks(preflight.webhooks, {
-        event: "AGENTGATE_INJECTION_DETECTED",
-        agentName: preflight.agent_name ?? "Agent",
-        protocol,
-        message: `${injection.label}: "${injection.excerpt}"`,
-        spendUsd: currentSpend,
-        httpStatus: 403,
-        timestamp: new Date().toISOString(),
-      });
+        requestSummary: { ...redactedReqSummary, custom_rule: r.name, excerpt: truncateSafe(customRuleHit.excerpt, 100) },
+        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: "HOLD" },
+        holdMatchedRule: r.name,
+        holdDirection: "incoming",
+        holdToolName: null,
+      }).catch(() => ({} as { approval_id?: string | null; current_spend_usd?: number }));
 
       return buildBlockedResponse({
         httpStatus: 403,
-        code: "AGENTGATE_INJECTION_DETECTED",
+        code: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
         protocol,
-        message: `Blocked by Prompt Injection Shield: ${injection.label}.`,
-        spendUsd: currentSpend,
+        message: `Held by custom rule "${r.name}" for human approval.`,
+        spendUsd: Number(recorded.current_spend_usd ?? currentSpend),
+        savedUsd: savedUsd + 0.012,
         hourlySpendUsd: hourlySpend,
         agentName: preflight.agent_name,
         latencyMs: Date.now() - startedAt,
         requestId,
         rateLimitLimit,
         rateLimitRemaining,
-        details: { pattern: injection.patternId, label: injection.label },
+        details: { approval_id: recorded.approval_id ?? null, custom_rule: r.name },
+      });
+    } else {
+      await recordProxyEvent({
+        agentKey,
+        model: activeModel,
+        protocol,
+        status: "BLOCKED",
+        ruleCode: "AGENTGATE_CUSTOM_RULE_BLOCKED",
+        httpStatus: 403,
+        latencyMs: Date.now() - startedAt,
+        requestSummary: { ...redactedReqSummary, custom_rule: r.name, excerpt: truncateSafe(customRuleHit.excerpt, 100) },
+        responseSummary: { blocked_by: "AgentGate-Firewall", rule: r.name, action: "BLOCK" },
+      }).catch(() => {});
+
+      return buildBlockedResponse({
+        httpStatus: 403,
+        code: "AGENTGATE_CUSTOM_RULE_BLOCKED",
+        protocol,
+        message: `Blocked by custom guard rule "${r.name}".`,
+        spendUsd: currentSpend,
+        savedUsd: savedUsd + 0.012,
+        hourlySpendUsd: hourlySpend,
+        agentName: preflight.agent_name,
+        latencyMs: Date.now() - startedAt,
+        requestId,
+        rateLimitLimit,
+        rateLimitRemaining,
+        details: { custom_rule: r.name },
       });
     }
   }
 
-  // Step d2: Incoming High-Risk Tool & Keyword Gate
-  const incomingMatch = inspectIncomingPayload(body, blockedTools, allowTools);
+  // Step d2: Incoming High-Risk Tool & Keyword Gate (+ Deny-by-Default mode)
+  const incomingMatch = inspectIncomingPayload(body, blockedTools, allowTools, denyByDefault);
   if (incomingMatch) {
-    const heldSummary = buildRequestSummary(body, incomingMatch);
-    const recorded = await recordProxyEvent({
-      agentKey,
-      model: activeModel,
-      protocol,
-      status: "HELD_FOR_APPROVAL",
-      ruleCode: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-      httpStatus: 403,
-      latencyMs: Date.now() - startedAt,
-      requestSummary: heldSummary,
-      responseSummary: {
-        blocked_by: "AgentGate-Firewall",
-        rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-        matched_rule: incomingMatch.matchedRule,
-        direction: "incoming",
-        tool_name: incomingMatch.toolName,
-        reason: incomingMatch.reason,
-      },
-      holdMatchedRule: incomingMatch.matchedRule,
-      holdDirection: "incoming",
-      holdToolName: incomingMatch.toolName,
-    }).catch(() => ({} as { approval_id?: string | null; current_spend_usd?: number }));
+    if (shadowMode) {
+      shadowTriggeredRule = `AGENTGATE_TOOL_HELD_FOR_APPROVAL:${incomingMatch.matchedRule}`;
+    } else {
+      const heldSummary = buildRequestSummary(body, incomingMatch);
+      const recorded = await recordProxyEvent({
+        agentKey,
+        model: activeModel,
+        protocol,
+        status: "HELD_FOR_APPROVAL",
+        ruleCode: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+        httpStatus: 403,
+        latencyMs: Date.now() - startedAt,
+        requestSummary: heldSummary,
+        responseSummary: {
+          blocked_by: "AgentGate-Firewall",
+          rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+          matched_rule: incomingMatch.matchedRule,
+          direction: "incoming",
+          tool_name: incomingMatch.toolName,
+          reason: incomingMatch.reason,
+        },
+        holdMatchedRule: incomingMatch.matchedRule,
+        holdDirection: "incoming",
+        holdToolName: incomingMatch.toolName,
+      }).catch(() => ({} as { approval_id?: string | null; current_spend_usd?: number }));
 
-    void dispatchAlertWebhooks(preflight.webhooks, {
-      event: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-      agentName: preflight.agent_name ?? "Agent",
-      protocol,
-      message: incomingMatch.reason,
-      spendUsd: Number(recorded.current_spend_usd ?? currentSpend),
-      httpStatus: 403,
-      timestamp: new Date().toISOString(),
-    });
+      void dispatchAlertWebhooks(preflight.webhooks, {
+        event: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+        agentName: preflight.agent_name ?? "Agent",
+        protocol,
+        message: incomingMatch.reason,
+        spendUsd: Number(recorded.current_spend_usd ?? currentSpend),
+        httpStatus: 403,
+        timestamp: new Date().toISOString(),
+      });
 
-    return buildBlockedResponse({
-      httpStatus: 403,
-      code: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-      protocol,
-      message: `${incomingMatch.reason} Action held in Pending Approvals for human review.`,
-      spendUsd: Number(recorded.current_spend_usd ?? currentSpend),
-      hourlySpendUsd: hourlySpend,
-      agentName: preflight.agent_name,
-      latencyMs: Date.now() - startedAt,
-      requestId,
-      rateLimitLimit,
-      rateLimitRemaining,
-      details: {
-        approval_id: recorded.approval_id ?? null,
-        matched_rule: incomingMatch.matchedRule,
-        direction: "incoming",
-        tool_name: incomingMatch.toolName,
-      },
-    });
+      return buildBlockedResponse({
+        httpStatus: 403,
+        code: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+        protocol,
+        message: `${incomingMatch.reason} Action held in Pending Approvals for human review.`,
+        spendUsd: Number(recorded.current_spend_usd ?? currentSpend),
+        savedUsd: savedUsd + 0.012,
+        hourlySpendUsd: hourlySpend,
+        agentName: preflight.agent_name,
+        latencyMs: Date.now() - startedAt,
+        requestId,
+        rateLimitLimit,
+        rateLimitRemaining,
+        details: {
+          approval_id: recorded.approval_id ?? null,
+          matched_rule: incomingMatch.matchedRule,
+          direction: "incoming",
+          tool_name: incomingMatch.toolName,
+        },
+      });
+    }
   }
 
   // Extract BYOK upstream auth (never stored, never logged)
@@ -404,6 +601,7 @@ export async function handleUniversalLlmProxy(params: {
       message:
         "Missing upstream LLM API key header. AgentGate is BYOK and never stores your API key.",
       spendUsd: currentSpend,
+      savedUsd,
       hourlySpendUsd: hourlySpend,
       agentName: preflight.agent_name,
       latencyMs: Date.now() - startedAt,
@@ -422,6 +620,7 @@ export async function handleUniversalLlmProxy(params: {
       protocol,
       message: resolved.error,
       spendUsd: currentSpend,
+      savedUsd,
       hourlySpendUsd: hourlySpend,
       agentName: preflight.agent_name,
       latencyMs: Date.now() - startedAt,
@@ -431,7 +630,7 @@ export async function handleUniversalLlmProxy(params: {
     });
   }
 
-  // Step e: Optional PII Redaction + max_tokens cost ceiling
+  // Step e: Optional PII Redaction + Custom Redact Rules + System Affixes + max_tokens cap
   let outboundPayload: Record<string, unknown> =
     protocol === "gemini_generate" ? body : { ...body, model: activeModel };
   let piiRedactedCount = 0;
@@ -442,22 +641,83 @@ export async function handleUniversalLlmProxy(params: {
     piiRedactedCount = scrubbed.count;
   }
 
+  outboundPayload = applyCustomRedactRules(outboundPayload, customRules);
+  outboundPayload = injectSystemAffixes(
+    protocol,
+    outboundPayload,
+    preflight.system_prompt_prefix,
+    preflight.system_prompt_suffix
+  );
   outboundPayload = clampMaxTokens(protocol, outboundPayload, preflight.max_tokens_per_request);
+
+  // Step e2: Exact Response Cache check (saves 100% tokens & cost on identical deterministic prompts)
+  const reqTemp = Number(body.temperature ?? 0);
+  const canUseCache =
+    Boolean(preflight.response_cache_enabled) &&
+    !isStream &&
+    (!Number.isFinite(reqTemp) || reqTemp <= 0.2);
+  const cacheKey = canUseCache ? buildCacheKey(protocol, activeModel, outboundPayload) : "";
+  let cacheStatus: "HIT" | "MISS" | "BYPASS" = canUseCache ? "MISS" : "BYPASS";
+
+  if (canUseCache && cacheKey) {
+    const cached = await getCachedResponse({ agentKey, cacheKey });
+    if (cached.hit && cached.response_json) {
+      const savedDelta = Number(cached.saved_usd ?? 0);
+      const totalSaved = Number(cached.total_saved_usd ?? savedUsd + savedDelta);
+      const latencyMs = Math.max(1, Date.now() - startedAt);
+      await recordProxyEvent({
+        agentKey,
+        model: cached.model ?? activeModel,
+        protocol,
+        status: "CACHED",
+        ruleCode: "AGENTGATE_CACHE_HIT",
+        httpStatus: 200,
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+        latencyMs,
+        requestSummary: { ...redactedReqSummary, cache: "HIT", saved_usd: savedDelta },
+        responseSummary: { cache: "HIT", preview: truncateSafe(JSON.stringify(cached.response_json), 220) },
+      }).catch(() => {});
+
+      const cacheHeaders = buildAgentGateHeaders({
+        status: "CACHED",
+        spendUsd: currentSpend,
+        savedUsd: totalSaved,
+        hourlySpendUsd: hourlySpend,
+        protocol,
+        agentName: preflight.agent_name,
+        latencyMs,
+        requestId,
+        rateLimitLimit,
+        rateLimitRemaining,
+        piiRedactedCount,
+        cacheStatus: "HIT",
+        shadowBlocked: shadowTriggeredRule,
+      });
+      return NextResponse.json(cached.response_json, { status: 200, headers: cacheHeaders });
+    }
+  }
+
   const outboundBody = JSON.stringify(outboundPayload);
   const targetUrl = upstreamAuth.queryAppend
     ? `${resolved.endpoint}${resolved.endpoint.includes("?") ? "&" : "?"}${upstreamAuth.queryAppend}`
     : resolved.endpoint;
 
-  let upstreamRes: Response;
-  try {
-    const forwardHeaders: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...upstreamAuth.headers,
-    };
-    if (provider === "openrouter") {
-      forwardHeaders["X-Title"] = "AgentGate Firewall Proxy";
-    }
+  const forwardHeaders: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...upstreamAuth.headers,
+  };
+  if (provider === "openrouter") {
+    forwardHeaders["X-Title"] = "AgentGate Firewall Proxy";
+  }
 
+  let upstreamRes: Response | null = null;
+  let lastFetchError: string | null = null;
+  let fallbackUsed = false;
+
+  try {
     upstreamRes = await fetch(targetUrl, {
       method: "POST",
       headers: forwardHeaders,
@@ -466,8 +726,53 @@ export async function handleUniversalLlmProxy(params: {
       signal: AbortSignal.timeout(55_000),
     });
   } catch (err) {
+    lastFetchError = err instanceof Error ? truncateSafe(err.message, 200) : "Upstream fetch failed";
+  }
+
+  // Step f: Automatic Fallback Provider Routing on network error, 429, or 5xx
+  const shouldFallback =
+    Boolean(preflight.fallback_provider) &&
+    (!upstreamRes || upstreamRes.status === 429 || upstreamRes.status >= 500);
+
+  if (shouldFallback && preflight.fallback_provider) {
+    const fbResolved = params.resolveUpstream(
+      preflight.fallback_provider,
+      preflight.fallback_base_url ?? null
+    );
+    if (fbResolved.ok) {
+      const fbModel = preflight.fallback_model || activeModel;
+      const fbPayload =
+        protocol === "gemini_generate"
+          ? outboundPayload
+          : { ...outboundPayload, model: fbModel };
+      const fbUrl = upstreamAuth.queryAppend
+        ? `${fbResolved.endpoint}${fbResolved.endpoint.includes("?") ? "&" : "?"}${upstreamAuth.queryAppend}`
+        : fbResolved.endpoint;
+      try {
+        const fbRes = await fetch(fbUrl, {
+          method: "POST",
+          headers: forwardHeaders,
+          body: JSON.stringify(fbPayload),
+          redirect: "manual",
+          signal: AbortSignal.timeout(45_000),
+        });
+        if (fbRes.ok || !upstreamRes) {
+          upstreamRes = fbRes;
+          activeModel = fbModel;
+          fallbackUsed = true;
+          lastFetchError = null;
+        }
+      } catch (fbErr) {
+        if (!upstreamRes) {
+          lastFetchError = fbErr instanceof Error ? truncateSafe(fbErr.message, 200) : "Fallback fetch failed";
+        }
+      }
+    }
+  }
+
+  if (!upstreamRes) {
     const latencyMs = Date.now() - startedAt;
-    const message = err instanceof Error ? truncateSafe(err.message, 200) : "Upstream fetch failed";
+    const message = lastFetchError ?? "Upstream fetch failed";
 
     await recordProxyEvent({
       agentKey,
@@ -478,7 +783,7 @@ export async function handleUniversalLlmProxy(params: {
       httpStatus: 502,
       latencyMs,
       requestSummary: redactedReqSummary,
-      responseSummary: { error: message },
+      responseSummary: { error: message, fallback_attempted: shouldFallback },
     }).catch(() => {});
 
     return buildBlockedResponse({
@@ -487,6 +792,7 @@ export async function handleUniversalLlmProxy(params: {
       protocol,
       message: `Failed to reach upstream provider (${provider}): ${message}`,
       spendUsd: currentSpend,
+      savedUsd,
       hourlySpendUsd: hourlySpend,
       agentName: preflight.agent_name,
       latencyMs,
@@ -516,6 +822,7 @@ export async function handleUniversalLlmProxy(params: {
       protocol,
       message: "Upstream returned a redirect, which AgentGate blocks for security.",
       spendUsd: currentSpend,
+      savedUsd,
       hourlySpendUsd: hourlySpend,
       agentName: preflight.agent_name,
       latencyMs,
@@ -523,6 +830,7 @@ export async function handleUniversalLlmProxy(params: {
     });
   }
 
+  const finalUpstreamStatus = upstreamRes.status;
   const contentType = upstreamRes.headers.get("content-type") ?? "";
 
   if (!upstreamRes.ok) {
@@ -533,16 +841,17 @@ export async function handleUniversalLlmProxy(params: {
       model: activeModel,
       protocol,
       status: "UPSTREAM_ERROR",
-      ruleCode: `UPSTREAM_HTTP_${upstreamRes.status}`,
-      httpStatus: upstreamRes.status,
+      ruleCode: `UPSTREAM_HTTP_${finalUpstreamStatus}`,
+      httpStatus: finalUpstreamStatus,
       latencyMs,
       requestSummary: redactedReqSummary,
-      responseSummary: { status: upstreamRes.status, preview: truncateSafe(errText, 500) },
+      responseSummary: { status: finalUpstreamStatus, preview: truncateSafe(errText, 500) },
     }).catch(() => {});
 
     const headers = buildAgentGateHeaders({
       status: "ALLOWED",
       spendUsd: currentSpend,
+      savedUsd,
       hourlySpendUsd: hourlySpend,
       protocol,
       agentName: preflight.agent_name,
@@ -551,9 +860,10 @@ export async function handleUniversalLlmProxy(params: {
       rateLimitLimit,
       rateLimitRemaining,
       piiRedactedCount,
+      fallbackUsed,
     });
     headers.set("Content-Type", contentType || "application/json");
-    return new NextResponse(redactSecrets(errText), { status: upstreamRes.status, headers });
+    return new NextResponse(redactSecrets(errText), { status: finalUpstreamStatus, headers });
   }
 
   // Streaming SSE pass-through with live outgoing inspection
@@ -597,7 +907,7 @@ export async function handleUniversalLlmProxy(params: {
               model: activeModel,
               protocol,
               status: "ALLOWED",
-              httpStatus: upstreamRes.status,
+              httpStatus: finalUpstreamStatus,
               promptTokens: pTokens,
               completionTokens: cTokens,
               totalTokens: pTokens + cTokens,
@@ -774,67 +1084,91 @@ export async function handleUniversalLlmProxy(params: {
   );
 
   // Outgoing high-risk tool inspection (OpenAI Chat, Responses, Anthropic, Gemini)
-  const outgoingMatch = inspectOutgoingPayload(responseJson, blockedTools, allowTools);
+  const outgoingMatch = inspectOutgoingPayload(
+    responseJson,
+    blockedTools,
+    allowTools,
+    denyByDefault
+  );
   if (outgoingMatch) {
-    const recorded = await recordProxyEvent({
+    if (shadowMode) {
+      shadowTriggeredRule = shadowTriggeredRule ?? `OUTGOING_HOLD:${outgoingMatch.matchedRule}`;
+    } else {
+      const recorded = await recordProxyEvent({
+        agentKey,
+        model: responseModel,
+        protocol,
+        status: "HELD_FOR_APPROVAL",
+        ruleCode: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+        httpStatus: 403,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        estimatedCostUsd: costUsd,
+        latencyMs,
+        requestSummary: {
+          ...redactedReqSummary,
+          matched_rule: outgoingMatch.matchedRule,
+          matched_direction: "outgoing",
+          matched_tool: outgoingMatch.toolName,
+          reason: outgoingMatch.reason,
+          pii_redacted: piiRedactedCount,
+        },
+        responseSummary: {
+          ...buildResponseSummary(responseJson),
+          blocked_by: "AgentGate-Firewall",
+          rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+        },
+        holdMatchedRule: outgoingMatch.matchedRule,
+        holdDirection: "outgoing",
+        holdToolName: outgoingMatch.toolName,
+      }).catch(() => ({} as { approval_id?: string | null; current_spend_usd?: number }));
+
+      void dispatchAlertWebhooks(preflight.webhooks, {
+        event: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+        agentName: preflight.agent_name ?? "Agent",
+        protocol,
+        message: outgoingMatch.reason,
+        spendUsd: Number(recorded.current_spend_usd ?? currentSpend + costUsd),
+        httpStatus: 403,
+        timestamp: new Date().toISOString(),
+      });
+
+      return buildBlockedResponse({
+        httpStatus: 403,
+        code: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
+        protocol,
+        message: `${outgoingMatch.reason} Execution halted and queued in Pending Approvals.`,
+        spendUsd: Number(recorded.current_spend_usd ?? currentSpend + costUsd),
+        savedUsd: savedUsd + 0.012,
+        hourlySpendUsd: hourlySpend + costUsd,
+        agentName: preflight.agent_name,
+        latencyMs,
+        requestId,
+        rateLimitLimit,
+        rateLimitRemaining,
+        details: {
+          approval_id: recorded.approval_id ?? null,
+          matched_rule: outgoingMatch.matchedRule,
+          direction: "outgoing",
+          tool_name: outgoingMatch.toolName,
+        },
+      });
+    }
+  }
+
+  // Store exact deterministic response in cache (non-blocking)
+  if (canUseCache && cacheKey && upstreamRes.ok) {
+    await setCachedResponse({
       agentKey,
+      cacheKey,
       model: responseModel,
-      protocol,
-      status: "HELD_FOR_APPROVAL",
-      ruleCode: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-      httpStatus: 403,
-      promptTokens,
-      completionTokens,
-      totalTokens,
+      responseJson,
       estimatedCostUsd: costUsd,
-      latencyMs,
-      requestSummary: {
-        ...redactedReqSummary,
-        matched_rule: outgoingMatch.matchedRule,
-        matched_direction: "outgoing",
-        matched_tool: outgoingMatch.toolName,
-        reason: outgoingMatch.reason,
-        pii_redacted: piiRedactedCount,
-      },
-      responseSummary: {
-        ...buildResponseSummary(responseJson),
-        blocked_by: "AgentGate-Firewall",
-        rule: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-      },
-      holdMatchedRule: outgoingMatch.matchedRule,
-      holdDirection: "outgoing",
-      holdToolName: outgoingMatch.toolName,
-    }).catch(() => ({} as { approval_id?: string | null; current_spend_usd?: number }));
-
-    void dispatchAlertWebhooks(preflight.webhooks, {
-      event: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-      agentName: preflight.agent_name ?? "Agent",
-      protocol,
-      message: outgoingMatch.reason,
-      spendUsd: Number(recorded.current_spend_usd ?? currentSpend + costUsd),
-      httpStatus: 403,
-      timestamp: new Date().toISOString(),
+      ttlSeconds: Number(preflight.cache_ttl_seconds ?? 3600),
     });
-
-    return buildBlockedResponse({
-      httpStatus: 403,
-      code: "AGENTGATE_TOOL_HELD_FOR_APPROVAL",
-      protocol,
-      message: `${outgoingMatch.reason} Execution halted and queued in Pending Approvals.`,
-      spendUsd: Number(recorded.current_spend_usd ?? currentSpend + costUsd),
-      hourlySpendUsd: hourlySpend + costUsd,
-      agentName: preflight.agent_name,
-      latencyMs,
-      requestId,
-      rateLimitLimit,
-      rateLimitRemaining,
-      details: {
-        approval_id: recorded.approval_id ?? null,
-        matched_rule: outgoingMatch.matchedRule,
-        direction: "outgoing",
-        tool_name: outgoingMatch.toolName,
-      },
-    });
+  } else {
+    cacheStatus = "BYPASS";
   }
 
   let updatedSpend = currentSpend + costUsd;
@@ -853,6 +1187,9 @@ export async function handleUniversalLlmProxy(params: {
       requestSummary: {
         ...redactedReqSummary,
         ...(piiRedactedCount > 0 ? { pii_redacted: piiRedactedCount } : {}),
+        ...(fallbackUsed ? { fallback_used: true, fallback_provider: preflight.fallback_provider } : {}),
+        ...(modelDowngraded ? { model_downgraded: true, target_model: activeModel } : {}),
+        ...(shadowTriggeredRule ? { shadow_would_block: shadowTriggeredRule } : {}),
       },
       responseSummary: buildResponseSummary(responseJson),
     });
@@ -866,6 +1203,7 @@ export async function handleUniversalLlmProxy(params: {
   const headers = buildAgentGateHeaders({
     status: "ALLOWED",
     spendUsd: updatedSpend,
+    savedUsd,
     hourlySpendUsd: hourlySpend + costUsd,
     protocol,
     agentName: preflight.agent_name,
@@ -874,6 +1212,9 @@ export async function handleUniversalLlmProxy(params: {
     rateLimitLimit,
     rateLimitRemaining,
     piiRedactedCount,
+    cacheStatus,
+    fallbackUsed,
+    shadowBlocked: shadowTriggeredRule,
   });
 
   return NextResponse.json(responseJson, { status: upstreamRes.status, headers });

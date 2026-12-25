@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "AgentWall — White & Orange AI Firewall, MCP Connector & Context Shield";
+export const alt = "AgentGate — The 100% Free Runtime Firewall & Kill-Switch for AI Agents";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -15,10 +15,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "56px 68px",
-          background:
-            "linear-gradient(135deg, #FFFFFF 0%, #FFF7F0 58%, #FFE7D4 100%)",
+          background: "linear-gradient(135deg, #0B0D12 0%, #141821 62%, #2A1208 100%)",
           fontFamily: "sans-serif",
-          borderBottom: "14px solid #FF5500",
+          borderBottom: "14px solid #FF5A1F",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -28,7 +27,7 @@ export default function OpenGraphImage() {
                 width: 64,
                 height: 64,
                 borderRadius: 18,
-                background: "linear-gradient(135deg, #FF4500 0%, #FF9500 100%)",
+                background: "linear-gradient(135deg, #FF5A1F 0%, #D35400 100%)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -39,22 +38,23 @@ export default function OpenGraphImage() {
             >
               A
             </div>
-            <div style={{ display: "flex", fontSize: 38, fontWeight: 900, color: "#0F172A" }}>
-              Agent<span style={{ color: "#FF5500" }}>Wall</span>
+            <div style={{ display: "flex", fontSize: 38, fontWeight: 900, color: "#FFFFFF" }}>
+              Agent<span style={{ color: "#FF5A1F" }}>Gate</span>
             </div>
           </div>
           <div
             style={{
-              background: "#ECFDF5",
-              border: "2px solid #6EE7B7",
-              color: "#047857",
+              display: "flex",
+              background: "rgba(255,90,31,0.16)",
+              border: "2px solid #FF5A1F",
+              color: "#FF8A4C",
               padding: "10px 22px",
               borderRadius: 999,
               fontSize: 20,
               fontWeight: 800,
             }}
           >
-            $0 FREE FOREVER · TOS-SAFE
+            AGENTGATE ACTIVE · $0 FOREVER
           </div>
         </div>
 
@@ -64,33 +64,35 @@ export default function OpenGraphImage() {
               display: "flex",
               flexWrap: "wrap",
               gap: 14,
-              fontSize: 66,
+              fontSize: 64,
               fontWeight: 900,
               lineHeight: 1.06,
-              color: "#0F172A",
-              maxWidth: 1000,
+              color: "#FFFFFF",
+              maxWidth: 1020,
             }}
           >
-            <span>Put a hard wall between</span>
-            <span style={{ color: "#FF5500" }}>every AI &amp; your money.</span>
+            <span>The 100% Free Runtime</span>
+            <span style={{ color: "#FF5A1F" }}>Firewall &amp; Kill-Switch</span>
+            <span>for AI Agents.</span>
           </div>
-          <div style={{ fontSize: 27, color: "#475569", maxWidth: 920 }}>
-            Antigravity MCP · Claude Code · OpenCode · Cursor · ChatGPT · Claude · Gemini · Perplexity
+          <div style={{ display: "flex", fontSize: 25, color: "#9CA3AF", maxWidth: 960 }}>
+            OpenAI · Groq · OpenRouter · DeepSeek · Anthropic · Gemini · MCP · LangChain · CrewAI
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 18 }}>
-          {["403 Kill Switch", "429 Loop Guard", "CodeWall + EnvGuard", "MV3 Safe Extension"].map(
+        <div style={{ display: "flex", gap: 16 }}>
+          {["403 Kill Switch", "429 Loop Cap", "PII + Secret Shield", "Exact Cache + Trust Page"].map(
             (chip) => (
               <div
                 key={chip}
                 style={{
-                  background: "#FFFFFF",
-                  border: "2px solid #FFBA8C",
-                  color: "#C2410C",
+                  display: "flex",
+                  background: "#141821",
+                  border: "2px solid #232936",
+                  color: "#FFFFFF",
                   padding: "12px 22px",
-                  borderRadius: 16,
-                  fontSize: 20,
+                  borderRadius: 14,
+                  fontSize: 19,
                   fontWeight: 800,
                 }}
               >

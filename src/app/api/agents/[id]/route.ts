@@ -68,6 +68,34 @@ export async function PATCH(
   if (d.congestion_mode !== undefined) patch.congestion_mode = d.congestion_mode;
   if (d.tags !== undefined) patch.tags = d.tags;
   if (d.kill_switch !== undefined) patch.kill_switch = d.kill_switch;
+  if (d.fallback_provider !== undefined) patch.fallback_provider = d.fallback_provider;
+  if (d.fallback_model !== undefined) patch.fallback_model = d.fallback_model;
+  if (d.fail_mode !== undefined) patch.fail_mode = d.fail_mode;
+  if (d.secret_blocker !== undefined) patch.secret_blocker = d.secret_blocker;
+  if (d.deny_by_default !== undefined) patch.deny_by_default = d.deny_by_default;
+  if (d.response_cache_enabled !== undefined) patch.response_cache_enabled = d.response_cache_enabled;
+  if (d.cache_ttl_seconds !== undefined) patch.cache_ttl_seconds = d.cache_ttl_seconds;
+  if (d.shadow_mode !== undefined) patch.shadow_mode = d.shadow_mode;
+  if (d.zero_log_mode !== undefined) patch.zero_log_mode = d.zero_log_mode;
+  if (d.system_prompt_prefix !== undefined) patch.system_prompt_prefix = d.system_prompt_prefix;
+  if (d.system_prompt_suffix !== undefined) patch.system_prompt_suffix = d.system_prompt_suffix;
+  if (d.downgrade_model !== undefined) patch.downgrade_model = d.downgrade_model;
+  if (d.is_public_trust !== undefined) patch.is_public_trust = d.is_public_trust;
+  if (d.trust_description !== undefined) patch.trust_description = d.trust_description;
+
+  if (d.fallback_provider && d.fallback_provider !== "custom") {
+    patch.fallback_base_url = null;
+  } else if (d.fallback_base_url !== undefined) {
+    if (d.fallback_base_url) {
+      const check = validateUpstreamBaseUrl(d.fallback_base_url);
+      if (!check.ok) {
+        return NextResponse.json({ error: check.error }, { status: 400 });
+      }
+      patch.fallback_base_url = check.normalized;
+    } else {
+      patch.fallback_base_url = null;
+    }
+  }
 
   if (d.provider && d.provider !== "custom") {
     patch.upstream_base_url = null;

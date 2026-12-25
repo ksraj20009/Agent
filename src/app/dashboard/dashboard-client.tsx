@@ -19,13 +19,12 @@ import {
   Bell,
   Sparkles,
   FileCode2,
-  BookOpen,
-  Download,
   Plug,
   GitCompareArrows,
   Search,
   X,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Agent,
@@ -409,8 +408,32 @@ export function DashboardClient({
     (l) => l.status === "BLOCKED" || l.status === "HELD_FOR_APPROVAL"
   ).length;
   const totalSpendUsd = logs.reduce((sum, l) => sum + Number(l.estimated_cost_usd ?? 0), 0);
+  const totalSavedUsd = agents.reduce((sum, a) => sum + Number(a.estimated_saved_usd ?? 0), 0);
   const activeAgents = agents.filter((a) => !a.kill_switch).length;
   const pendingApprovalCount = approvals.filter((a) => a.status === "PENDING").length;
+
+  async function cloneAgent(agentId: string) {
+    const res = await fetch(`/api/agents/${agentId}/clone`, { method: "POST" });
+    const data = await res.json();
+    if (!res.ok || !data.agent) {
+      showToast("crimson", data.error ?? "Clone failed.");
+      return;
+    }
+    const cloned: AgentWithSpend = {
+      ...data.agent,
+      daily_budget_usd: Number(data.agent.daily_budget_usd),
+      hourly_budget_usd: Number(data.agent.hourly_budget_usd ?? 2),
+      estimated_saved_usd: Number(data.agent.estimated_saved_usd ?? 0),
+      saved_cache_hits: Number(data.agent.saved_cache_hits ?? 0),
+      today_spend_usd: 0,
+      today_requests: 0,
+      today_blocked: 0,
+      today_tokens: 0,
+      hourly_spend_usd: 0,
+    };
+    setAgents((prev) => [cloned, ...prev]);
+    showToast("mint", `Cloned "${cloned.name}".`);
+  }
 
   const filteredCmds = QUICK_COMMANDS.filter(
     (c) =>
@@ -420,38 +443,53 @@ export function DashboardClient({
   );
 
   return (
-    <div className="min-h-dvh flex flex-col cyber-grid">
+    <div className="min-h-dvh flex flex-col bg-canvas text-ink cyber-grid">
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur-xl safe-top transition-colors ${
-          masterKill ? "bg-red-50/95 border-red-300" : "bg-white/92 border-orange-100"
+          masterKill ? "bg-crimson/12 border-crimson/50" : "bg-canvas/90 border-line"
         }`}
       >
-        <div className="mx-auto max-w-6xl safe-x pb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="mx-auto max-w-7xl safe-x pb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <AgentGateLogo size={34} danger={masterKill} />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black tracking-tight text-slate-950 text-lg">
-                  Agent<span className={masterKill ? "text-red-600" : "text-[#FF5500]"}>Wall</span>
+                <span className="font-black tracking-tight text-ink text-lg">
+                  Agent<span className={masterKill ? "text-crimson" : "text-brand"}>Gate</span>
                 </span>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider whitespace-nowrap ${
                     masterKill
-                      ? "border-red-300 bg-red-100 text-red-700"
-                      : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      ? "border-crimson/50 bg-crimson/15 text-crimson"
+                      : "border-brand/45 bg-brand/12 text-brand"
                   }`}
                 >
                   <span className="relative flex h-2 w-2">
-                    <span className={`beacon-ring absolute inline-flex h-full w-full rounded-full ${masterKill ? "bg-red-500" : "bg-emerald-500"}`} />
-                    <span className={`relative inline-flex h-2 w-2 rounded-full ${masterKill ? "bg-red-600" : "bg-emerald-600"}`} />
+                    <span className={`beacon-ring absolute inline-flex h-full w-full rounded-full ${masterKill ? "bg-crimson" : "bg-brand"}`} />
+                    <span className={`relative inline-flex h-2 w-2 rounded-full ${masterKill ? "bg-crimson" : "bg-brand"}`} />
                   </span>
-                  {masterKill ? "Frozen" : "Live"}
+                  {masterKill ? "Kill Active" : "AgentGate Active"}
                 </span>
               </div>
-              <p className="text-[11px] font-mono text-slate-500 truncate max-w-[160px] sm:max-w-xs">
+              <p className="text-[11px] font-mono text-ink-subtle truncate max-w-[160px] sm:max-w-xs">
                 {userEmail}
               </p>
             </div>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-1 text-xs font-semibold">
+            {[
+              { href: "/agents", label: "Agents" },
+              { href: "/security", label: "Guardrails" },
+              { href: "/approvals", label: pendingApprovalCount > 0 ? `Approvals (${pendingApprovalCount})` : "Approvals" },
+              { href: "/ledger", label: "Ledger" },
+              { href: "/tools", label: "Tools" },
+              { href: "/docs", label: "Docs" },
+            ].map((l) => (
+              <Link key={l.href} href={l.href} className="rounded-lg px-2.5 py-1.5 text-ink-muted hover:text-brand hover:bg-surface transition">
+                {l.label}
+              </Link>
+            ))}
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -459,46 +497,28 @@ export function DashboardClient({
               type="button"
               onClick={() => setCmdOpen(true)}
               aria-label="Quick Jump (Ctrl+K)"
-              className="hidden md:inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-orange-300 px-3 text-xs font-semibold text-slate-600 cursor-pointer"
+              className="hidden md:inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface hover:border-brand/60 px-2.5 text-xs font-semibold text-ink-muted cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-[#FF5500]" />
-              Jump…
-              <kbd className="rounded bg-white border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+              <Search className="w-3.5 h-3.5 text-brand" />
+              <kbd className="rounded bg-subtle border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-subtle">
                 ⌘K
               </kbd>
             </button>
-            <Link
-              href="/guide"
-              title="User Guide & Demo Video"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-orange-300 px-2.5 sm:px-3 text-xs font-semibold text-slate-700 hover:text-[#C2410C] transition whitespace-nowrap"
-            >
-              <BookOpen className="w-4 h-4 text-[#FF5500] shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Guide</span>
-            </Link>
-            <a
-              href="/agentwall-chrome-extension.zip"
-              download
-              title="Download ToS-Safe Chrome Extension (MV3)"
-              className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#FFBA8C] bg-[#FFF2E8] hover:bg-orange-100 px-3 text-xs font-bold text-[#C2410C] transition whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              Extension
-            </a>
             <div
-              className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-2xl border pl-2.5 sm:pl-3 pr-1.5 py-0.5 transition ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-2xl border pl-2.5 pr-1.5 py-0.5 transition ${
                 masterKill
-                  ? "border-red-400 bg-red-100 shadow-[0_6px_18px_-6px_rgba(220,38,38,0.4)]"
-                  : "border-slate-200 bg-white"
+                  ? "border-crimson/60 bg-crimson/15 shadow-[0_6px_18px_-6px_rgba(239,68,68,0.4)]"
+                  : "border-line bg-surface"
               }`}
             >
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 {togglingMaster ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-crimson" />
                 ) : (
-                  <OctagonAlert className={`w-3.5 h-3.5 ${masterKill ? "text-red-600" : "text-slate-500"}`} />
+                  <OctagonAlert className={`w-3.5 h-3.5 ${masterKill ? "text-crimson" : "text-ink-subtle"}`} />
                 )}
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-900 hidden lg:inline">
-                  Kill
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-ink hidden sm:inline">
+                  Master Kill
                 </span>
               </div>
               <TactileSwitch
@@ -514,7 +534,7 @@ export function DashboardClient({
               type="button"
               onClick={handleSignOut}
               aria-label="Sign out"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-orange-50 text-slate-600 hover:text-[#C2410C] transition cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface hover:border-crimson/50 text-ink-muted hover:text-crimson transition cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -522,20 +542,20 @@ export function DashboardClient({
         </div>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-6xl safe-x py-6 space-y-6 safe-bottom">
+      <main className="flex-1 mx-auto w-full max-w-7xl safe-x py-6 space-y-6 pb-24 lg:pb-10">
         {toast && (
           <div
             role="status"
-            className={`fixed bottom-5 right-5 left-5 sm:left-auto z-50 rounded-2xl border-2 px-4 py-3 text-sm font-bold shadow-xl flex items-center gap-2.5 ${
+            className={`fixed bottom-20 lg:bottom-5 right-5 left-5 sm:left-auto z-50 rounded-2xl border px-4 py-3 text-sm font-bold shadow-xl flex items-center gap-2.5 ${
               toast.kind === "crimson"
-                ? "border-red-300 bg-red-50 text-red-900"
-                : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                ? "border-crimson/50 bg-surface text-crimson"
+                : "border-mint/50 bg-surface text-mint"
             }`}
           >
             {toast.kind === "crimson" ? (
-              <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+              <ShieldAlert className="w-4 h-4 shrink-0" />
             ) : (
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <ShieldCheck className="w-4 h-4 shrink-0" />
             )}
             <span>{toast.msg}</span>
           </div>
@@ -543,26 +563,26 @@ export function DashboardClient({
 
         {cmdOpen && (
           <div
-            className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-start justify-center pt-20 px-4"
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center pt-20 px-4"
             onClick={() => setCmdOpen(false)}
           >
             <div
-              className="w-full max-w-lg rounded-3xl border-2 border-[#FFBA8C] bg-white shadow-2xl overflow-hidden"
+              className="w-full max-w-lg rounded-3xl border border-brand/50 bg-surface shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center gap-2 border-b border-orange-100 px-4 py-3">
-                <Search className="w-4 h-4 text-[#FF5500]" />
+              <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+                <Search className="w-4 h-4 text-brand" />
                 <input
                   autoFocus
                   value={cmdQuery}
                   onChange={(e) => setCmdQuery(e.target.value)}
                   placeholder="Jump to Connectors, Compare Lab, Code Review, Kill Switch…"
-                  className="flex-1 text-sm text-slate-900 focus:outline-none bg-transparent"
+                  className="flex-1 text-sm text-ink placeholder:text-ink-subtle focus:outline-none bg-transparent"
                 />
                 <button
                   type="button"
                   onClick={() => setCmdOpen(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="text-ink-subtle hover:text-ink cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -583,10 +603,10 @@ export function DashboardClient({
                         a.click();
                       } else setTab(c.id);
                     }}
-                    className="w-full text-left rounded-xl px-3 py-2.5 hover:bg-[#FFF2E8] transition cursor-pointer"
+                    className="w-full text-left rounded-xl px-3 py-2.5 hover:bg-brand/12 transition cursor-pointer"
                   >
-                    <div className="text-xs font-extrabold text-slate-950">{c.label}</div>
-                    <div className="text-[11px] text-slate-500">{c.desc}</div>
+                    <div className="text-xs font-extrabold text-ink">{c.label}</div>
+                    <div className="text-[11px] text-ink-muted">{c.desc}</div>
                   </button>
                 ))}
               </div>
@@ -597,12 +617,12 @@ export function DashboardClient({
         {masterKill && (
           <div role="alert" className="glass-card-crimson rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <OctagonAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <OctagonAlert className="w-5 h-5 text-crimson shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-sm font-black text-red-900 uppercase tracking-wider font-mono">
+                <h2 className="text-sm font-black text-crimson uppercase tracking-wider font-mono">
                   All AI Agents Frozen (HTTP 403)
                 </h2>
-                <p className="text-xs text-red-800 mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Antigravity MCP, Claude Code, OpenCode, OpenAI, Gemini &amp; REST Guard calls are halted before execution.
                 </p>
               </div>
@@ -610,7 +630,7 @@ export function DashboardClient({
             <button
               type="button"
               onClick={() => toggleMasterKill(false)}
-              className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              className="shrink-0 rounded-xl bg-mint hover:brightness-110 px-4 py-2 text-xs font-bold text-[#0B0D12] cursor-pointer"
             >
               Restore Firewall
             </button>
@@ -621,13 +641,14 @@ export function DashboardClient({
           totalRequests={totalRequests}
           blockedCount={blockedCount}
           totalSpendUsd={totalSpendUsd}
+          totalSavedUsd={totalSavedUsd}
           activeAgents={activeAgents}
           totalAgents={agents.length}
           masterKillActive={masterKill}
         />
 
         {/* Scrollable Single-Row 10-Tab Bar */}
-        <div role="tablist" aria-label="AgentWall dashboard sections" className="flex items-center gap-0.5 sm:gap-1 border-b border-orange-200 overflow-x-auto ag-tablist">
+        <div role="tablist" aria-label="AgentGate dashboard sections" className="flex items-center gap-0.5 sm:gap-1 border-b border-line overflow-x-auto ag-tablist">
           {(
             [
               { id: "agents", shortLabel: `Agents (${agents.length})`, label: `Agents (${agents.length})`, icon: Cpu },
@@ -655,10 +676,10 @@ export function DashboardClient({
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
               className={`ag-tab inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                "alert" in item && item.alert ? "ag-tab-crimson text-red-600" : ""
-              } ${tab === item.id ? "text-[#C2410C]" : "text-slate-600 hover:text-[#C2410C]"}`}
+                "alert" in item && item.alert ? "ag-tab-crimson text-crimson" : ""
+              } ${tab === item.id ? "text-brand" : "text-ink-muted hover:text-brand"}`}
             >
-              <item.icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${tab === item.id ? "text-[#FF5500]" : ""}`} />
+              <item.icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${tab === item.id ? "text-brand" : ""}`} />
               <span className="sm:hidden">{item.shortLabel}</span>
               <span className="hidden sm:inline">{item.label}</span>
             </button>
@@ -669,40 +690,43 @@ export function DashboardClient({
           <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 className="text-xl font-extrabold text-slate-950">Universal Protected Agents</h1>
-                <p className="text-xs sm:text-sm text-slate-600">
+                <h1 className="text-xl font-extrabold text-ink">Universal Protected Agents</h1>
+                <p className="text-xs sm:text-sm text-ink-muted">
                   14 LLM providers, Claude Code, OpenCode, native Gemini proxy &amp; Antigravity MCP firewall.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingAgent(null);
-                  setAgentModalOpen(true);
-                }}
-                className="inline-flex items-center justify-center gap-2 rounded-xl btn-orange px-4 py-2.5 text-sm font-bold cursor-pointer shrink-0"
-              >
-                <Plus className="w-4 h-4" />
-                New Agent
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <ThemeToggle />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAgent(null);
+                    setAgentModalOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl btn-orange px-4 py-2.5 text-sm font-bold cursor-pointer shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  New Agent
+                </button>
+              </div>
             </div>
 
             {origin && (
               <div className="glass-card-orange rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="min-w-0">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#C2410C]">
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-brand">
                     Universal Proxy &amp; MCP Endpoints
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono font-semibold">
-                    <code className="text-slate-900 break-all">{`${origin}/api/v1`}</code>
-                    <code className="text-[#C2410C] break-all">{`${origin}/api/v1/mcp`}</code>
+                    <code className="text-ink break-all">{`${origin}/api/v1`}</code>
+                    <code className="text-brand break-all">{`${origin}/api/v1/mcp`}</code>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setTab("connect")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF5500] bg-white px-3 py-2 text-xs font-bold text-[#C2410C] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-brand/50 bg-surface px-3 py-2 text-xs font-bold text-brand cursor-pointer"
                   >
                     <Plug className="w-3.5 h-3.5" />
                     Connect Configs
@@ -729,11 +753,13 @@ export function DashboardClient({
 
             {agents.length === 0 ? (
               <div className="glass-card-strong rounded-3xl p-8 sm:p-10 text-center space-y-4">
-                <AgentGateLogo size={54} />
+                <div className="flex justify-center">
+                  <AgentGateLogo size={54} />
+                </div>
                 <div className="space-y-1.5">
-                  <h2 className="text-lg font-extrabold text-slate-950">No agents protected yet</h2>
-                  <p className="text-sm text-slate-600 max-w-md mx-auto">
-                    Create an agent for Antigravity MCP, Claude Code, OpenCode, or OpenAI — or try <strong>Compare Lab</strong> &amp; <strong>Context Pilot</strong> right now at $0.
+                  <h2 className="text-lg font-extrabold text-ink">No agents protected yet</h2>
+                  <p className="text-sm text-ink-muted max-w-md mx-auto">
+                    Create an agent for OpenAI, Groq, OpenRouter, DeepSeek, Antigravity MCP, or Claude Code — or try <strong>Compare Lab</strong> &amp; <strong>Context Pilot</strong> right now at $0.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -751,7 +777,7 @@ export function DashboardClient({
                   <button
                     type="button"
                     onClick={() => setTab("compare")}
-                    className="inline-flex items-center gap-2 rounded-xl border border-orange-300 bg-[#FFF2E8] hover:bg-orange-100 px-5 py-3 text-sm font-bold text-[#C2410C] cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-brand/40 bg-brand/12 hover:bg-brand/20 px-5 py-3 text-sm font-bold text-brand cursor-pointer"
                   >
                     <GitCompareArrows className="w-4 h-4" />
                     Without vs. With Lab
@@ -773,6 +799,7 @@ export function DashboardClient({
                     }}
                     onDeleteClick={(a) => setDeletingAgent(a)}
                     onResetSpend={resetAgentSpend}
+                    onCloneClick={cloneAgent}
                   />
                 ))}
               </div>
@@ -821,7 +848,14 @@ export function DashboardClient({
           />
         )}
 
-        {tab === "ledger" && <LedgerTable logs={logs} refreshing={refreshing} onRefresh={refreshAll} />}
+        {tab === "ledger" && (
+          <LedgerTable
+            logs={logs}
+            refreshing={refreshing}
+            onRefresh={refreshAll}
+            onNotify={showToast}
+          />
+        )}
 
         {tab === "alerts" && (
           <PoliciesAlertsPanel
@@ -852,6 +886,38 @@ export function DashboardClient({
           />
         )}
       </main>
+
+      {/* Mobile Bottom Nav Bar */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-surface/95 backdrop-blur-xl px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] grid grid-cols-5 gap-0.5 text-[10px] font-bold"
+      >
+        <Link href="/dashboard" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-brand bg-brand/10">
+          <Activity className="w-4 h-4 mb-0.5" />
+          <span>Home</span>
+        </Link>
+        <Link href="/agents" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
+          <Cpu className="w-4 h-4 mb-0.5" />
+          <span>Agents</span>
+        </Link>
+        <Link href="/security" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
+          <ShieldCheck className="w-4 h-4 mb-0.5" />
+          <span>Shields</span>
+        </Link>
+        <Link href="/approvals" className="relative flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
+          <ShieldAlert className="w-4 h-4 mb-0.5" />
+          <span>Queue</span>
+          {pendingApprovalCount > 0 && (
+            <span className="absolute top-0.5 right-2 w-4 h-4 rounded-full bg-crimson text-white text-[9px] font-mono flex items-center justify-center">
+              {pendingApprovalCount}
+            </span>
+          )}
+        </Link>
+        <Link href="/ledger" className="flex flex-col items-center justify-center rounded-xl py-1.5 text-ink-muted">
+          <BarChart3 className="w-4 h-4 mb-0.5" />
+          <span>Ledger</span>
+        </Link>
+      </nav>
 
       <AgentModal
         key={agentModalOpen ? (editingAgent?.id ?? "new-agent") : "closed"}

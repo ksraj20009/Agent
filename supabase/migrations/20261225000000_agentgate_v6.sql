@@ -1,0 +1,7 @@
+-- AgentGate v6 Master Upgrade Migration Mirror (applied remotely as `agentgate_v6_master_upgrade`)
+-- Expands public.agents with fallback routing, fail_mode, secret_blocker, deny_by_default,
+-- response_cache_enabled, cache_ttl_seconds, shadow_mode, zero_log_mode, system prompt prefix/suffix,
+-- downgrade_model, public trust page settings, and savings counters.
+-- Adds RLS-enabled tables: public.response_cache and public.custom_guard_rules.
+-- Adds SECURITY DEFINER RPCs: proxy_cache_get, proxy_cache_set, get_public_global_stats, get_public_trust_page.
+-- Expands request_logs.status to allow 'CACHED' and alert_webhooks.format to allow 'telegram'.

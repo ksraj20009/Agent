@@ -37,20 +37,20 @@ export function SavingsCalculator() {
     <section className="glass-card-strong rounded-3xl p-5 sm:p-7 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-[#C2410C]">
-            <Calculator className="w-3.5 h-3.5 text-[#FF5500]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-brand">
+            <Calculator className="w-3.5 h-3.5 text-brand" />
             Interactive Savings Estimator (USD &amp; ₹ INR)
           </span>
-          <h2 className="text-xl font-extrabold text-slate-950 mt-0.5">
+          <h2 className="text-xl font-extrabold text-ink mt-0.5">
             How Much Does AgentWall Protect Every Month?
           </h2>
         </div>
-        <div className="rounded-2xl bg-[#FFF2E8] border-2 border-[#FFBA8C] px-4 py-2 text-right">
-          <div className="text-[10px] font-mono font-bold uppercase text-[#C2410C]">Est. Protected / Mo</div>
-          <div className="text-2xl font-black font-mono text-[#FF5500]">
+        <div className="rounded-2xl bg-brand/12 border-2 border-brand/40 px-4 py-2 text-right">
+          <div className="text-[10px] font-mono font-bold uppercase text-brand">Est. Protected / Mo</div>
+          <div className="text-2xl font-black font-mono text-brand">
             ₹{stats.totalSavedInr.toLocaleString()}
           </div>
-          <div className="text-[11px] font-mono text-slate-600">
+          <div className="text-[11px] font-mono text-ink-muted">
             (${stats.totalSavedUsd.toFixed(2)} USD)
           </div>
         </div>
@@ -58,14 +58,14 @@ export function SavingsCalculator() {
 
       <div className="grid md:grid-cols-2 gap-5">
         <div className="space-y-4">
-          <label className="block space-y-1.5 text-xs font-bold text-slate-700">
+          <label className="block space-y-1.5 text-xs font-bold text-ink-muted">
             <div className="flex justify-between">
               <span>Model Tier</span>
             </div>
             <select
               value={modelId}
               onChange={(e) => setModelId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#FF5500] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-xs font-semibold text-ink focus:border-[#FF5500] focus:outline-none"
             >
               {MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -75,10 +75,10 @@ export function SavingsCalculator() {
             </select>
           </label>
 
-          <label className="block space-y-1 text-xs font-bold text-slate-700">
+          <label className="block space-y-1 text-xs font-bold text-ink-muted">
             <div className="flex justify-between">
               <span>Daily Agent API Calls</span>
-              <span className="font-mono text-[#FF5500]">{dailyCalls.toLocaleString()}/day</span>
+              <span className="font-mono text-brand">{dailyCalls.toLocaleString()}/day</span>
             </div>
             <input
               type="range"
@@ -91,10 +91,10 @@ export function SavingsCalculator() {
             />
           </label>
 
-          <label className="block space-y-1 text-xs font-bold text-slate-700">
+          <label className="block space-y-1 text-xs font-bold text-ink-muted">
             <div className="flex justify-between">
               <span>Average Tokens / Call</span>
-              <span className="font-mono text-[#FF5500]">{avgTokens.toLocaleString()}</span>
+              <span className="font-mono text-brand">{avgTokens.toLocaleString()}</span>
             </div>
             <input
               type="range"
@@ -107,7 +107,7 @@ export function SavingsCalculator() {
             />
           </label>
 
-          <label className="block space-y-1 text-xs font-bold text-slate-700">
+          <label className="block space-y-1 text-xs font-bold text-ink-muted">
             <div className="flex justify-between">
               <span>Runaway Loop Incidents / Month</span>
               <span className="font-mono text-red-600">{loopsPerMonth}</span>
@@ -124,33 +124,33 @@ export function SavingsCalculator() {
           </label>
         </div>
 
-        <div className="rounded-2xl border border-orange-200 bg-[#FFF8F2] p-5 flex flex-col justify-between gap-4">
+        <div className="rounded-2xl border border-brand/30 bg-subtle p-5 flex flex-col justify-between gap-4">
           <div className="space-y-3 text-xs">
-            <div className="flex justify-between items-center border-b border-orange-100 pb-2">
-              <span className="text-slate-600">Baseline Monthly API Spend</span>
-              <span className="font-mono font-bold text-slate-900">
+            <div className="flex justify-between items-center border-b border-line pb-2">
+              <span className="text-ink-muted">Baseline Monthly API Spend</span>
+              <span className="font-mono font-bold text-ink">
                 ${stats.monthlyBaseUsd.toFixed(2)} (₹{Math.round(stats.monthlyBaseUsd * 84).toLocaleString()})
               </span>
             </div>
-            <div className="flex justify-between items-center border-b border-orange-100 pb-2">
-              <span className="text-slate-600">Saved via Token Clamp (~22%)</span>
-              <span className="font-mono font-bold text-emerald-700">
+            <div className="flex justify-between items-center border-b border-line pb-2">
+              <span className="text-ink-muted">Saved via Token Clamp (~22%)</span>
+              <span className="font-mono font-bold text-mint">
                 +${stats.clampSavedUsd.toFixed(2)} (₹{Math.round(stats.clampSavedUsd * 84).toLocaleString()})
               </span>
             </div>
-            <div className="flex justify-between items-center border-b border-orange-100 pb-2">
-              <span className="text-slate-600">Blocked Runaway Loops ({loopsPerMonth}×)</span>
-              <span className="font-mono font-bold text-[#FF5500]">
+            <div className="flex justify-between items-center border-b border-line pb-2">
+              <span className="text-ink-muted">Blocked Runaway Loops ({loopsPerMonth}×)</span>
+              <span className="font-mono font-bold text-brand">
                 +${stats.loopSavedUsd.toFixed(2)} (₹{Math.round(stats.loopSavedUsd * 84).toLocaleString()})
               </span>
             </div>
             <div className="flex justify-between items-center pt-1">
-              <span className="font-extrabold text-slate-900">AgentWall Hosting Cost</span>
-              <span className="font-mono font-black text-emerald-700 text-sm">$0.00 / ₹0</span>
+              <span className="font-extrabold text-ink">AgentWall Hosting Cost</span>
+              <span className="font-mono font-black text-mint text-sm">$0.00 / ₹0</span>
             </div>
           </div>
 
-          <div className="rounded-xl bg-white border border-emerald-200 px-3 py-2 text-[11px] text-emerald-800 font-semibold flex items-center gap-2">
+          <div className="rounded-xl bg-surface border border-mint/30 px-3 py-2 text-[11px] text-mint font-semibold flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Assumes 180 calls per uncapped loop &amp; ₹84/USD reference rate.</span>
           </div>

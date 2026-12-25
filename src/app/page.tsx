@@ -1,315 +1,254 @@
 import Link from "next/link";
 import {
-  ShieldCheck,
-  Zap,
-  Lock,
   ArrowRight,
+  ShieldCheck,
   OctagonAlert,
-  Sparkles,
-  FileCode2,
-  Download,
-  BookOpen,
-  CheckCircle2,
-  XCircle,
-  PlayCircle,
-  Plug,
-  Cpu,
+  Repeat,
   KeyRound,
+  EyeOff,
+  DatabaseZap,
+  GitBranch,
+  CheckCircle2,
+  Wrench,
+  BookOpen,
+  BadgeCheck,
+  HeartHandshake,
+  Play,
 } from "lucide-react";
-import { LiveMiniSandbox } from "@/components/live-mini-sandbox";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+import { HomePlayground } from "@/components/home-playground";
 import { SavingsCalculator } from "@/components/savings-calculator";
 
 export default function HomePage() {
-  return (
-    <div className="min-h-dvh flex flex-col cyber-grid">
-      <SiteHeader />
+  const bento = [
+    {
+      icon: OctagonAlert,
+      title: "Red Master Kill Switch",
+      desc: "Freeze every agent globally or individually in 1 tap. Immediate HTTP 403 before calling the LLM.",
+      tag: "HTTP 403",
+    },
+    {
+      icon: Repeat,
+      title: "Runaway Loop & Budget Caps",
+      desc: "Hard per-minute RPM, hourly velocity, and daily USD spend caps. Auto-downgrade model at 80%.",
+      tag: "HTTP 429",
+    },
+    {
+      icon: KeyRound,
+      title: "Secret & API Key Blocker",
+      desc: "Instantly stops OpenAI, Anthropic, GitHub, AWS, Google, Stripe, Slack, and Supabase keys from leaking.",
+      tag: "ZERO LEAKS",
+    },
+    {
+      icon: EyeOff,
+      title: "Zero-Latency PII Redactor",
+      desc: "Scrubs emails, phones, cards, SSNs, Aadhaar, and PAN before your prompt ever hits an upstream provider.",
+      tag: "IN-FLIGHT",
+    },
+    {
+      icon: DatabaseZap,
+      title: "Exact Response Cache",
+      desc: "SHA-256 deterministic response cache serves repeated prompts in milliseconds at $0 token cost.",
+      tag: "100% SAVED",
+    },
+    {
+      icon: GitBranch,
+      title: "Auto-Fallback Routing",
+      desc: "OpenAI 500 or 429 at 2 AM? Automatically fails over to Groq, OpenRouter, DeepSeek, or custom URL.",
+      tag: "UPTIME",
+    },
+  ];
 
-      <main className="flex-1 mx-auto w-full max-w-6xl safe-x py-8 sm:py-14 space-y-14 sm:space-y-20 safe-bottom">
-        {/* Hero */}
-        <section className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-7 min-w-0 space-y-5 sm:space-y-6">
-            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#FFBA8C] bg-[#FFF2E8] px-3.5 py-1.5 text-[11px] sm:text-xs font-mono font-bold text-[#C2410C]">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#FF5500]" aria-hidden="true" />
-              <span className="truncate">MCP Firewall · CodeWall · EnvGuard · $0 Free Forever</span>
+  const routeLinks = [
+    { href: "/dashboard", label: "Command Center", desc: "KPIs, kill switch, alerts", icon: ShieldCheck },
+    { href: "/tools", label: "Free AI Security Tools", desc: "10 client-side mini-tools", icon: Wrench },
+    { href: "/docs", label: "1-Line Integration Docs", desc: "OpenAI, LangChain, CrewAI, MCP", icon: BookOpen },
+    { href: "/free", label: "Free Forever ($0 Catch)", desc: "BYOK architecture proof", icon: HeartHandshake },
+  ];
+
+  return (
+    <div className="min-h-dvh flex flex-col bg-canvas text-ink">
+      <SiteHeader active="/" />
+
+      <main className="flex-1 safe-x">
+        {/* Hero Section */}
+        <section className="mx-auto max-w-6xl pt-10 sm:pt-14 pb-10 space-y-8 cyber-grid">
+          <div className="text-center max-w-4xl mx-auto space-y-5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/12 px-3.5 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-brand">
+              <span className="relative flex h-2 w-2">
+                <span className="beacon-ring absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-brand" />
+              </span>
+              Free Forever · Zero Key Storage · BYOK Proxy
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.7rem] font-black tracking-tight leading-[1.04] text-slate-950">
-              Put a hard wall between{" "}
-              <span className="brand-grad-text">every AI &amp; your money.</span>
+            <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05] text-ink">
+              The 100% Free Runtime{" "}
+              <span className="brand-grad-text">Firewall &amp; Kill-Switch</span>{" "}
+              for AI Agents
             </h1>
 
-            <p className="text-sm sm:text-lg text-slate-600 max-w-xl leading-relaxed">
-              Connect <strong className="text-slate-900">Antigravity, Claude Code, OpenCode, Cursor</strong> or 14 LLM APIs in 1 line to stop runaway loops, database wipes, and leaked API keys. Plus a <strong className="text-slate-900">zero-API-key, zero-ban</strong> Prompt Shield for ChatGPT, Claude, Gemini &amp; Perplexity.
+            <p className="text-base sm:text-lg text-ink-muted max-w-2xl mx-auto leading-relaxed">
+              Sit between any AI agent and OpenAI, Groq, OpenRouter, DeepSeek, Anthropic, Gemini, or MCP. Stop runaway loops, secret leaks, prompt injections, and rogue tool calls in 1 line.
             </p>
 
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link
                 href="/login?mode=signup"
-                className="inline-flex items-center justify-center gap-2 rounded-xl btn-orange px-6 py-3.5 text-sm sm:text-base font-bold"
+                className="inline-flex items-center gap-2 rounded-2xl btn-orange px-6 py-3.5 text-sm sm:text-base font-extrabold"
               >
-                Open Control Plane
-                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Launch Free Firewall
+                <ArrowRight className="w-4 h-4" />
               </Link>
-              <a
-                href="/agentwall-chrome-extension.zip"
-                download
-                className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#FF5500] bg-white hover:bg-[#FFF2E8] px-5 py-3.5 text-sm sm:text-base font-bold text-[#C2410C] transition"
-              >
-                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                Chrome Extension (.zip)
-              </a>
               <Link
-                href="/guide"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-5 py-3.5 text-sm sm:text-base font-semibold text-slate-700 transition"
+                href="/tools"
+                className="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface hover:border-brand/60 px-6 py-3.5 text-sm sm:text-base font-bold text-ink transition"
               >
-                <BookOpen className="w-4 h-4 text-[#FF5500] shrink-0" aria-hidden="true" />
-                Guide &amp; Demo
+                <Wrench className="w-4 h-4 text-brand" />
+                Open Free Tools Hub
               </Link>
             </div>
-
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 pt-1 max-w-md">
-              <div className="rounded-2xl border border-orange-200 bg-white px-3.5 py-3 min-w-0 shadow-sm">
-                <div className="font-mono text-base font-black text-[#FF5500]">403</div>
-                <div className="text-[11px] font-semibold text-slate-500 leading-tight">Kill Switch</div>
-              </div>
-              <div className="rounded-2xl border border-orange-200 bg-white px-3.5 py-3 min-w-0 shadow-sm">
-                <div className="font-mono text-base font-black text-slate-900">429</div>
-                <div className="text-[11px] font-semibold text-slate-500 leading-tight">Loop / $ Cap</div>
-              </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-3 min-w-0 shadow-sm">
-                <div className="font-mono text-base font-black text-emerald-700">$0</div>
-                <div className="text-[11px] font-semibold text-emerald-700 leading-tight">Web Pilot</div>
-              </div>
-            </div>
           </div>
 
-          {/* High-Contrast Carbon Connector Card */}
-          <div className="lg:col-span-5 min-w-0">
-            <div className="rounded-3xl overflow-hidden shadow-[0_24px_60px_-20px_rgba(255,85,0,0.32)] border-2 border-[#FFBA8C] terminal-box max-w-full">
-              <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3 bg-zinc-900">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-orange-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                </div>
-                <span className="font-mono text-[11px] text-orange-300 font-semibold">
-                  mcp_config.json
-                </span>
-              </div>
-              <pre className="p-4 sm:p-5 text-[11px] sm:text-xs font-mono leading-relaxed text-zinc-100 overflow-x-auto max-w-full">
-                <code>{`{
-  "mcpServers": {
-    "agentwall-firewall": {
-      "url": "https://<app>/api/v1/mcp",
-      "headers": {
-        "x-agentgate-id": "ag_live_9f4e...2a1c"
-      }
-    }
-  }
-}`}</code>
-              </pre>
-              <div className="border-t border-zinc-800 px-4 py-3 bg-[#FF5500]/15 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono">
-                <span className="text-orange-300 font-bold truncate">Antigravity · Claude Code · OpenCode</span>
-                <span className="text-emerald-400 font-bold shrink-0">ACTIVE</span>
-              </div>
-            </div>
-          </div>
+          <HomePlayground />
         </section>
 
-        {/* Platform Strip */}
-        <section className="glass-card rounded-2xl px-4 py-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs font-mono font-semibold text-slate-700">
-          <span className="text-[10px] uppercase tracking-widest text-[#FF5500] font-black">
-            Works With
-          </span>
-          {[
-            "Antigravity MCP",
-            "Claude Code",
-            "OpenCode",
-            "Cursor",
-            "ChatGPT",
-            "Claude",
-            "Gemini",
-            "Perplexity",
-            "OpenAI",
-            "Groq",
-            "DeepSeek",
-          ].map((name) => (
-            <span key={name} className="inline-flex items-center gap-1.5 text-slate-900">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#FF5500]" />
-              {name}
+        {/* 1-Line Before vs After */}
+        <section className="mx-auto max-w-6xl py-10 space-y-5">
+          <div className="text-center space-y-2">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-brand">
+              1-Line Drop-In Proxy
             </span>
-          ))}
+            <h2 className="text-2xl sm:text-3xl font-black text-ink">
+              Before vs. After AgentGate
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="glass-card-crimson rounded-3xl p-5 space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-crimson">
+                <span>BEFORE — UNPROTECTED</span>
+                <span>$200/hr Loop Risk</span>
+              </div>
+              <pre className="terminal-box rounded-2xl p-4 text-xs font-mono text-zinc-200 overflow-x-auto max-w-full">
+{`const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  // No kill switch. No budget cap.
+  // No PII scrubber. No secret guard.
+});`}
+              </pre>
+            </div>
+
+            <div className="glass-card-orange rounded-3xl p-5 space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-mint">
+                <span>AFTER — PROTECTED BY AGENTGATE</span>
+                <span>403 · 429 · Cache</span>
+              </div>
+              <pre className="terminal-box rounded-2xl p-4 text-xs font-mono text-emerald-300 overflow-x-auto max-w-full">
+{`const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: "https://your-domain/api/v1",
+  defaultHeaders: { "x-agentgate-id": "ag_live_..." },
+});`}
+              </pre>
+            </div>
+          </div>
         </section>
 
-        {/* Extended Demo Video */}
-        <section className="glass-card-strong rounded-3xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-orange-100 bg-[#FFF8F2] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 min-w-0">
-              <PlayCircle className="w-5 h-5 text-[#FF5500] shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                Official Demo: Connecting MCP + Without vs. With AgentWall
+        {/* Feature Bento Grid */}
+        <section className="mx-auto max-w-6xl py-10 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-brand">
+                Runtime Defense Stack
               </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-ink mt-1">
+                Every shield you need, built in
+              </h2>
             </div>
-            <Link
-              href="/guide"
-              className="inline-flex items-center gap-1 text-xs font-mono font-bold text-[#C2410C] hover:underline shrink-0 whitespace-nowrap"
-            >
-              Full Manual
-              <ArrowRight className="w-3.5 h-3.5" />
+            <Link href="/docs" className="text-sm font-bold text-brand hover:underline inline-flex items-center gap-1">
+              Read 1-Line Integration Docs <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          <div className="bg-[#141417]">
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {bento.map((f) => (
+              <div key={f.title} className="glass-card rounded-2xl p-5 space-y-3 hover:border-brand/50 transition">
+                <div className="flex items-center justify-between">
+                  <div className="h-10 w-10 rounded-xl bg-brand/12 border border-brand/35 flex items-center justify-center">
+                    <f.icon className="w-5 h-5 text-brand" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-mint bg-mint/12 border border-mint/30 px-2 py-0.5 rounded-full">
+                    {f.tag}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-ink">{f.title}</h3>
+                <p className="text-xs text-ink-muted leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* High-Contrast Floating White Manifesto Card */}
+        <section className="mx-auto max-w-6xl py-8">
+          <div className="floating-white-card rounded-3xl p-6 sm:p-10 grid lg:grid-cols-5 gap-6 items-center">
+            <div className="lg:col-span-3 space-y-3">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5A1F]/12 text-[#D35400] px-3 py-1 text-[11px] font-mono font-black uppercase">
+                <BadgeCheck className="w-3.5 h-3.5" /> Free Forever — $0 Catch
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0B0D12]">
+                Why charge $50k/yr for an enterprise AI firewall?
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                AgentGate runs on Vercel Free + Supabase Free with pass-through BYOK headers. Your LLM key passes straight through in RAM and is never written to our database, logs, or cookies.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-[#0B0D12]">
+                {["Zero LLM Markup", "Zero Key Storage", "Row-Level Security", "100% ToS-Safe"].map((item) => (
+                  <span key={item} className="inline-flex items-center gap-1 bg-slate-100 rounded-full px-3 py-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="lg:col-span-2 grid grid-cols-2 gap-3">
+              {routeLinks.map((r) => (
+                <Link
+                  key={r.href}
+                  href={r.href}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 hover:border-[#FF5A1F] p-3.5 transition space-y-1"
+                >
+                  <r.icon className="w-4 h-4 text-[#FF5A1F]" />
+                  <div className="text-xs font-black text-[#0B0D12]">{r.label}</div>
+                  <div className="text-[11px] text-slate-500">{r.desc}</div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive Calculator + Demo Video */}
+        <section className="mx-auto max-w-6xl py-8 grid lg:grid-cols-2 gap-6 items-start">
+          <SavingsCalculator />
+          <div className="glass-card rounded-3xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-brand uppercase">
+                <Play className="w-3.5 h-3.5" /> 49s Live Demo Video
+              </div>
+              <a href="/agentwall-chrome-extension.zip" download className="text-xs font-bold text-mint hover:underline">
+                Download MV3 Extension (.zip)
+              </a>
+            </div>
             <video
               controls
-              playsInline
               preload="metadata"
-              className="w-full max-h-[560px] block"
-              src="/agentwall-demo.webm"
+              playsInline
+              className="w-full rounded-2xl border border-line bg-black aspect-video"
             >
-              Your browser does not support embedded WebM video.{" "}
-              <a href="/agentwall-demo.webm" download className="underline text-orange-400">
-                Download demo video
-              </a>
-              .
+              <source src="/agentwall-demo.webm" type="video/webm" />
             </video>
-          </div>
-        </section>
-
-        {/* Zero-Signup Live Sandbox */}
-        <LiveMiniSandbox />
-
-        {/* Without vs With Snapshot */}
-        <section className="grid md:grid-cols-2 gap-4">
-          <div className="rounded-3xl border-2 border-red-200 bg-red-50/70 p-6 space-y-3 min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600 text-white px-3 py-1 text-[10px] font-mono font-bold uppercase">
-              <XCircle className="w-3.5 h-3.5" />
-              Without AgentWall Connector
-            </span>
-            <h2 className="text-xl font-extrabold text-slate-950">Blind Execution &amp; Surprise Bills</h2>
-            <ul className="space-y-2 text-sm text-red-950">
-              {[
-                "Retry loops burn ₹4,000+ overnight while you sleep",
-                "Agents run drop_table, delete_, or refund_ without asking",
-                "Hardcoded API keys & NEXT_PUBLIC_ secrets slip into GitHub",
-                "Emails, phones & tokens pasted straight into web LLMs",
-              ].map((txt) => (
-                <li key={txt} className="flex items-start gap-2">
-                  <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <span>{txt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-3xl border-2 border-[#FF8A00] bg-gradient-to-br from-[#FFF7F0] to-white p-6 space-y-3 min-w-0 shadow-[0_14px_40px_-20px_rgba(255,85,0,0.3)]">
-            <span className="inline-flex items-center gap-1.5 rounded-full brand-grad text-white px-3 py-1 text-[10px] font-mono font-bold uppercase">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              With AgentWall Connector
-            </span>
-            <h2 className="text-xl font-extrabold text-slate-950">Hard Caps, Instant Approvals &amp; Zero Leaks</h2>
-            <ul className="space-y-2 text-sm text-slate-800">
-              {[
-                "Atomic RPM loop guard + hourly/daily USD caps return HTTP 429",
-                "Risky tools wait inside Pending Approvals (Approve / Reject)",
-                "CodeWall + EnvGuard catch secrets & SQLi before commit (Grade A–F)",
-                "1-tap red Master Kill Switch freezes every agent with HTTP 403",
-              ].map((txt) => (
-                <li key={txt} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>{txt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* Core Suites Grid */}
-        <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            {
-              icon: Plug,
-              title: "Connectors Hub",
-              desc: "Download-ready configs for Antigravity, Claude Code, OpenCode, Cursor, Claude Desktop & Gemini + live MCP ping test.",
-            },
-            {
-              icon: Sparkles,
-              title: "Context Pilot ($0)",
-              desc: "12+ one-tap Prompt Studio templates, voice input, Context Vault, PII scrubbing & Reply-to-Memory loop.",
-            },
-            {
-              icon: FileCode2,
-              title: "CodeWall Reviewer",
-              desc: "CodeRabbit-style static scan for 15+ vulnerabilities, secret redaction, Markdown PR reports & AI Fix Prompts.",
-            },
-            {
-              icon: KeyRound,
-              title: "EnvGuard Scanner",
-              desc: "Catches exposed keys, NEXT_PUBLIC_ secret leaks & weak DB passwords and exports a clean .env.example.",
-            },
-            {
-              icon: OctagonAlert,
-              title: "Master Kill Switch",
-              desc: "One-tap crimson switch halts OpenAI, Anthropic, Gemini, MCP & REST Guard instantly with HTTP 403.",
-            },
-            {
-              icon: Zap,
-              title: "Loop & Rate Guard",
-              desc: "Atomic Postgres per-minute buckets stop runaway retry storms across regions with HTTP 429.",
-            },
-            {
-              icon: Cpu,
-              title: "Safe Extension MV3",
-              desc: "Floating orange AgentWall pill on ChatGPT, Claude, Gemini & Perplexity. Human-in-loop only, zero bans.",
-            },
-            {
-              icon: Lock,
-              title: "Strict Supabase RLS",
-              desc: "14 isolated Postgres tables, zero stored LLM API keys, HMAC-SHA256 webhooks & immutable audit log.",
-            },
-          ].map((feat) => (
-            <div key={feat.title} className="glass-card rounded-2xl p-5 space-y-2.5 min-w-0 hover:border-[#FFBA8C] transition">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF2E8] border border-[#FFD4B8]">
-                <feat.icon className="w-5 h-5 text-[#FF5500]" aria-hidden="true" />
-              </div>
-              <h2 className="text-base font-extrabold text-slate-950">{feat.title}</h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{feat.desc}</p>
-            </div>
-          ))}
-        </section>
-
-        <SavingsCalculator />
-
-        {/* Orange Gradient Final CTA Banner */}
-        <section className="rounded-3xl brand-grad p-6 sm:p-10 text-white shadow-[0_24px_60px_-20px_rgba(255,85,0,0.45)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] font-mono font-bold uppercase">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              100% Free-Tier Stack · Zero Capital Required
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-              Deploy your own AgentWall in 60 seconds on Vercel Free.
-            </h2>
-            <p className="text-sm text-orange-50">
-              Built on Next.js 16 + Supabase Free (14 RLS tables). No credit card required for Context Pilot, CodeWall, EnvGuard, or Chrome Extension.
+            <p className="text-xs text-ink-muted">
+              Watch AgentWall / AgentGate connect to Antigravity MCP, Claude Code, OpenCode, and zero-API-key web AI workflows.
             </p>
-          </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Link
-              href="/login?mode=signup"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-[#C2410C] hover:bg-orange-50 px-5 py-3 text-sm font-black transition whitespace-nowrap"
-            >
-              Launch Dashboard
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <a
-              href="https://vercel.com/new/import?s=https://github.com/ksraj20009/Agent"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white/70 bg-white/10 hover:bg-white/20 px-5 py-3 text-sm font-bold text-white transition whitespace-nowrap"
-            >
-              Import on Vercel Free
-            </a>
           </div>
         </section>
       </main>

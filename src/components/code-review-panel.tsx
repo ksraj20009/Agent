@@ -30,10 +30,10 @@ export interface SavedCodeReview {
 }
 
 const SEV_CLS: Record<ReviewSeverity, string> = {
-  CRITICAL: "bg-red-100 border-red-300 text-red-700",
-  HIGH: "bg-orange-100 border-orange-300 text-[#C2410C]",
-  MEDIUM: "bg-amber-100 border-amber-300 text-amber-800",
-  LOW: "bg-slate-100 border-slate-300 text-slate-700",
+  CRITICAL: "bg-crimson/20 border-crimson/50 text-crimson",
+  HIGH: "bg-orange-100 border-brand/45 text-brand",
+  MEDIUM: "bg-amber-100 border-amber/45 text-amber",
+  LOW: "bg-subtle border-line text-ink-muted",
 };
 
 export function CodeReviewPanel({
@@ -117,12 +117,12 @@ export function CodeReviewPanel({
 
   return (
     <div className="space-y-4">
-      <div className="inline-flex rounded-xl bg-[#FFF2E8] p-1 border border-orange-200">
+      <div className="inline-flex rounded-xl bg-brand/12 p-1 border border-brand/30">
         <button
           type="button"
           onClick={() => setSubMode("code")}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
-            subMode === "code" ? "btn-orange" : "text-slate-700 hover:text-[#C2410C]"
+            subMode === "code" ? "btn-orange" : "text-ink-muted hover:text-brand"
           }`}
         >
           <FileCode2 className="w-3.5 h-3.5" />
@@ -132,7 +132,7 @@ export function CodeReviewPanel({
           type="button"
           onClick={() => setSubMode("env")}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
-            subMode === "env" ? "btn-orange" : "text-slate-700 hover:text-[#C2410C]"
+            subMode === "env" ? "btn-orange" : "text-ink-muted hover:text-brand"
           }`}
         >
           <KeyRound className="w-3.5 h-3.5" />
@@ -144,12 +144,12 @@ export function CodeReviewPanel({
         <section className="glass-card-strong rounded-3xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-extrabold text-slate-950 flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-[#FF5500]" />
+              <h2 className="text-lg font-extrabold text-ink flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-brand" />
                 EnvGuard — Zero-Upload .env Leak Scanner
               </h2>
-              <p className="text-xs text-slate-600">
-                Flags live API keys, dangerous <code className="font-mono text-[#C2410C]">NEXT_PUBLIC_</code> secrets, and weak passwords — 100% locally in your browser.
+              <p className="text-xs text-ink-muted">
+                Flags live API keys, dangerous <code className="font-mono text-brand">NEXT_PUBLIC_</code> secrets, and weak passwords — 100% locally in your browser.
               </p>
             </div>
             <span
@@ -173,28 +173,28 @@ export function CodeReviewPanel({
           />
 
           <div className="space-y-2">
-            <div className="text-xs font-bold text-slate-900">{envResult.summary}</div>
+            <div className="text-xs font-bold text-ink">{envResult.summary}</div>
             {envResult.findings.map((f, i) => (
               <div
                 key={`${f.key}-${i}`}
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs space-y-1"
+                className="rounded-xl border border-crimson/35 bg-crimson/12 p-3 text-xs space-y-1"
               >
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="rounded-md bg-red-600 text-white px-2 py-0.5 text-[10px] font-mono font-bold">
                     {f.severity}
                   </span>
                   <code className="font-mono font-bold text-red-950">{f.key}</code>
-                  <span className="text-[11px] font-mono text-slate-500">Line {f.line}</span>
+                  <span className="text-[11px] font-mono text-ink-subtle">Line {f.line}</span>
                 </div>
                 <p className="text-red-900">{f.issue}</p>
-                <p className="text-emerald-800 font-semibold">Fix: {f.fix}</p>
+                <p className="text-mint font-semibold">Fix: {f.fix}</p>
               </div>
             ))}
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-mono font-bold uppercase text-emerald-700">
+              <span className="text-xs font-mono font-bold uppercase text-mint">
                 Safe .env.example Output
               </span>
               <button
@@ -216,15 +216,15 @@ export function CodeReviewPanel({
           <form onSubmit={runReview} className="glass-card rounded-3xl p-5 space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-extrabold text-slate-950 flex items-center gap-2">
-                  <FileCode2 className="w-5 h-5 text-[#FF5500]" aria-hidden="true" />
+                <h2 className="text-lg font-extrabold text-ink flex items-center gap-2">
+                  <FileCode2 className="w-5 h-5 text-brand" aria-hidden="true" />
                   CodeWall Reviewer (CodeRabbit-Style · $0 API Keys)
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-ink-muted">
                   Detects hardcoded secrets, SQLi, XSS, command injection, SSRF, missing Supabase RLS, empty catches &amp; weak crypto.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-[#FFF2E8] hover:bg-orange-100 px-3 py-2 text-xs font-bold text-[#C2410C] cursor-pointer self-start shrink-0">
+              <label className="inline-flex items-center gap-1.5 rounded-xl border border-brand/45 bg-brand/12 hover:bg-orange-100 px-3 py-2 text-xs font-bold text-brand cursor-pointer self-start shrink-0">
                 <Upload className="w-3.5 h-3.5" />
                 Upload File
                 <input type="file" onChange={handleFileUpload} className="hidden" />
@@ -237,12 +237,12 @@ export function CodeReviewPanel({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="PR or filename"
-                className="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#FF5500] focus:outline-none"
+                className="sm:col-span-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-[#FF5500] focus:outline-none"
               />
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#FF5500] focus:outline-none"
+                className="rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-[#FF5500] focus:outline-none"
               >
                 <option value="typescript">TypeScript / JS / React</option>
                 <option value="python">Python</option>
@@ -278,18 +278,18 @@ export function CodeReviewPanel({
                   <div
                     className={`h-14 w-14 rounded-2xl border-2 flex flex-col items-center justify-center font-mono font-black shrink-0 ${
                       activeReview.grade === "A" || activeReview.grade === "B"
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                        ? "border-mint/45 bg-mint/12 text-mint"
                         : activeReview.grade === "C"
-                        ? "border-amber-300 bg-amber-50 text-amber-800"
-                        : "border-red-300 bg-red-50 text-red-700"
+                        ? "border-amber/45 bg-amber/12 text-amber"
+                        : "border-crimson/50 bg-crimson/12 text-crimson"
                     }`}
                   >
                     <span className="text-xl leading-none">{activeReview.grade}</span>
                     <span className="text-[10px]">{activeReview.score}/100</span>
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-base font-extrabold text-slate-950 truncate">{activeReview.title}</h3>
-                    <p className="text-xs text-slate-600">{activeReview.summary}</p>
+                    <h3 className="text-base font-extrabold text-ink truncate">{activeReview.title}</h3>
+                    <p className="text-xs text-ink-muted">{activeReview.summary}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
@@ -305,7 +305,7 @@ export function CodeReviewPanel({
                     <button
                       type="button"
                       onClick={() => copy(markdownReport, "md")}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-ink cursor-pointer"
                     >
                       {copiedKey === "md" ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                       PR Markdown
@@ -315,29 +315,29 @@ export function CodeReviewPanel({
               </div>
 
               {activeReview.findings.length === 0 ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 font-semibold flex items-center gap-2">
+                <div className="rounded-xl border border-mint/30 bg-mint/12 p-4 text-sm text-mint font-semibold flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5" />
                   Zero static security, privacy, or reliability issues found.
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   {activeReview.findings.map((f) => (
-                    <div key={f.id} className="rounded-2xl border border-orange-100 bg-[#FFF8F2] p-3.5 space-y-1.5">
+                    <div key={f.id} className="rounded-2xl border border-line bg-subtle p-3.5 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`rounded-full border px-2 py-0.5 text-[10px] font-mono font-bold ${SEV_CLS[f.severity]}`}>
                           {f.severity}
                         </span>
-                        <span className="text-[11px] font-mono text-slate-500">Line {f.line} · {f.category}</span>
-                        <span className="text-xs font-extrabold text-slate-950 flex items-center gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5 text-[#FF5500]" />
+                        <span className="text-[11px] font-mono text-ink-subtle">Line {f.line} · {f.category}</span>
+                        <span className="text-xs font-extrabold text-ink flex items-center gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5 text-brand" />
                           {f.title}
                         </span>
                       </div>
                       <pre className="terminal-box rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-red-300 overflow-x-auto">
                         <code>{f.excerpt}</code>
                       </pre>
-                      <p className="text-xs text-slate-700">{f.explanation}</p>
-                      <p className="text-xs text-emerald-700 font-semibold">Fix: {f.fix}</p>
+                      <p className="text-xs text-ink-muted">{f.explanation}</p>
+                      <p className="text-xs text-mint font-semibold">Fix: {f.fix}</p>
                     </div>
                   ))}
                 </div>
@@ -347,17 +347,17 @@ export function CodeReviewPanel({
 
           {reviews.length > 0 && (
             <div className="glass-card rounded-2xl p-4 space-y-2">
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Recent Reviews</h3>
-              <div className="divide-y divide-orange-100">
+              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-ink-subtle">Recent Reviews</h3>
+              <div className="divide-y divide-line">
                 {reviews.slice(0, 8).map((r) => (
                   <div key={r.id} className="flex items-center justify-between gap-2 py-2 text-xs">
                     <button
                       type="button"
                       onClick={() => setActiveReview(r)}
-                      className="text-left flex items-center gap-2 min-w-0 hover:text-[#C2410C] cursor-pointer"
+                      className="text-left flex items-center gap-2 min-w-0 hover:text-brand cursor-pointer"
                     >
-                      <span className="font-mono font-black text-slate-900">{r.grade} ({r.score})</span>
-                      <span className="truncate text-slate-600">{r.title}</span>
+                      <span className="font-mono font-black text-ink">{r.grade} ({r.score})</span>
+                      <span className="truncate text-ink-muted">{r.title}</span>
                     </button>
                     <button
                       type="button"

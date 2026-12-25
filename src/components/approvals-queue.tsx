@@ -58,15 +58,15 @@ export function ApprovalsQueue({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-ink flex items-center gap-2">
             High-Risk Tool Approval Queue
             {pendingCount > 0 && (
-              <span className="inline-flex items-center rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-xs font-mono font-bold text-amber">
+              <span className="inline-flex items-center rounded-full bg-amber-100 border border-amber/45 px-2.5 py-0.5 text-xs font-mono font-bold text-amber">
                 {pendingCount} held
               </span>
             )}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm text-ink-muted">
             Blocked calls matching rules like <code className="font-mono text-amber">delete_</code>,{" "}
             <code className="font-mono text-amber">refund_</code>,{" "}
             <code className="font-mono text-amber">transfer_</code>, or{" "}
@@ -74,14 +74,14 @@ export function ApprovalsQueue({
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-[#FFF8F2] p-1 border border-orange-100 self-start">
+        <div className="inline-flex rounded-xl bg-subtle p-1 border border-line self-start">
           {(["PENDING", "ALL"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
               onClick={() => setFilter(mode)}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                filter === mode ? "bg-violet text-white" : "text-slate-600 hover:text-white"
+                filter === mode ? "bg-violet text-white" : "text-ink-muted hover:text-white"
               }`}
             >
               {mode === "PENDING" ? `Pending (${pendingCount})` : `History (${approvals.length})`}
@@ -91,7 +91,7 @@ export function ApprovalsQueue({
       </div>
 
       {errorMsg && (
-        <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border border-crimson/50 bg-crimson/12 p-3 text-sm text-crimson">
           {errorMsg}
         </div>
       )}
@@ -99,10 +99,10 @@ export function ApprovalsQueue({
       {visible.length === 0 ? (
         <div className="glass-card rounded-2xl p-8 text-center space-y-2">
           <ShieldAlert className="w-8 h-8 text-mint mx-auto opacity-80" aria-hidden="true" />
-          <p className="text-sm font-semibold text-slate-900">
+          <p className="text-sm font-semibold text-ink">
             {filter === "PENDING" ? "Zero held actions right now" : "No approval events yet"}
           </p>
-          <p className="text-xs text-slate-600 max-w-md mx-auto">
+          <p className="text-xs text-ink-muted max-w-md mx-auto">
             Try the “Simulate Unauthorized Refund Tool Call” button in the Test Firewall tab to watch AgentGate intercept and queue a live call here.
           </p>
         </div>
@@ -125,9 +125,9 @@ export function ApprovalsQueue({
                 key={item.id}
                 className={`rounded-2xl p-4 sm:p-5 space-y-3 border ${
                   item.status === "PENDING"
-                    ? "bg-amber/[0.06] border-amber-300"
+                    ? "bg-amber/[0.06] border-amber/45"
                     : item.status === "APPROVED"
-                    ? "glass-card border-emerald-200"
+                    ? "glass-card border-mint/30"
                     : "glass-card border-crimson/30"
                 }`}
               >
@@ -137,15 +137,15 @@ export function ApprovalsQueue({
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider border ${
                           item.status === "PENDING"
-                            ? "bg-amber-100 border-amber-300 text-amber"
+                            ? "bg-amber-100 border-amber/45 text-amber"
                             : item.status === "APPROVED"
-                            ? "bg-emerald-50 border-emerald-300 text-mint"
-                            : "bg-red-50 border-red-300 text-crimson"
+                            ? "bg-mint/12 border-mint/45 text-mint"
+                            : "bg-crimson/12 border-crimson/50 text-crimson"
                         }`}
                       >
                         {item.status === "PENDING" ? "HELD_FOR_APPROVAL" : item.status}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-600">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-ink-muted">
                         {item.direction === "incoming" ? (
                           <ArrowDownLeft className="w-3.5 h-3.5 text-amber" aria-hidden="true" />
                         ) : (
@@ -153,14 +153,14 @@ export function ApprovalsQueue({
                         )}
                         {item.direction}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-mono">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle font-mono">
                         <Clock className="w-3 h-3" aria-hidden="true" />
                         {formatRelative(item.created_at)}
                       </span>
                     </div>
 
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                      <h3 className="text-sm sm:text-base font-bold text-ink">
                         {item.agent_name}
                       </h3>
                       <code className="text-xs font-mono text-amber">
@@ -174,7 +174,7 @@ export function ApprovalsQueue({
                     </div>
 
                     {reason && (
-                      <p className="text-xs text-slate-600">{reason}</p>
+                      <p className="text-xs text-ink-muted">{reason}</p>
                     )}
                     {item.decision_note && (
                       <p className="text-xs text-mint font-mono">
@@ -189,7 +189,7 @@ export function ApprovalsQueue({
                         type="button"
                         disabled={isBusy}
                         onClick={() => decide(item.id, "REJECTED")}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 hover:bg-crimson/25 disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-[#ffbac6] transition cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-crimson/50 bg-crimson/12 hover:bg-crimson/25 disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-[#ffbac6] transition cursor-pointer"
                       >
                         {isBusy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -225,12 +225,12 @@ export function ApprovalsQueue({
                     }
                     placeholder="Optional audit note (e.g. Verified ticket #9921 with customer)"
                     aria-label="Optional decision note"
-                    className="w-full rounded-xl border border-orange-100 bg-[#FFF8F2] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-violet focus:outline-none focus:ring-2 focus:ring-orange-200"
+                    className="w-full rounded-xl border border-line bg-subtle px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-violet focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 )}
 
                 {(toolCalls.length > 0 || msgPreview) && (
-                  <pre className="rounded-xl border border-orange-100 terminal-box p-3 text-xs font-mono text-zinc-100 overflow-x-auto max-h-40">
+                  <pre className="rounded-xl border border-line terminal-box p-3 text-xs font-mono text-zinc-100 overflow-x-auto max-h-40">
                     <code>
                       {toolCalls.length > 0
                         ? `tool_calls:\n${toolCalls.map((t) => `  - ${t}`).join("\n")}${msgPreview ? `\n\nmessage: ${msgPreview}` : ""}`

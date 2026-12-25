@@ -54,7 +54,7 @@ export async function recordProxyEvent(params: {
   agentKey: string;
   model: string;
   protocol?: ProtocolId;
-  status: "ALLOWED" | "BLOCKED" | "HELD_FOR_APPROVAL" | "UPSTREAM_ERROR";
+  status: "ALLOWED" | "BLOCKED" | "HELD_FOR_APPROVAL" | "UPSTREAM_ERROR" | "CACHED";
   ruleCode?: string | null;
   httpStatus: number;
   promptTokens?: number;
@@ -93,4 +93,56 @@ export async function recordProxyEvent(params: {
   }
 
   return (data ?? {}) as ProxyRecordResult;
+}
+
+export async function getCachedResponse(params: {
+  agentKey: string;
+  cacheKey: string;
+}): Promise<{
+  hit: boolean;
+  response_json?: Record<string, unknown>;
+  model?: string;
+  saved_usd?: number;
+  total_saved_usd?: number;
+}> {
+  try {
+    const client = createProxyClient();
+    const { data, error } = await client.rpc("proxy_cache_get", {
+      p_agent_key: params.agentKey,
+      p_cache_key: params.cacheKey,
+    });
+    if (error || !data || !data.hit) return { hit: false };
+    return data as {
+      hit: boolean;
+      response_json?: Record<string, unknown>;
+      model?: string;
+      saved_usd?: number;
+      total_saved_usd?: number;
+    };
+  } catch {
+    return { hit: false };
+  }
+}
+
+export async function setCachedResponse(params: {
+  agentKey: string;
+  cacheKey: string;
+  model: string;
+  responseJson: Record<string, unknown>;
+  estimatedCostUsd: number;
+  ttlSeconds: number;
+}): Promise<void> {
+  try {
+    const client = createProxyClient();
+    await client.rpc("proxy_cache_set", {
+      p_agent_key: params.agentKey,
+      p_cache_key: params.cacheKey,
+      p_model: params.model,
+      p_response: params.responseJson,
+      p_saved_usd: params.estimatedCostUsd,
+      p_ttl_seconds: params.ttlSeconds,
+    });
+  } catch {
+    // Non-blocking cache write failure
+  }
 }
