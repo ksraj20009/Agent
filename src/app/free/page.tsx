@@ -21,14 +21,14 @@ export default function FreePage() {
             $0 Catch. <span className="text-brand">BYOK Pass-Through.</span>
           </h1>
           <p className="text-base text-ink-muted leading-relaxed">
-            Enterprise AI firewall vendors charge thousands per month because they sit on heavy GPU clusters. AgentGate uses deterministic, zero-latency regex shields, SHA-256 exact caching, and Supabase Postgres RLS — so running your firewall costs literally $0/month.
+            Enterprise AI firewall vendors charge thousands per month because they run heavy GPU clusters. AgentGate uses deterministic, zero-latency rule engines, SHA-256 response caching, and strict tenant isolation — keeping the platform fast and free forever.
           </p>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-4">
           {[
-            { icon: Server, title: "Vercel Free ($0)", desc: "Serverless Node.js routes handle proxy pass-through, SSE streaming, and public trust pages at zero cost." },
-            { icon: ShieldCheck, title: "Supabase Free ($0)", desc: "16 RLS-isolated Postgres tables store agent configs, budget counters, cache entries, custom rules, and telemetry." },
+            { icon: Server, title: "Lightweight Edge Proxy ($0)", desc: "Low-overhead routing handles streaming SSE pass-through, fallback failover, and public trust pages at near-zero cost." },
+            { icon: ShieldCheck, title: "Isolated Tenant Vault ($0)", desc: "Every user workspace is strictly isolated with access policies for agent configs, budget counters, cache entries, and logs." },
             { icon: Lock, title: "Zero Keys Stored", desc: "Your Authorization header passes straight through in RAM to your LLM provider. Never logged, never persisted." },
           ].map((c) => (
             <div key={c.title} className="glass-card rounded-2xl p-5 space-y-2.5">

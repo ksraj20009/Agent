@@ -397,6 +397,11 @@ export function DashboardClient({
   }
 
   async function handleSignOut() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");

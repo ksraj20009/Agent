@@ -2,11 +2,15 @@
   "name": "agentgate",
   "version": "0.1.0",
   "private": true,
+  "bin": {
+    "agentgate": "./cli/agentgate.mjs"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
-    "lint": "eslint"
+    "lint": "eslint",
+    "cli": "node cli/agentgate.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

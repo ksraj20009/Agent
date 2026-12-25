@@ -31,12 +31,19 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  const protectedPrefixes = ["/dashboard", "/agents", "/approvals", "/ledger"];
+  const isProtected = protectedPrefixes.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
 
-  if (!user && pathname.startsWith("/dashboard")) {
+  if (!user && isProtected) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectRes = NextResponse.redirect(loginUrl);
+    redirectRes.headers.set("X-Protected-By", "AgentGate-Firewall");
+    redirectRes.headers.set("X-AgentGate-Auth-Firewall", "REDIRECT_UNAUTH");
+    return redirectRes;
   }
 
   if (user && pathname === "/login") {
@@ -46,6 +53,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(dashUrl);
   }
 
+  supabaseResponse.headers.set("X-Protected-By", "AgentGate-Firewall");
+  supabaseResponse.headers.set("X-AgentGate-Auth-Firewall", "ACTIVE");
   return supabaseResponse;
 }
 

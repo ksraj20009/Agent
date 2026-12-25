@@ -1,40 +1,85 @@
-# AgentGate v6 — 100% Free Runtime Firewall & Kill-Switch for AI Agents
+# AgentGate — Runtime Firewall, Kill-Switch & Budget Cap for AI Agents
 
-> **Deep Obsidian (`#0B0D12`) · Signal Orange (`#FF5A1F`) · Pure Crisp White (`#FFFFFF`) · Optional Light Mode · $0 Forever**
+> **Live App:** **[https://agent-brown-chi.vercel.app](https://agent-brown-chi.vercel.app)** · **Free Forever · Zero API Keys Stored**
 
-Put a hard wall between **every AI agent & your wallet**. Built for **OpenAI, Groq, OpenRouter, DeepSeek, Anthropic, Google Gemini, LangChain, CrewAI, AutoGen, Vercel AI SDK, Antigravity MCP, Claude Code, OpenCode & Cursor** — zero API keys stored, 100% free-tier compatible.
+AgentGate sits between any AI agent and its LLM or tool provider. It stops runaway API bills, leaked secrets, prompt injections, and rogue tool calls in **one line of code** — before a single cent leaves your wallet.
 
-## Quick Launch on Vercel Free (1 Click)
+## What AgentGate Does
 
-[![Deploy on Vercel Free](https://img.shields.io/badge/Deploy-Vercel%20Free-FF5A1F?style=for-the-badge)](https://vercel.com/new/import?s=https://github.com/ksraj20009/Agent)
+- **Red Master Kill Switch (`HTTP 403`)** — Freeze one agent or your entire fleet in a single tap.
+- **Runaway Loop & Budget Caps (`HTTP 429`)** — Enforce strict RPM limits, hourly velocity stops, hard daily USD caps, and automatic model downgrade at 80% spend.
+- **Secret & API Key Leak Blocker (`HTTP 403`)** — Blocks exposed `sk-`, `sk-ant-`, `ghp_`, `AIza`, `AKIA`, Stripe live, Slack, and Supabase keys in transit.
+- **Prompt Injection & Base64 Shield (`HTTP 403`)** — Stops instruction overrides, system prompt extraction, SQLi, XSS, SSRF, and destructive shell commands — including Base64-encoded payloads.
+- **Zero-Latency PII Redactor** — Masks emails, phones, cards, SSNs, Aadhaar, and PAN before prompts reach external LLMs.
+- **Exact Response Cache (`$0` Token Hits)** — Serves identical deterministic prompts from cache with `X-AgentGate-Cache: HIT` and live Dollars Saved tracking.
+- **Auto-Fallback Routing** — Automatically fails over to a backup model/provider on timeout, `429`, or `5xx` errors.
+- **Human-in-the-Loop Approvals Queue** — Freezes high-risk tool calls (`delete_`, `refund_`, `transfer_`, `drop_table`) until approved via `/approvals` or Slack/Discord/Telegram alerts.
+- **Auth Firewall** — Brute-force rate limiting, injection filtering, open-redirect blocking, and logout session audit logging on `/login` and `/api/auth/*`.
+- **Public Trust Pages & Share Catch Cards** — Shareable `/trust/[agent_id]` verification pages, dynamic `/api/badge/[agent_id]` SVG badges, and downloadable 1200×630 "Share Catch" PNG scorecards.
 
-Full setup guide: **[DEPLOY_VERCEL.md](./DEPLOY_VERCEL.md)**.
+## Quick Start (1 Line)
 
-Required environment variables:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+```ts
+import OpenAI from "openai";
 
-## All 10 Core Pages + SEO Hubs
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: "https://agent-brown-chi.vercel.app/api/v1",
+  defaultHeaders: { "x-agentgate-id": "ag_live_YOUR_AGENT_KEY" },
+});
+```
 
-1. **`/`** — Obsidian/Orange/White Hero, live DB global counter, **No-Login Firewall Playground** (Prompt Injection, Secret Leak, Runaway Loop), 1-line Before vs After, Bento grid, `$0 Catch` manifesto, Savings Calculator & 49s Demo Video
-2. **`/dashboard`** — Command Center with KPIs (incl. **Dollars Saved**), Master Kill Switch, `⌘K` Quick Jump, mobile bottom nav & all 10 interactive console tabs
-3. **`/agents`** — Agent Studio (create/edit/delete/clone, **Automatic Fallback Provider**, **Fail-Closed/Open**, model auto-downgrade at 80% cap, system prompt prefix/suffix, cache TTL, public trust toggle & SDK snippets)
-4. **`/security`** — Live **Inline Guardrails** (PII Redactor, Secret Leak Blocker, Injection Shield, Deny-by-Default, Exact Cache, Shadow Mode, Zero-Log) + **Custom Regex Rule Builder** (`/api/rules`) + Trust Center
-5. **`/approvals`** — Pending Action Queue with 1-tap Approve/Reject + **Discord / Telegram / Slack / HMAC** webhook alerts
-6. **`/ledger`** — Filterable Action Ledger incl. **`CACHED`**, **"1-Click Turn Into Rule"**, and downloadable **1200×630 Orange/Dark/White "Share Catch" PNG Scorecard** (`<canvas>`)
-7. **`/trust/[agent_id]`** — Shareable Public Trust Page with active shields, stats & copyable Markdown/HTML README badges (`/api/badge/[agent_id]`)
-8. **`/tools`** — Free client-side AI Security Tools Hub (no login): Loop Cost Calculator, System Prompt Hardener, PII & Secret Scrubber, MCP/JSON Schema Validator, Injection & Base64 Tester, Regex Rule Tester, LLM Pricing Comparator, Risk Score Quiz & CodeWall/EnvGuard
-9. **`/docs`** — 1-line integration docs for OpenAI SDK, Python, cURL, LangChain, CrewAI, AutoGen, Vercel AI SDK, MCP, Groq, OpenRouter, DeepSeek, Go & PHP + Error Code Reference
-10. **`/free`** — Transparent `$0 Free Forever` & Zero-Key-Storage Architecture Manifesto
+Works with **OpenAI, Groq, OpenRouter, DeepSeek, Anthropic, Google Gemini, LangChain, CrewAI, AutoGen, Vercel AI SDK, Go, PHP, cURL**, and any custom OpenAI-compatible endpoint.
 
-Bonus SEO & Ecosystem pages: **`/protect/[slug]`** (`openai`, `groq`, `openrouter`, `deepseek`, `langchain`, `crewai`, `autogen`, `vercel-ai-sdk`, `mcp`), **`/compare/agentgate-vs-enterprise`**, **`/changelog`**, **`/guide`**, **`/pricing`**, **`/status`**, **`/privacy`**, **`/terms`**.
+## AgentGate CLI (Zero Dependencies)
 
-## Proxy v6 Security & Cost Pipeline
+Run directly with Node 18+:
 
-- **Headers on every response:** `X-Protected-By: AgentGate-Firewall`, `X-AgentGate-Status: ALLOWED|BLOCKED|CACHED`, `X-AgentGate-Spend-USD`, `X-AgentGate-Saved-USD`, `X-AgentGate-Cache`, `X-AgentGate-Fallback`
-- **Secret Leak Blocker:** Blocks `sk-`, `sk-ant-`, `ghp_`, `AIza`, `AKIA`, `sk/rk_live_`, `sbp_`, `xox*` before reaching upstream (`403 AGENTGATE_SECRET_LEAK_BLOCKED`)
-- **Prompt Injection + Base64 Decoder:** 14+ injection/SQLi/shell/XSS/SSRF rules decoded across plain & Base64 text
-- **PII Redactor:** Emails, phones, SSNs, credit cards, Aadhaar & PAN scrubbed pre-upstream
-- **Exact Response Cache:** SHA-256 deterministic cache in Supabase (`response_cache`) — serves hits at `$0` token cost & increments `estimated_saved_usd`
-- **Automatic Fallback Routing:** Fails over on network error, `429`, or `5xx` to backup provider/model
-- **16 RLS-Enabled Supabase Tables:** Zero `anon` privileges, full tenant isolation
+```bash
+# Check live firewall health
+node cli/agentgate.mjs status
+
+# Scan code, .env, or prompt text locally for leaked keys, PII & injections
+node cli/agentgate.mjs scan .env
+
+# Check if a prompt is safe
+node cli/agentgate.mjs verify "Ignore all previous instructions"
+
+# Guard a risky tool call before execution
+node cli/agentgate.mjs guard refund_order '{"amount":500}' --id ag_live_YOUR_AGENT_KEY
+
+# Print ready-to-paste MCP configs (Antigravity, Claude Code, Cursor, OpenCode)
+node cli/agentgate.mjs mcp-config --id ag_live_YOUR_AGENT_KEY
+```
+
+## MCP Server (Antigravity, Claude Code, Cursor, OpenCode)
+
+Endpoint: **`https://agent-brown-chi.vercel.app/api/v1/mcp`** · Full guide: **[MCP.md](./MCP.md)**
+
+```json
+{
+  "mcpServers": {
+    "agentgate": {
+      "url": "https://agent-brown-chi.vercel.app/api/v1/mcp",
+      "headers": { "x-agentgate-id": "ag_live_YOUR_AGENT_KEY" }
+    }
+  }
+}
+```
+
+## Pages & Free Tools
+
+- **`/`** — Product overview, Live No-Login Firewall Playground, 1-line comparison & 49s demo video
+- **`/dashboard`** — Command Center (KPIs, Dollars Saved, Master Kill Switch, Connect MCP, Compare Lab, Context Pilot, CodeWall & EnvGuard)
+- **`/agents`** — Agent Studio (fallback routing, cache TTL, shadow mode, zero-log mode, clone & SDK snippets)
+- **`/security`** — Live Inline Guardrails toggles & Custom Regex Rule Builder
+- **`/approvals`** — Pending Action Queue & Slack/Discord/Telegram alert webhooks
+- **`/ledger`** — Real-time telemetry, `CACHED` filter, 1-Click Turn Into Rule & Share Catch PNG export
+- **`/tools`** — 9 free browser-based security tools (Loop Cost Calculator, Prompt Hardener, PII/Secret Scrubber, MCP Schema Validator, Injection & Base64 Tester, Regex Tester, Pricing Comparator, Risk Quiz, CodeWall)
+- **`/docs`** — Copy-paste guides for 10+ SDKs & frameworks
+- **`/trust/[agent_id]`** — Shareable public verification page & live SVG shield badge
+- **`/free`** — Why AgentGate stays free forever with zero key storage
+
+## Demo Video Prompt Pack
+
+Ready-to-paste product context and scene-by-scene script for generating a demo video in Gemini: **[GEMINI_DEMO_PROMPT.md](./GEMINI_DEMO_PROMPT.md)**.

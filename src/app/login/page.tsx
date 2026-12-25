@@ -48,6 +48,17 @@ function LoginForm() {
     setLoading(true);
 
     try {
+      // Pre-flight Auth Firewall (brute-force rate limit + injection/XSS guard)
+      const guardRes = await fetch("/api/auth/guard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), action: mode, event: "preflight" }),
+      });
+      const guardJson = await guardRes.json().catch(() => ({}));
+      if (!guardRes.ok || guardJson.allowed === false) {
+        throw new Error(guardJson.message ?? "Blocked by AgentGate Auth Firewall.");
+      }
+
       const supabase = createClient();
 
       if (mode === "magic") {
@@ -57,7 +68,7 @@ function LoginForm() {
           options: { emailRedirectTo: redirectTo },
         });
         if (error) throw error;
-        setSuccessMsg("Magic sign-in link sent! Check your inbox and tap the link to enter AgentWall.");
+        setSuccessMsg("Magic sign-in link sent! Check your inbox and tap the link to enter AgentGate.");
       } else if (mode === "signup") {
         const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
         const { data, error } = await supabase.auth.signUp({
@@ -67,6 +78,11 @@ function LoginForm() {
         });
         if (error) throw error;
         if (data.session) {
+          void fetch("/api/auth/guard", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email.trim(), action: "signup", event: "login_success" }),
+          });
           router.push(safeNext);
           router.refresh();
         } else {
@@ -80,6 +96,11 @@ function LoginForm() {
           password,
         });
         if (error) throw error;
+        void fetch("/api/auth/guard", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), action: "signin", event: "login_success" }),
+        });
         router.push(safeNext);
         router.refresh();
       }
@@ -97,7 +118,7 @@ function LoginForm() {
           <Link href="/" className="inline-flex items-center gap-2.5">
             <AgentGateLogo size={32} />
             <span className="font-black tracking-tight text-ink text-lg">
-              Agent<span className="text-brand">Wall</span>
+              Agent<span className="text-brand">Gate</span>
             </span>
           </Link>
           <div className="flex items-center gap-2">
@@ -109,7 +130,7 @@ function LoginForm() {
             </Link>
             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-mint/30 bg-mint/12 px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-mint whitespace-nowrap">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-              ToS-Safe
+              Auth Firewall On
             </span>
           </div>
         </div>
@@ -123,13 +144,13 @@ function LoginForm() {
             </div>
             <h1 className="text-2xl font-black tracking-tight text-ink">
               {mode === "signup"
-                ? "Create your AgentWall"
+                ? "Create your AgentGate"
                 : mode === "magic"
                 ? "Sign in with Magic Link"
-                : "Sign in to AgentWall"}
+                : "Sign in to AgentGate"}
             </h1>
             <p className="text-sm text-ink-muted">
-              Free Supabase Auth · 14 RLS-protected tables · Zero LLM keys stored.
+              Protected by Auth Firewall · Brute-force guarded · Zero LLM keys stored.
             </p>
           </div>
 

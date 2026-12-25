@@ -200,10 +200,10 @@ export default function HomePage() {
                 Why charge $50k/yr for an enterprise AI firewall?
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                AgentGate runs on Vercel Free + Supabase Free with pass-through BYOK headers. Your LLM key passes straight through in RAM and is never written to our database, logs, or cookies.
+                AgentGate runs on lightweight, zero-latency edge rules and pass-through BYOK routing. Your LLM API key passes straight through in memory and is never stored, logged, or exposed.
               </p>
               <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-[#0B0D12]">
-                {["Zero LLM Markup", "Zero Key Storage", "Row-Level Security", "100% ToS-Safe"].map((item) => (
+                {["Zero LLM Markup", "Zero Key Storage", "Tenant-Isolated Data", "100% ToS-Safe"].map((item) => (
                   <span key={item} className="inline-flex items-center gap-1 bg-slate-100 rounded-full px-3 py-1">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {item}
                   </span>
