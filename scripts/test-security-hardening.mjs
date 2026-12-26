@@ -102,4 +102,15 @@ check("9. OpenGraph/site config & public_slug format regex sanity", () => {
   assert.equal(LEGACY_KEY_RE.test("a1b2c3d4e5f6a7b8c9d0e1f2"), false);
 });
 
+check("10. v7 Multi-Agent Workflows enforce DNS SSRF guard, BYOK host isolation & agent_key redaction", () => {
+  const runRoute = read("src/app/api/workflows/[id]/run/route.ts");
+  assert.match(runRoute, /assertSafeResolvedUrl\(endpointRes\.endpoint\)/);
+  assert.match(runRoute, /targets\.size > 1/);
+  const listRoute = read("src/app/api/workflows/route.ts");
+  assert.doesNotMatch(listRoute, /agent_key:\s*row\.agent_key/);
+  assert.doesNotMatch(listRoute, /agent_key:\s*ag\?\.agent_key/);
+  const detailRoute = read("src/app/api/workflows/[id]/route.ts");
+  assert.doesNotMatch(detailRoute, /agent_key:\s*ag\?\.agent_key/);
+});
+
 console.log(`\nAll ${passed} security hardening checks passed.`);

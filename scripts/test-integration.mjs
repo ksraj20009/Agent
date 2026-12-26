@@ -234,7 +234,7 @@ async function main() {
   // 1. Health
   const health = await fetch(`${BASE_URL}/api/health`);
   assert.equal(health.status, 200);
-  assert.equal(health.headers.get("x-protected-by"), "AgentGate-Firewall");
+  assert.equal(health.headers.get("x-protected-by"), "KillLatch-Firewall");
   logPass("1. /api/health returns 200 with AgentGate headers");
 
   // 2. RLS on ALL 10 tables

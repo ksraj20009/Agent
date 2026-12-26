@@ -14,23 +14,25 @@ import {
   ScrollText,
   ShieldCheck,
   ShieldAlert,
+  Workflow,
   Wrench,
   Clock3,
   HeartHandshake,
 } from "lucide-react";
-import { AgentGateLogo } from "@/components/logo";
+import { KillLatchLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
 const PRIMARY_NAV = [
   { href: "/dashboard", label: "Overview", shortLabel: "Overview", icon: LayoutDashboard },
+  { href: "/workflows", label: "Workflows", shortLabel: "Flows", icon: Workflow },
   { href: "/agents", label: "Agents", shortLabel: "Agents", icon: Bot },
-  { href: "/security", label: "Guardrails", shortLabel: "Shields", icon: ShieldCheck },
   { href: "/approvals", label: "Approvals", shortLabel: "Queue", icon: Clock3 },
   { href: "/ledger", label: "Ledger", shortLabel: "Ledger", icon: ScrollText },
 ];
 
 const SECONDARY_NAV = [
+  { href: "/security", label: "Guardrails", icon: ShieldCheck },
   { href: "/tools", label: "Tools Hub", icon: Wrench },
   { href: "/docs", label: "Docs", icon: BookOpen },
   { href: "/free", label: "Free Forever", icon: HeartHandshake },
@@ -82,7 +84,7 @@ export function AppShell({
       >
         <div className={`h-14 border-b border-line flex items-center ${collapsed ? "justify-center px-2" : "justify-between px-4"}`}>
           <Link href="/" className="flex items-center gap-2 min-w-0 rounded-lg" aria-label="KillLatch home">
-            <AgentGateLogo size={26} danger={masterKillActive} />
+            <KillLatchLogo size={26} danger={masterKillActive} />
             {!collapsed && (
               <span className="font-semibold text-[15px] tracking-tight text-ink truncate">
                 KillLatch
@@ -235,7 +237,7 @@ export function AppShell({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <Link href="/" className="lg:hidden inline-flex items-center shrink-0" aria-label="KillLatch home">
-              <AgentGateLogo size={26} danger={masterKillActive} />
+              <KillLatchLogo size={26} danger={masterKillActive} />
             </Link>
             <div className="min-w-0 flex items-baseline gap-2.5">
               {title ? (

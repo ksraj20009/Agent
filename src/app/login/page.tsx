@@ -1,109 +1,290 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Mail,
-  Lock,
-  Sparkles,
-  ArrowRight,
-  ShieldCheck,
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
+  KeyRound,
   Loader2,
+  Lock,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
-import { AgentGateLogo } from "@/components/logo";
+import { KillLatchLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
-type AuthMode = "signin" | "signup" | "magic";
+type AuthMode = "signin" | "signup" | "magic" | "reset";
+type OtpVerifyType = "email" | "signup";
+
+function sanitizeSafeNext(raw: string | null): string {
+  if (!raw || raw.length > 512) return "/dashboard";
+  if (/[\r\n\t\0]/.test(raw)) return "/dashboard";
+  if (!raw.startsWith("/") || /^\/[\\/]/.test(raw)) return "/dashboard";
+  return raw;
+}
+
+function friendlyAuthError(raw: string): {
+  text: string;
+  hint?: "unconfirmed" | "invalid_creds" | "rate_limit" | "provider";
+} {
+  const lower = raw.toLowerCase();
+  if (lower.includes("email not confirmed")) {
+    return {
+      text: "Your email address is not verified yet. Resend the verification email or enter your 6-digit code below.",
+      hint: "unconfirmed",
+    };
+  }
+  if (lower.includes("invalid login credentials")) {
+    return {
+      text: "Email or password did not match. If you joined via Magic Link or OTP, no password is set yet — use Set / Reset Password or Magic Link.",
+      hint: "invalid_creds",
+    };
+  }
+  if (
+    lower.includes("rate limit") ||
+    lower.includes("over_email_send_rate_limit") ||
+    lower.includes("too many requests")
+  ) {
+    return {
+      text: "Email rate limit reached. Try Google / GitHub OAuth, wait briefly, or configure free custom SMTP (Brevo / Resend) in Supabase Auth settings.",
+      hint: "rate_limit",
+    };
+  }
+  if (lower.includes("not authorized") || lower.includes("smtp")) {
+    return {
+      text: "The starter mailer only delivers reliably to project team emails. Configure free SMTP (Brevo / Resend) in Supabase Auth settings, or use Google / GitHub OAuth.",
+      hint: "rate_limit",
+    };
+  }
+  if (lower.includes("unsupported provider") || lower.includes("provider is not enabled")) {
+    return {
+      text: `${raw} — Enable this OAuth provider in Supabase Authentication → Providers, or sign in with Email / Magic Link / OTP below.`,
+      hint: "provider",
+    };
+  }
+  return { text: raw };
+}
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramMode = searchParams.get("mode");
   const initialMode: AuthMode =
-    paramMode === "signup" || paramMode === "magic" || paramMode === "signin"
+    paramMode === "signup" || paramMode === "magic" || paramMode === "reset" || paramMode === "signin"
       ? paramMode
       : "signin";
 
+  const callbackDetail = searchParams.get("detail");
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [showOtpBox, setShowOtpBox] = useState(false);
+  const [otpType, setOtpType] = useState<OtpVerifyType>("email");
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(
+  const [oauthLoading, setOauthLoading] = useState<"google" | "github" | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [errorState, setErrorState] = useState<{ text: string; hint?: string } | null>(
     searchParams.get("error") === "auth_callback_failed"
-      ? "Sign-in link expired or was already used. Request a fresh link below."
+      ? {
+          text: callbackDetail
+            ? `Verification link issue: ${callbackDetail}. Request a fresh link or enter the 6-digit code below.`
+            : "Sign-in link expired or was already used. Request a fresh link or use the 6-digit code below.",
+          hint: "unconfirmed",
+        }
       : null
   );
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const nextPath = searchParams.get("next") ?? "/dashboard";
-  const safeNext = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/dashboard";
+  const safeNext = sanitizeSafeNext(searchParams.get("next"));
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
+
+  async function preflight(
+    action: "signin" | "signup" | "magic" | "otp" | "reset" | "resend",
+    targetEmail: string
+  ) {
+    const guardRes = await fetch("/api/auth/guard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: targetEmail.trim(), action, event: "preflight" }),
+    });
+    const guardJson = await guardRes.json().catch(() => ({}));
+    if (!guardRes.ok || guardJson.allowed === false) {
+      throw new Error(guardJson.message ?? "Blocked by KillLatch Auth Firewall.");
+    }
+  }
+
+  function recordLoginSuccess(action: "signin" | "signup" | "magic" | "otp") {
+    void fetch("/api/auth/guard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.trim(), action, event: "login_success" }),
+    });
+  }
+
+  async function handleOAuth(provider: "google" | "github") {
+    setErrorState(null);
+    setSuccessMsg(null);
+    setOauthLoading(provider);
+    try {
+      const supabase = createClient();
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setErrorState(
+        friendlyAuthError(err instanceof Error ? err.message : `${provider} sign-in failed.`)
+      );
+      setOauthLoading(null);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setErrorMsg(null);
+    setErrorState(null);
     setSuccessMsg(null);
     setLoading(true);
 
     try {
-      const guardRes = await fetch("/api/auth/guard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), action: mode, event: "preflight" }),
-      });
-      const guardJson = await guardRes.json().catch(() => ({}));
-      if (!guardRes.ok || guardJson.allowed === false) {
-        throw new Error(guardJson.message ?? "Blocked by KillLatch Auth Firewall.");
-      }
-
+      const cleanEmail = email.trim();
+      await preflight(mode, cleanEmail);
       const supabase = createClient();
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
 
       if (mode === "magic") {
-        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
         const { error } = await supabase.auth.signInWithOtp({
-          email: email.trim(),
+          email: cleanEmail,
           options: { emailRedirectTo: redirectTo },
         });
         if (error) throw error;
-        setSuccessMsg("Magic link sent. Check your inbox to sign in.");
+        setOtpType("email");
+        setShowOtpBox(true);
+        setResendCooldown(60);
+        setSuccessMsg("Magic Link & 6-digit code sent. Check your inbox (and Spam/Promotions).");
+      } else if (mode === "reset") {
+        const resetRedirect = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/auth/reset-password")}`;
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: resetRedirect,
+        });
+        if (error) throw error;
+        setResendCooldown(60);
+        setSuccessMsg("Password recovery email sent. Open the link to set your new password.");
       } else if (mode === "signup") {
-        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: cleanEmail,
           password,
           options: { emailRedirectTo: redirectTo },
         });
         if (error) throw error;
         if (data.session) {
-          void fetch("/api/auth/guard", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email.trim(), action: "signup", event: "login_success" }),
-          });
+          recordLoginSuccess("signup");
           router.push(safeNext);
           router.refresh();
         } else {
-          setSuccessMsg("Account created. Check your email to confirm your address.");
+          setOtpType("signup");
+          setShowOtpBox(true);
+          setResendCooldown(60);
+          setSuccessMsg(
+            "Account created. Confirm via email link or enter the 6-digit verification code below."
+          );
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password,
         });
         if (error) throw error;
-        void fetch("/api/auth/guard", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim(), action: "signin", event: "login_success" }),
-        });
+        recordLoginSuccess("signin");
         router.push(safeNext);
         router.refresh();
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Authentication failed. Please try again.");
+      setErrorState(
+        friendlyAuthError(
+          err instanceof Error ? err.message : "Authentication failed. Please try again."
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorState(null);
+    setSuccessMsg(null);
+    setLoading(true);
+    try {
+      const cleanEmail = email.trim();
+      const token = otpCode.replace(/\s+/g, "");
+      if (!cleanEmail || token.length < 6) {
+        throw new Error("Enter your email and the 6-digit code from your inbox.");
+      }
+      await preflight("otp", cleanEmail);
+      const supabase = createClient();
+      const { error } = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token,
+        type: otpType,
+      });
+      if (error) throw error;
+      recordLoginSuccess("otp");
+      router.push(safeNext);
+      router.refresh();
+    } catch (err) {
+      setErrorState(
+        friendlyAuthError(
+          err instanceof Error ? err.message : "Invalid or expired verification code."
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!email.trim()) {
+      setErrorState({ text: "Enter your email address first, then click Resend." });
+      return;
+    }
+    setErrorState(null);
+    setSuccessMsg(null);
+    setLoading(true);
+    try {
+      await preflight("resend", email.trim());
+      const supabase = createClient();
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: redirectTo },
+      });
+      if (error) throw error;
+      setOtpType("signup");
+      setShowOtpBox(true);
+      setResendCooldown(60);
+      setSuccessMsg("Verification email resent. Check Inbox, Spam, and Promotions.");
+    } catch (err) {
+      setErrorState(
+        friendlyAuthError(
+          err instanceof Error ? err.message : "Could not resend verification email."
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -112,58 +293,85 @@ function LoginForm() {
   return (
     <div className="min-h-dvh flex flex-col bg-canvas text-ink">
       <header className="border-b border-line bg-canvas/85 backdrop-blur-md">
-        <div className="mx-auto max-w-5xl safe-x h-14 flex items-center justify-between gap-3">
-          <Link href="/" className="inline-flex items-center gap-2 rounded-lg">
-            <AgentGateLogo size={26} />
-            <span className="font-semibold tracking-tight text-ink text-[15px]">
-              KillLatch
-            </span>
+        <div className="mx-auto max-w-6xl safe-x h-14 flex items-center justify-between gap-3">
+          <Link href="/" className="inline-flex items-center gap-2" aria-label="KillLatch home">
+            <KillLatchLogo size={26} />
+            <span className="font-semibold tracking-tight text-ink text-[15px]">KillLatch</span>
           </Link>
           <div className="flex items-center gap-2">
-            <ThemeToggle compact />
-            <Link
-              href="/docs"
-              className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-ink-muted hover:text-ink transition"
-            >
-              Docs
-            </Link>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-ink-muted whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-mint" aria-hidden="true" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-subtle px-2.5 py-1 text-[11px] font-mono text-mint">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint" />
               Operational
             </span>
+            <ThemeToggle />
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink hover:border-line-strong transition"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </Link>
           </div>
         </div>
       </header>
 
-      <main className="relative flex-1 flex items-center justify-center safe-x py-12 safe-bottom overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hero-grid opacity-70" />
-        <div className="relative w-full max-w-sm rounded-2xl border border-line bg-surface p-6 sm:p-7 shadow-[var(--ag-elevated-shadow)] space-y-6">
-          <div className="text-center space-y-2">
+      <main className="relative flex-1 flex items-center justify-center safe-x py-12 overflow-hidden">
+        <div className="hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative w-full max-w-md glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="text-center space-y-2.5">
             <div className="inline-flex justify-center">
-              <AgentGateLogo size={38} />
+              <KillLatchLogo size={38} />
             </div>
-            <h1 className="text-xl font-semibold tracking-tight text-ink">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink">
               {mode === "signup"
-                ? "Create your account"
+                ? "Create your free account"
                 : mode === "magic"
-                ? "Sign in with a magic link"
+                ? "Sign in with Magic Link"
+                : mode === "reset"
+                ? "Set or reset password"
                 : "Sign in to KillLatch"}
             </h1>
-            <p className="text-xs text-ink-muted">
-              Protected by Auth Firewall · Zero LLM keys stored
+            <p className="text-sm text-ink-muted">
+              Protected by KillLatch Auth Firewall · Zero LLM keys stored.
             </p>
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Authentication method"
-            className="grid grid-cols-3 rounded-lg bg-subtle p-1 border border-line"
-          >
-            {[
-              { id: "signin" as const, label: "Sign in" },
-              { id: "signup" as const, label: "Sign up" },
-              { id: "magic" as const, label: "Magic link" },
-            ].map((tab) => (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleOAuth("google")}
+              disabled={loading || oauthLoading !== null}
+              className="min-h-10 inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface hover:border-line-strong px-3 text-xs font-medium text-ink transition disabled:opacity-60 cursor-pointer"
+            >
+              {oauthLoading === "google" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOAuth("github")}
+              disabled={loading || oauthLoading !== null}
+              className="min-h-10 inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface hover:border-line-strong px-3 text-xs font-medium text-ink transition disabled:opacity-60 cursor-pointer"
+            >
+              {oauthLoading === "github" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              GitHub
+            </button>
+          </div>
+
+          <div className="relative flex items-center gap-3 text-[11px] font-mono text-ink-subtle uppercase">
+            <span className="h-px flex-1 bg-line" />
+            <span>or email</span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+
+          <div className="grid grid-cols-4 gap-1 rounded-lg border border-line bg-subtle p-1" role="tablist" aria-label="Authentication method">
+            {(
+              [
+                { id: "signin", label: "Sign In" },
+                { id: "signup", label: "Sign Up" },
+                { id: "magic", label: "Magic" },
+                { id: "reset", label: "Reset" },
+              ] as const
+            ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
@@ -171,12 +379,12 @@ function LoginForm() {
                 aria-selected={mode === tab.id}
                 onClick={() => {
                   setMode(tab.id);
-                  setErrorMsg(null);
+                  setErrorState(null);
                   setSuccessMsg(null);
                 }}
-                className={`rounded-md px-2 py-1.5 text-xs font-medium transition cursor-pointer min-h-[32px] ${
+                className={`rounded-md py-1.5 text-xs font-medium transition cursor-pointer ${
                   mode === tab.id
-                    ? "bg-surface text-ink border border-line shadow-xs"
+                    ? "bg-surface text-ink border border-line"
                     : "text-ink-muted hover:text-ink border border-transparent"
                 }`}
               >
@@ -185,20 +393,64 @@ function LoginForm() {
             ))}
           </div>
 
-          {errorMsg && (
+          {errorState && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-crimson/35 bg-crimson/10 p-3 text-xs text-crimson"
+              className="rounded-xl border border-crimson/35 bg-crimson/10 p-3.5 text-xs sm:text-sm text-crimson space-y-2.5"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{errorMsg}</span>
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errorState.text}</span>
+              </div>
+              {errorState.hint === "unconfirmed" && (
+                <div className="flex flex-wrap gap-2 pl-6">
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={loading || resendCooldown > 0}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-surface border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:border-line-strong disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    {resendCooldown > 0 ? `Wait ${resendCooldown}s` : "Resend Email"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpType("signup");
+                      setShowOtpBox(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-surface border border-line px-2.5 py-1.5 text-xs font-medium text-brand hover:border-brand/50 cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    Enter 6-Digit Code
+                  </button>
+                </div>
+              )}
+              {errorState.hint === "invalid_creds" && (
+                <div className="flex flex-wrap gap-2 pl-6">
+                  <button
+                    type="button"
+                    onClick={() => setMode("magic")}
+                    className="rounded-lg bg-surface border border-line px-2.5 py-1.5 text-xs font-medium text-brand cursor-pointer"
+                  >
+                    Use Magic Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("reset")}
+                    className="rounded-lg bg-surface border border-line px-2.5 py-1.5 text-xs font-medium text-ink cursor-pointer"
+                  >
+                    Set / Reset Password
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
           {successMsg && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-lg border border-mint/35 bg-mint/10 p-3 text-xs text-mint"
+              className="flex items-start gap-2.5 rounded-xl border border-mint/30 bg-mint/10 p-3.5 text-xs sm:text-sm text-mint"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{successMsg}</span>
@@ -219,17 +471,28 @@ function LoginForm() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
-                  className="w-full rounded-lg border border-line bg-canvas pl-9 pr-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none transition"
+                  placeholder="you@domain.com"
+                  className="w-full rounded-lg border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
                 />
               </div>
             </div>
 
-            {mode !== "magic" && (
+            {(mode === "signin" || mode === "signup") && (
               <div className="space-y-1.5">
-                <label htmlFor="password" className="block text-xs font-medium text-ink-muted">
-                  Password
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="password" className="block text-xs font-medium text-ink-muted">
+                    Password
+                  </label>
+                  {mode === "signin" && (
+                    <button
+                      type="button"
+                      onClick={() => setMode("reset")}
+                      className="text-xs font-medium text-brand hover:underline cursor-pointer"
+                    >
+                      Forgot / no password?
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
@@ -241,7 +504,7 @@ function LoginForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={mode === "signup" ? "Minimum 6 characters" : "••••••••"}
-                    className="w-full rounded-lg border border-line bg-canvas pl-9 pr-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none transition"
+                    className="w-full rounded-lg border border-line bg-surface pl-9 pr-3 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
                   />
                 </div>
               </div>
@@ -249,8 +512,8 @@ function LoginForm() {
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg btn-orange disabled:opacity-60 px-4 py-2.5 text-sm font-medium cursor-pointer"
+              disabled={loading || oauthLoading !== null}
+              className="w-full min-h-10 inline-flex items-center justify-center gap-2 rounded-lg btn-orange disabled:opacity-60 px-4 py-2.5 text-sm font-medium cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -260,16 +523,56 @@ function LoginForm() {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               )}
               {mode === "signup"
-                ? "Create account"
+                ? "Create Free Account"
                 : mode === "magic"
-                ? "Send magic link"
-                : "Sign in"}
+                ? "Send Magic Link & OTP Code"
+                : mode === "reset"
+                ? "Send Password Reset Link"
+                : "Sign In"}
             </button>
           </form>
 
-          <div className="pt-4 border-t border-line flex items-center justify-center gap-1.5 text-[11px] text-ink-subtle">
-            <ShieldCheck className="w-3.5 h-3.5 text-mint" aria-hidden="true" />
-            <span>Encrypted cookies · Rate-limited auth</span>
+          {showOtpBox && (
+            <form onSubmit={handleVerifyOtp} className="rounded-xl border border-line bg-subtle p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-medium text-ink">
+                  <KeyRound className="w-4 h-4 text-brand" />
+                  <span>Enter 6-digit email code</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={loading || resendCooldown > 0}
+                  className="text-[11px] font-mono text-brand hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  {resendCooldown > 0 ? `Resend (${resendCooldown}s)` : "Resend"}
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={8}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, ""))}
+                  placeholder="123456"
+                  className="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-center font-mono text-sm tracking-[0.3em] text-ink focus:border-brand focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="rounded-lg border border-line bg-surface hover:border-brand/50 px-3 py-2 text-xs font-medium text-ink cursor-pointer disabled:opacity-50"
+                >
+                  Verify
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="pt-4 border-t border-line flex items-center justify-center gap-2 text-[11px] font-mono text-ink-subtle">
+            <ShieldCheck className="w-3.5 h-3.5 text-brand" />
+            <span>KillLatch Auth Firewall · RLS Isolated</span>
           </div>
         </div>
       </main>
@@ -282,7 +585,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-dvh flex items-center justify-center bg-canvas">
-          <Loader2 className="w-5 h-5 text-brand animate-spin" />
+          <Loader2 className="w-6 h-6 animate-spin text-brand" />
         </div>
       }
     >

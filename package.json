@@ -1,7 +1,7 @@
 {
   "name": "killlatch",
-  "version": "0.1.0",
-  "description": "Runtime firewall, kill-switch, budget cap, PII redactor, secret leak blocker, and MCP guard for AI agents (BYOK pass-through).",
+  "version": "7.0.0",
+  "description": "Runtime firewall, multi-agent workflow studio, kill-switch, budget cap, PII redactor, secret leak blocker, and MCP guard for AI agents (BYOK pass-through).",
   "license": "MIT",
   "homepage": "https://killlatch.vercel.app",
   "repository": {
@@ -18,10 +18,12 @@
     "kill-switch",
     "budget-cap",
     "byok",
-    "openai-proxy"
+    "openai-proxy",
+    "multi-agent-workflows"
   ],
   "private": true,
   "bin": {
+    "killlatch": "./cli/agentgate.mjs",
     "agentgate": "./cli/agentgate.mjs"
   },
   "scripts": {

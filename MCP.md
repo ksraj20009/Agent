@@ -1,6 +1,6 @@
-# AgentGate MCP Server (v6.0)
+# KillLatch MCP Server (v6.0)
 
-AgentGate ships a **Streamable HTTP JSON-RPC 2.0 MCP server** at:
+KillLatch ships a **Streamable HTTP JSON-RPC 2.0 MCP server** at:
 
 ```
 POST https://<your-domain>/api/v1/mcp
@@ -31,7 +31,7 @@ Authenticate every tool call with **one header** (or query parameter for clients
 ```json
 {
   "mcpServers": {
-    "agentgate": {
+    "killlatch": {
       "url": "https://<your-domain>/api/v1/mcp",
       "headers": {
         "x-agentgate-id": "ag_live_YOUR_AGENT_KEY"
@@ -43,7 +43,7 @@ Authenticate every tool call with **one header** (or query parameter for clients
 
 ### 2. Claude Code CLI
 ```bash
-claude mcp add --transport http agentgate https://<your-domain>/api/v1/mcp \
+claude mcp add --transport http killlatch https://<your-domain>/api/v1/mcp \
   --header "x-agentgate-id: ag_live_YOUR_AGENT_KEY"
 ```
 
@@ -51,7 +51,7 @@ claude mcp add --transport http agentgate https://<your-domain>/api/v1/mcp \
 ```json
 {
   "mcp": {
-    "agentgate": {
+    "killlatch": {
       "type": "remote",
       "url": "https://<your-domain>/api/v1/mcp",
       "headers": {
@@ -81,5 +81,5 @@ curl -X POST https://<your-domain>/api/v1/mcp \
 ## Protocol Details
 - **Transport:** `streamable-http` (`POST` JSON-RPC 2.0, `OPTIONS` CORS preflight enabled)
 - **MCP Protocol Version:** `2025-03-26`
-- **Headers on every response:** `X-Protected-By: AgentGate-Firewall`, `X-AgentGate-Status: ALLOWED|BLOCKED`, `X-AgentGate-Spend-USD`
-- **Zero key storage:** AgentGate never stores upstream LLM keys or raw secret leaks in Postgres.
+- **Headers on every response:** `X-Protected-By: KillLatch-Firewall`, `X-AgentGate-Status: ALLOWED|BLOCKED`, `X-AgentGate-Spend-USD`
+- **Zero key storage:** KillLatch never stores upstream LLM keys or raw secret leaks in Postgres.

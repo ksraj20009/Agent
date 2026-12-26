@@ -7,6 +7,7 @@ import { AgentGateLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV_LINKS = [
+  { href: "/workflows", label: "Workflows" },
   { href: "/tools", label: "Tools" },
   { href: "/docs", label: "Docs" },
   { href: "/security", label: "Security" },
@@ -154,6 +155,7 @@ export function SiteFooter() {
             <div className="font-medium text-ink text-xs">Platform</div>
             <ul className="space-y-2 text-ink-muted">
               <li><Link href="/dashboard" className="hover:text-ink transition">Overview</Link></li>
+              <li><Link href="/workflows" className="hover:text-ink transition">Workflows</Link></li>
               <li><Link href="/agents" className="hover:text-ink transition">Agents</Link></li>
               <li><Link href="/approvals" className="hover:text-ink transition">Approvals</Link></li>
               <li><Link href="/ledger" className="hover:text-ink transition">Ledger</Link></li>

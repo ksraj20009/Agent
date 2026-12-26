@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AgentGate CLI (Zero Dependencies · Node 18+)
+ * KillLatch CLI (Zero Dependencies · Node 18+)
  * Commands:
  *   agentgate status [--url <url>] [--id <agent_key>]
  *   agentgate scan <file-or-text>
@@ -22,7 +22,7 @@ function getFlag(name, fallback = "") {
   return fallback;
 }
 
-const BASE_URL = (getFlag("url", process.env.AGENTGATE_URL || "https://agent-brown-chi.vercel.app")).replace(/\/+$/, "");
+const BASE_URL = (getFlag("url", process.env.AGENTGATE_URL || "https://killlatch.vercel.app")).replace(/\/+$/, "");
 const AGENT_ID = getFlag("id", process.env.AGENTGATE_ID || "");
 const API_KEY_FLAG = getFlag("key", "");
 if (API_KEY_FLAG) {
@@ -80,7 +80,7 @@ function scanLocal(text) {
 
 async function main() {
   if (cmd === "help" || cmd === "--help" || cmd === "-h") {
-    console.log(`AgentGate CLI v6.0 — Zero-Dependency AI Agent Firewall CLI
+    console.log(`KillLatch CLI v6.0 — Zero-Dependency AI Agent Firewall CLI
 
 Usage:
   agentgate status [--url <url>] [--id <ag_live_...>]
@@ -201,6 +201,6 @@ Defaults:
 }
 
 main().catch((err) => {
-  console.error("AgentGate CLI error:", err.message || err);
+  console.error("KillLatch CLI error:", err.message || err);
   process.exit(1);
 });

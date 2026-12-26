@@ -49,7 +49,7 @@ async function AgentsLoader() {
 
   return (
     <AgentsPageClient
-      userEmail={user.email ?? "operator@agentgate"}
+      userEmail={user.email ?? "operator@killlatch"}
       initialMasterKill={Boolean(settingsRes.data?.master_kill_switch)}
       initialAgents={initialAgents}
       initialPolicies={(policiesRes.data ?? []) as PolicyTemplate[]}

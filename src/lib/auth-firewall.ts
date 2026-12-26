@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 
-// Lightweight in-memory sliding-window brute-force limiter (per serverless instance)
-// Separate per-IP and per-email buckets prevent both IP rotation and email-spray bypasses.
 const ipAttempts = new Map<string, number[]>();
 const emailAttempts = new Map<string, number[]>();
 const WINDOW_MS = 5 * 60 * 1000; // 5 minutes
-const MAX_EMAIL_ATTEMPTS = 10;
 const MAX_IP_ATTEMPTS = 20;
+const MAX_EMAIL_ATTEMPTS = 10;
+
+export type AuthFirewallAction = "signin" | "signup" | "magic" | "otp" | "reset" | "resend";
 
 const AUTH_INJECTION_PATTERNS: RegExp[] = [
   /('|"|;|\-\-)\s*(?:or|and|union|drop|select|delete|insert)\b/i,
@@ -54,7 +54,7 @@ function pruneMap(map: Map<string, number[]>, now: number) {
 export function checkAuthFirewall(params: {
   ip: string;
   email: string;
-  action: "signin" | "signup" | "magic";
+  action: AuthFirewallAction;
 }): {
   allowed: boolean;
   httpStatus: number;
@@ -108,7 +108,7 @@ export function checkAuthFirewall(params: {
       allowed: false,
       httpStatus: 429,
       code: "AGENTGATE_AUTH_RATE_LIMITED",
-      message: `Too many ${params.action} attempts. Firewall paused requests for ${retryAfter}s.`,
+      message: `Too many ${params.action} attempts. KillLatch Auth Firewall paused requests for ${retryAfter}s.`,
       remaining: 0,
       retryAfterSeconds: retryAfter,
     };
@@ -134,7 +134,12 @@ export function checkAuthFirewall(params: {
   };
 }
 
-export function applyAuthFirewallHeaders(response: NextResponse, status: "ALLOWED" | "BLOCKED", rule?: string, retryAfter?: number) {
+export function applyAuthFirewallHeaders(
+  response: NextResponse,
+  status: "ALLOWED" | "BLOCKED",
+  rule?: string,
+  retryAfter?: number
+) {
   response.headers.set("X-Protected-By", "KillLatch-Firewall");
   response.headers.set("X-KillLatch-Auth-Firewall", status);
   response.headers.set("X-Content-Type-Options", "nosniff");

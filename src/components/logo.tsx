@@ -1,4 +1,4 @@
-export function AgentGateLogo({
+export function KillLatchLogo({
   size = 30,
   danger = false,
 }: {
@@ -33,3 +33,7 @@ export function AgentGateLogo({
     </svg>
   );
 }
+
+// Backwards-compatible aliases during transition
+export const AgentGateLogo = KillLatchLogo;
+export const AgentWallLogo = KillLatchLogo;

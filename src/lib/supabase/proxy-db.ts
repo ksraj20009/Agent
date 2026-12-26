@@ -58,7 +58,7 @@ export async function runProxyPreflight(params: {
   });
 
   if (error) {
-    throw new Error(`AgentGate preflight RPC failed: ${error.message}`);
+    throw new Error(`KillLatch preflight RPC failed: ${error.message}`);
   }
 
   return (data ?? {
@@ -109,7 +109,7 @@ export async function recordProxyEvent(params: {
   });
 
   if (error) {
-    throw new Error(`AgentGate record event RPC failed: ${error.message}`);
+    throw new Error(`KillLatch record event RPC failed: ${error.message}`);
   }
 
   return (data ?? {}) as ProxyRecordResult;
